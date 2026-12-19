@@ -9,6 +9,7 @@ adb shell svc data disable
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell dumpsys display | grep -i 'cutout' >smoke/cutout.txt || true
 adb logcat -c
 trap 'adb logcat -d -b crash >smoke/crash.txt; adb exec-out screencap -p >smoke/final.png' EXIT
 adb shell am start -W -n "$pkg/com.lochesystem.breakpointpool.MainActivity"
@@ -51,3 +52,23 @@ sleep 2
 adb shell uiautomator dump /sdcard/ui.xml
 adb exec-out cat /sdcard/ui.xml | grep -i 'Roguelike' >smoke/return.xml
 adb shell pidof "$pkg"
+
+# Check that the camera inset isn't applied as padding around the whole game.
+python3 - <<'PYTHON'
+import xml.etree.ElementTree as ET
+for el in ET.parse("smoke/ui.xml").iter("node"):
+    if el.get("class") == "android.webkit.WebView":
+        bounds = el.get("bounds", "")
+        print("Portrait WebView", bounds)
+        if not bounds.startswith("[0,0]"):
+            raise SystemExit("WebView inset at screen edge")
+        break
+else:
+    raise SystemExit("Missing game WebView")
+PYTHON
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 4
+adb exec-out screencap -p >smoke/landscape.png
+adb shell settings put system user_rotation 0
+sleep 3

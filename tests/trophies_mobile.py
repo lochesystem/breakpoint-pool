@@ -27,7 +27,7 @@ with sync_playwright() as p:
     def size(w,h):
         page.set_viewport_size(dict(width=w,height=h))
     tap('collection')
-    assert page.locator('.medal').count()==13
+    assert page.locator('.medal').count()==15
     assert page.locator('.earned').count()==0
     snap('hall')
     tap('archive')

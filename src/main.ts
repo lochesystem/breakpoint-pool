@@ -1,3 +1,6 @@
+import { openOrbit } from "./orbitGame";
+import "./orbit.css";
+let inOrbit = false;
 import { whites, available, whiteIcon } from "./whites";
 import {
   opening,
@@ -535,9 +538,15 @@ function menu() {
         "classic",
         "ghost",
       ),
-      btn("★ " + t("Diário", "Daily"), "daily", "ghost"),
+      btn(
+        '<svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-28 16 16)"/></svg> ' +
+          t("Órbita", "Orbit"),
+        "orbit",
+        "ghost",
+      ),
     ) +
     row(
+      btn("★ " + t("Diário", "Daily"), "daily", "ghost"),
       btn("◎ " + t("Treino", "Practice"), "practice", "ghost"),
       btn("◫ " + t("Laboratório", "Lab"), "lab", "ghost"),
     ) +
@@ -1261,7 +1270,7 @@ let counts = progress(stats, career);
 const earnedCount = () =>
   awards.filter(([, goal], i) => counts[i] === goal).length;
 let white = get("white", 0);
-if (!available(white, earnedCount())) white = 0;
+if (!available(white, earnedCount(), career.orbit)) white = 0;
 function applyWhite() {
   if (view) {
     view.whiteId = white;
@@ -1277,10 +1286,10 @@ function whiteCards(earned: number) {
   return whites
     .map(({ name, en, goal }, id) => {
       const on = id === white,
-        ok = available(id, earned);
+        ok = available(id, earned, career.orbit);
       return `<button class="whiteChoice ${on ? "selected" : ""}" data-act="white${id}" aria-pressed="${on}" ${!ok || on ? "disabled" : ""}>
  <img alt="" src="${whiteIcon(id)}"><b>${t(name, en)}</b>
- <small>${on ? t("Em uso", "In use") : ok ? t("Equipar", "Equip") : earned + " / " + goal + " " + t(goal === 1 ? "troféu" : "troféus", goal === 1 ? "trophy" : "trophies")}</small></button>`;
+ <small>${on ? t("Em uso", "In use") : ok ? t("Equipar", "Equip") : whites[id].orbit ? t("Fase 30 · Órbita", "Orbit · Stage 30") : earned + " / " + goal + " " + t(goal === 1 ? "troféu" : "troféus", goal === 1 ? "trophy" : "trophies")}</small></button>`;
     })
     .join("");
 }
@@ -1321,7 +1330,7 @@ function updateCareer() {
     [
       ...fresh.map((a) => a[4]),
       ...whites
-        .filter((w) => w.goal > previous && w.goal <= earnedCount())
+        .filter((w) => !w.orbit && w.goal > previous && w.goal <= earnedCount())
         .map((w) => t("Branca ", "Cue ball ") + t(w.name, w.en)),
     ].join(" · ") +
     "</b></div>";
@@ -1417,7 +1426,7 @@ function hall(filter = 0, scroll = 0) {
     t("Troféus", "Trophies"),
     `<div class="hallTop">${cup}<strong>${earned} / ${awards.length}</strong>${btn(t("Coleção", "Collection"), "archive", "ghost")}${back(active ? "pause" : "close")}</div>
  <nav>${tabs.map((x, i) => btn(x, "category" + i, i === category ? "selected" : "ghost")).join("")}</nav>
- <div class="missions ${filter === 4 ? "whiteRack" : ""}"><div class="guide">${filter === 4 ? t("Escolha a bola branca para os dois modos. Ganhe troféus para liberar novas estampas.", "Choose your cue ball for both modes. Earn trophies to unlock new designs.") : t("Libere visuais nos dois modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in both modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
+ <div class="missions ${filter === 4 ? "whiteRack" : ""}"><div class="guide">${filter === 4 ? t("Escolha a bola branca para todos os modos.", "Choose your cue ball for all modes.") : t("Libere visuais nos três modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in all three modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
     t("DESAFIOS", "CHALLENGES"),
   );
   const node = modal.querySelector(".panel")!;
@@ -2500,6 +2509,30 @@ function dispatch(id: string) {
       loadout = i;
       newRun();
       break;
+    case "orbit":
+      inOrbit = true;
+      home.style.display = "none";
+      audio.music = 0;
+      openOrbit({
+        cfg,
+        t,
+        audio,
+        get,
+        put,
+        white,
+        cue: career.cue ? 7 + career.cue : 0,
+        cleared: career.orbit,
+        complete(level) {
+          career.orbit = Math.max(level, career.orbit);
+          updateCareer();
+        },
+        exit() {
+          inOrbit = false;
+          audio.music = cfg.music / 100;
+          menu();
+        },
+      });
+      break;
     case "classic":
       classicMenu();
       break;
@@ -2712,7 +2745,10 @@ function dispatch(id: string) {
       hall(i);
       break;
     case "white":
-      if (available(i, earnedCount()) && modal.querySelector(".whiteRack")) {
+      if (
+        available(i, earnedCount(), career.orbit) &&
+        modal.querySelector(".whiteRack")
+      ) {
         white = i;
         put("white", white);
         applyWhite();
@@ -3388,7 +3424,7 @@ let last = 0,
   slowFrames = 0;
 function loop(now: number) {
   requestAnimationFrame(loop);
-  if (document.hidden || (cfg.eco && now - last < 32)) return;
+  if (inOrbit || document.hidden || (cfg.eco && now - last < 32)) return;
   let d = Math.min(0.08, (now - last) / 1000);
   last = now;
   if (!active) audio.room = "lobby";

@@ -49,7 +49,12 @@ export type Event = {
   stop?: boolean;
   range?: number;
 };
+export type Arena = (
+  ball: Ball,
+  rebound: (nx: number, ny: number, depth: number, edge: number) => void,
+) => number;
 export const rules = () => ({
+  arena: undefined as Arena | undefined,
   special: -1,
   target: -1,
   friction: 1,
@@ -205,6 +210,14 @@ export class World {
         b.v *= 0.6;
         if (has(1) && -vn > 0.08) activated.add(1);
         emit({ kind: "rail", i, j, f: -vn });
+      }
+      if (r.arena) {
+        const j = r.arena(b, wall);
+        if (j >= 0) {
+          b.out = true;
+          emit({ kind: "pot", i, j, f });
+        }
+        continue;
       }
       let X = Math.abs(b.x),
         Y = Math.abs(b.y);

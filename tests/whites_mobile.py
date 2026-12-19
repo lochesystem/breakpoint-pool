@@ -28,7 +28,7 @@ with sync_playwright() as p:
         page.set_viewport_size(dict(width=w,height=h))
     tap('collection')
     tap('category4')
-    assert page.locator('.whiteChoice').count()==7
+    assert page.locator('.whiteChoice').count()==8
     assert button('white3').is_disabled()
     snap('whiteRack')
     for w,h in [(320,560),(640,280),(844,390),(390,844)]:

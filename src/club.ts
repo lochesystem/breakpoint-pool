@@ -65,6 +65,7 @@ export const cueColors = [
   "#ba86ff",
   "#ffef81",
   "#95f9ff",
+  "#ffdb8e",
 ];
 const lacquer = [
   "#762f1c",
@@ -80,6 +81,7 @@ const lacquer = [
   "#4c1588",
   "#a15c13",
   "#152857",
+  "#361887",
 ];
 
 // The same wrap is used on the 3D tapered shaft and in the cue shop.
@@ -161,7 +163,14 @@ export function wrap(id: number) {
   band(0, 54, ink);
   band(50, 9, pearl);
   if (id >= 8) {
-    const colors = ["#da1736", "#2952ff", "#ff47c1", "#ff5919", "#fd61cf"];
+    const colors = [
+      "#da1736",
+      "#2952ff",
+      "#ff47c1",
+      "#ff5919",
+      "#fd61cf",
+      "#823aff",
+    ];
     const wash = c.createLinearGradient(1510, 0, 1942, 0);
     wash.addColorStop(0, base);
     wash.addColorStop(0.5, colors[id - 8]);
@@ -179,6 +188,15 @@ export function wrap(id: number) {
   band(1951, 71, "#fff6df");
   band(2022, 8, "#252834");
   band(2030, 18, "#2ba7e6");
+  if (id === 13) {
+    c.fillStyle = "#ffe8a1";
+    for (let x = 90; x < 1950; x += 84) {
+      c.save();
+      c.translate(x, 32 + (x % 5) * 16);
+      c.fill(new Path2D("M0 -18L5 -4L22 0L5 4L0 18L-5 4L-22 0L-5 -4Z"));
+      c.restore();
+    }
+  }
   wraps.set(id, canvas);
   return canvas;
 }
@@ -238,11 +256,11 @@ export class Wakes {
     () => ({ points: [] }),
   );
   private pos = new T.BufferAttribute(
-    new Float32Array(24 * 16 * 6 * 3),
+    new Float32Array(25 * 16 * 6 * 3),
     3,
   ).setUsage(T.DynamicDrawUsage);
   private rgb = new T.BufferAttribute(
-    new Float32Array(24 * 16 * 6 * 3),
+    new Float32Array(25 * 16 * 6 * 3),
     3,
   ).setUsage(T.DynamicDrawUsage);
   private shimmer = new T.Color();
@@ -280,7 +298,7 @@ export class Wakes {
     c.fillRect(0, 0, 64, 2);
     this.mesh.material.map = new T.CanvasTexture(canvas);
     const uv = [];
-    for (let i = 0; i < 24 * 16; i++)
+    for (let i = 0; i < 25 * 16; i++)
       uv.push(1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1);
     this.mesh.geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     this.mesh.geometry.setAttribute("position", this.pos);
@@ -333,7 +351,11 @@ export class Wakes {
           : cue === 12
             ? this.shimmer.setHSL(f, 0.9, 0.64)
             : this.shimmer
-                .set([0xe41128, 0x395aff, 0xff3dc1, 0xff5919][cue - 8])
+                .set(
+                  [0xe41128, 0x395aff, 0xff3dc1, 0xff5919, 0, 0x9d5dff][
+                    cue - 8
+                  ],
+                )
                 .lerp(hue, f * f);
         this.rgb.setXYZ(
           vertex++,
@@ -357,6 +379,31 @@ export class Wakes {
         emit(a, u, v, 1);
         emit(b, u, v, -1);
         emit(b, u, v, 1);
+      }
+    }
+    if (enabled && cue === 13) {
+      const points = this.tracks[0].points;
+      for (let i = 0; i < points.length - 1; i += 3) {
+        const p = points[i],
+          r = R * 0.6 * (1 - p.age / lifespan),
+          z = p.z + R * Math.sin(p.age * 80);
+        for (const [x, y] of [
+          [-1, 0],
+          [0, -0.21],
+          [0, 0.21],
+          [1, 0],
+          [0, -0.21],
+          [0, 0.21],
+          [0, 1],
+          [-0.2, 0],
+          [0.2, 0],
+          [0, -1],
+          [-0.2, 0],
+          [0.2, 0],
+        ]) {
+          this.pos.setXYZ(vertex, p.x + x * r, 0.022, z + y * r);
+          this.rgb.setXYZ(vertex++, 1, 0.85, 0.52);
+        }
       }
     }
     this.mesh.visible = vertex > 0;

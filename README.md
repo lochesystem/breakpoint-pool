@@ -6,6 +6,16 @@
 
 Sinuca 3D para jogar sozinho ou em dupla no mesmo aparelho. No roguelike, tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
 
+## Órbita
+
+Entre em **Órbita** no menu e escolha **Jogar**. São 60 mesas originais em seis setores de dez fases, da Lua ao Buraco Negro. As setas do mapa mudam de setor. O botão **CRT** liga ou desliga as linhas de varredura.
+
+- Encaçape todas as coloridas. Arraste para girar o taco, toque em **Bater**, puxe para baixo na mesa e solte. A branca volta à mesa se cair.
+- Você inicia com três vidas. A cada três tacadas consecutivas sem encaçapar uma colorida, perde uma vida. Uma encaçapada zera os erros.
+- Cada bola vale 100 pontos. Cada colorida adicional na mesma tacada rende mais 50. Ao limpar a mesa, ganhe 100 pontos por vida restante.
+- O jogo salva após cada tacada concluída. As vidas e a pontuação acompanham você até o fim da partida. Se perder todas as vidas, pode repetir a fase com três vidas e zero pontos. O recorde e as fases liberadas permanecem no navegador.
+- Complete as fases 10, 30 e 60 para liberar a estampa Galáxia, a branca Supernova e o taco Cosmos em **Troféus**.
+
 ## Especiais do Roguelike
 
 Abra **Itens** pelo botão com raio ou pela tecla **E**. A campanha começa com uma carga compartilhada por todos os tacos. Depois de gastá-la, a loja oferece **um único refil** por $12 antes de ajustes de preço. Trocar de taco muda a habilidade e mantém o saldo, inclusive no infinito. Acabamentos de troféu preservam o especial do taco base.
@@ -29,13 +39,13 @@ Abra **Troféus** no menu inicial ou durante a pausa. Cada desafio mostra a reco
 
 - A primeira encaçapada no Roguelike libera a estampa Polaris. Vença a primeira mesa para obter o taco Brasa.
 - No Clássico, encaçape três bolas em tacadas sem falta para liberar a mesa Riviera. Vencer a CPU libera o taco Vórtice.
-- Conquiste os 12 troféus para receber o Prisma, com rastro multicolorido. Os visuais preservam a física, os atributos e as habilidades do taco escolhido na partida.
+- Conquiste os 12 troféus originais para receber o Prisma, com rastro multicolorido. Os visuais preservam a física, os atributos e as habilidades do taco escolhido na partida.
 - Para ver as cores originais das mesas, mantenha a seleção automática de pano. Os rastros respeitam os ajustes de efeitos, economia e movimento reduzido.
 
 O progresso fica neste navegador. Resultados já registrados contam retroativamente. As novas estatísticas começam na atualização. O perfil é compartilhado em duplas locais. Treino, laboratório, saídas automáticas e tacadas da CPU ficam fora dos desafios de tacada.
 
 <details>
-<summary>Guia dos 13 troféus</summary>
+<summary>Guia dos 15 troféus</summary>
 
 | Recompensa | Tipo | Desafio |
 | --- | --- | --- |
@@ -51,13 +61,15 @@ O progresso fica neste navegador. Resultados já registrados contam retroativame
 | Supernova | Taco | Faça 3.000 pontos em uma única tacada. |
 | Coroa | Estampa | Some 24 mesas vencidas entre partidas. |
 | Eclipse | Mesa | Complete as 24 mesas na mesma partida. |
-| Prisma | Taco | Ganhe os outros 12 troféus. |
+| Prisma | Taco | Ganhe os 12 troféus originais. |
+| Galáxia | Estampa | Complete a fase 10 de Órbita. |
+| Cosmos | Taco | Complete a fase 60 de Órbita. |
 
 </details>
 
 ### Bola branca
 
-Em **Troféus → Branca**, toque em um visual para equipá-lo no Clássico e no Roguelike. Clássica, Marfim e Mistral estão disponíveis desde o início. Sakura, Órbita, Circuito e Prismática exigem 1, 3, 6 e 12 troféus, respectivamente. Os troféus anteriores contam. A escolha fica salva neste navegador e muda apenas a aparência da bola na mesa e no controle de efeito.
+Em **Troféus → Branca**, toque em um visual para equipá-lo nos três modos. Clássica, Marfim e Mistral estão disponíveis desde o início. Sakura, Órbita, Circuito e Prismática exigem 1, 3, 6 e 12 troféus, respectivamente. Os troféus anteriores contam. A escolha fica salva neste navegador e muda apenas a aparência da bola na mesa e no controle de efeito.
 
 ## Clássico • Bola 8
 

@@ -1,6 +1,7 @@
 import type { Event } from "./physics";
 
 export const defaults = {
+  orbit: 0,
   classic: 0,
   cpu: 0,
   double: 0,
@@ -153,8 +154,26 @@ export const awards: Trophy[] = [
     "cue",
     5,
     "Prisma",
-    "Conquiste todos os outros troféus.",
-    "Collect every other trophy.",
+    "Conquiste os 12 troféus originais.",
+    "Collect the 12 original trophies.",
+  ],
+  [
+    "orbit",
+    10,
+    "stamp",
+    5,
+    "Galáxia",
+    "Complete a fase 10 de Órbita.",
+    "Clear Orbit stage 10.",
+  ],
+  [
+    "orbit",
+    60,
+    "cue",
+    6,
+    "Cosmos",
+    "Complete as 60 fases de Órbita.",
+    "Clear all 60 stages of Orbit.",
   ],
 ];
 export function progress(s: Stats, p: Career) {
@@ -170,9 +189,11 @@ export function progress(s: Stats, p: Career) {
   // A completed campaign always includes a boss.
   if (s.won) metrics.boss = 1;
   const values = awards.map(([key, goal]) => Math.min(goal, metrics[key]));
-  values[values.length - 1] = values.filter(
-    (v, i) => v === awards[i][1],
-  ).length;
+  // Keep Prisma and its original requirements for existing saves.
+  const mastery = awards.findIndex(([key]) => key === "all");
+  values[mastery] = values
+    .slice(0, mastery)
+    .filter((v, i) => v === awards[i][1]).length;
   return values;
 }
 export function record(

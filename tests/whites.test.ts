@@ -21,3 +21,7 @@ it("rejects invalid selections", () => {
   for (const id of [-1, 0.5, NaN, whites.length])
     expect(available(id, 13)).toBe(false);
 });
+it("reserves Supernova for clearing Orbit 30", () => {
+  expect(available(7, 15, 29)).toBe(false);
+  expect(available(7, 1, 30)).toBe(true);
+});

@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.21.0 • 19 de dezembro de 2026
+
+- Órbita traz 60 mesas em seis setores, com trajetos curvos, ilhas, corredores, mapa, vidas e recorde próprio.
+- Música chiptune original, planetas em pixel art, viagem entre fases e filtro CRT opcional.
+- A estampa Galáxia, a bola Supernova e o taco Cosmos são liberados nas fases 10, 30 e 60. Os requisitos anteriores do Prisma foram preservados.
+
 ## 0.20.0 • 19 de dezembro de 2026
 
 - Seis novos visuais para a bola branca nos dois modos, com prévia e troca pela pausa.

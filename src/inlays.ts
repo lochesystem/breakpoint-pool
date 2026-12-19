@@ -11,7 +11,17 @@ export function crest(c: Pen, id: number, ink = "#08193344") {
     c.stroke();
   };
   const shape = (path: string) => c.fill(new Path2D(path), "evenodd");
-  if (id === 0) {
+  if (id === 5) {
+    c.rotate(-0.28);
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      c.ellipse(0, 0, 170 - i * 31, 45 - i * 10, i * 0.12, 0, Math.PI * 2);
+      c.stroke();
+    }
+    shape(
+      "M0 -87 L12 -12 L79 0 L12 12 L0 87 L-12 12 L-79 0 L-12 -12Z M-110 -74l5 17 17 5 -17 5 -5 17 -5 -17 -17 -5 17 -5Z M106 30l5 17 17 5 -17 5 -5 17 -5 -17 -17 -5 17 -5Z",
+    );
+  } else if (id === 0) {
     circle(79);
     circle(91);
     for (const side of [-1, 1]) {

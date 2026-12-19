@@ -51,7 +51,7 @@ function paint(
   map.anisotropy = 4;
   return map;
 }
-function skin(b: Ball, white: number) {
+export function skin(b: Ball, white: number) {
   const { n, m } = b;
   return paint(512, 256, (c) => {
     const col = ballColor(b);

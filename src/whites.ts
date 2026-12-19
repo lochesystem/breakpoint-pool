@@ -7,9 +7,14 @@ export const whites = [
   { name: "Órbita", en: "Orbit", goal: 3 },
   { name: "Circuito", en: "Circuit", goal: 6 },
   { name: "Prismática", en: "Prismatic", goal: 12 },
+  { name: "Supernova", en: "Supernova", goal: 30, orbit: true },
 ];
-export function available(id: number, earned: number) {
-  return Number.isInteger(id) && !!whites[id] && earned >= whites[id].goal;
+export function available(id: number, earned: number, orbit = 0) {
+  return (
+    Number.isInteger(id) &&
+    !!whites[id] &&
+    (whites[id].orbit ? orbit : earned) >= whites[id].goal
+  );
 }
 
 // Longitude wraps at 512. Repeat the motifs at both edges to hide the seam.
@@ -23,6 +28,7 @@ export function paintWhite(c: CanvasRenderingContext2D, id: number) {
     "#fff9ea",
     "#eef4ff",
     "#fffaff",
+    "#fff4e8",
   ][id];
   c.fillRect(0, 0, 512, 256);
   const dot = (x: number, y: number, r: number, color: string) => {
@@ -109,6 +115,21 @@ export function paintWhite(c: CanvasRenderingContext2D, id: number) {
         dot(x, 128 + side * 21, 11, "#242452");
         dot(x, 128 + side * 21, 6, "#55f5ff");
       }
+    }
+  } else if (id === 7) {
+    wave(2, 28, 0, 0, 44, "#271560");
+    wave(2, 28, 0, 0, 29, "#912ce6");
+    wave(2, 28, 0, 0, 13, "#ff667f");
+    for (let x = 0; x <= 512; x += 128) {
+      dot(x, 128, 33, "#3b197a");
+      dot(x, 128, 27, "#ff9c38");
+      c.save();
+      c.translate(x, 128);
+      c.fillStyle = "#fffbd1";
+      c.fill(
+        new Path2D("M0 -62 L9 -10 L45 0 L9 10 L0 62 L-9 10 L-45 0 L-9 -10Z"),
+      );
+      c.restore();
     }
   } else if (id === 6) {
     const spectrum = c.createLinearGradient(0, 0, 512, 0);

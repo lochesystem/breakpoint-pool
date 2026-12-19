@@ -1,3 +1,4 @@
+import type { Rules } from "./physics";
 import "@fontsource/barlow-condensed/latin-900-italic.css";
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
@@ -77,21 +78,23 @@ const access: Record<string, string> = {
   rack: "Reiniciar",
 };
 const btn = (label: string, act: string, cls = "", off = false) =>
-  '<button aria-label="' +
-  (access[act] ||
-    label
-      .replace(/<[^>]*>/g, " ")
-      .replace(/"/g, "")
-      .trim()) +
-  '" data-act="' +
-  act +
-  '" class="' +
-  cls +
-  '" ' +
-  (off ? "disabled" : "") +
-  ">" +
-  icons(label) +
-  "</button>";
+  act === "noop"
+    ? '<div class="' + cls + '">' + icons(label) + "</div>"
+    : '<button aria-label="' +
+      (access[act] ||
+        label
+          .replace(/<[^>]*>/g, " ")
+          .replace(/"/g, "")
+          .trim()) +
+      '" data-act="' +
+      act +
+      '" class="' +
+      cls +
+      '" ' +
+      (off ? "disabled" : "") +
+      ">" +
+      icons(label) +
+      "</button>";
 const row = (...s: string[]) => '<div class="row">' + s.join("") + "</div>",
   grid = (s: string[]) => '<div class="grid">' + s.join("") + "</div>";
 const back = (act = "close") => btn("‹ " + t("Voltar", "Back"), act, "ghost");
@@ -145,6 +148,7 @@ function panel(
   content: string,
   tag = "BREAKPOINT  /  ROGUE POOL",
 ) {
+  audio.roll(0);
   modal.innerHTML =
     '<section class="panel"><small class="tag">' +
     tag +
@@ -162,6 +166,7 @@ let view: Table,
   world: World | null = null,
   events: Impact[] = [],
   before: Run | null = null;
+let replayRules: Rules | null = null;
 let lastShot = { power: 52, a: 0, side: 0, top: 0 };
 let power = 52,
   a = 0,
@@ -174,8 +179,7 @@ let power = 52,
   orbit = false,
   rollTime = 0,
   acc = 0,
-  skip = false,
-  waiting = 0;
+  skip = false;
 let vectors = false,
   practice = false;
 let loadout = 0,
@@ -328,7 +332,7 @@ function enter(load = false) {
   active = true;
   world = null;
   wind = 0;
-  waiting = 0;
+
   labId = 1;
   fine = 0;
   fingers.clear();
@@ -585,10 +589,17 @@ function collection() {
       " • " +
       stats.won +
       t(" vitórias", " wins") +
+      " • " +
+      stats.runs +
+      t(" partidas encerradas", " completed runs") +
       "</p>" +
       row(
         ...[1, 8, 24, 50].map((i) =>
-          btn("★ " + i, "noop", stats.tables >= i ? "primary" : "", true),
+          btn(
+            "★ " + i + t(" mesas", " tables"),
+            "noop",
+            stats.tables >= i ? "mint" : "locked",
+          ),
         ),
       ) +
       "<p>" +
@@ -859,7 +870,6 @@ function shoot() {
     !active ||
     world ||
     wind ||
-    waiting ||
     modal.innerHTML ||
     placing >= 0 ||
     (!lab && !g.shots)
@@ -867,6 +877,7 @@ function shoot() {
     return;
   lastShot = { power, a, side, top };
   before = structuredClone(g);
+  replayRules = structuredClone(r);
   say();
   wind = 0.22;
   refresh();
@@ -908,6 +919,7 @@ function impact() {
   refresh();
 }
 function finish() {
+  audio.roll(0);
   world = null;
   skip = false;
   audio.heat = 0;
@@ -1051,6 +1063,7 @@ function undo() {
   before = null;
   g.used = true;
   if (!lab) r = config(g);
+  else labId = 0;
   r.mods = g.mods;
   r.turn = g.turn;
   r.locked = config(g).locked;
@@ -1085,7 +1098,7 @@ function full() {
 }
 function dispatch(id: string) {
   let i = Number(id.match(/\d+$/)?.[0] || 0);
-  if (id === "noop") return;
+
   audio.start();
   audio.tone(480, 0.038, 0.07, "sine", 0, 0, 780);
   switch (id.replace(/\d+$/, "")) {
@@ -1248,6 +1261,7 @@ function dispatch(id: string) {
       if (!world && !wind && placing < 0) bag();
       break;
     case "edit":
+      if (labId < 0 || labId >= g.B.length) labId = 0;
       if (!world && !wind && placing < 0) edit();
       break;
     case "undo":
@@ -1439,6 +1453,7 @@ function dispatch(id: string) {
       close();
       break;
     case "material":
+      if (!labId || !g.B[labId]) return;
       g.B[labId].m = (g.B[labId].m + 1) % materials.length;
       edit();
       break;
@@ -1456,6 +1471,7 @@ function dispatch(id: string) {
       edit();
       break;
     case "dropball":
+      if (!labId || labId >= g.B.length) return;
       g.B.splice(labId, 1);
       labId = 0;
       edit();
@@ -1471,6 +1487,7 @@ function dispatch(id: string) {
     case "loadlab": {
       let data = get("lab", { g, r, power, a, top, side });
       ({ g, r, power, a, top, side } = data);
+      practice = false;
       labId = 0;
       before = null;
       r.mods = g.mods;
@@ -1479,6 +1496,7 @@ function dispatch(id: string) {
     }
     case "replay":
       ({ power, a, side, top } = lastShot);
+      if (replayRules) r = structuredClone(replayRules);
       undo();
       shoot();
       break;
@@ -1572,7 +1590,7 @@ function aim(e: PointerEvent) {
   let b = g.B[0];
   a = Math.atan2(p.z - b.y, p.x - b.x);
 }
-const ready = () => active && !modal.innerHTML && !world && !wind && !waiting;
+const ready = () => active && !modal.innerHTML && !world && !wind;
 document.addEventListener("pointerdown", (e) => {
   if (!ready()) return;
   let o = e.target as HTMLElement;
@@ -1802,6 +1820,18 @@ function loop(now: number) {
       top * spin(),
       side * spin(),
       r.boss === 6 ? 100 : g.mods.includes(15) || g.cue === 2 ? 1400 : 700,
+    );
+  view.interpolation = world && !paused ? Math.min(1, acc / dt) : 1;
+  view.contactX = side;
+  view.contactY = top;
+  if (world)
+    audio.roll(
+      !paused
+        ? g.B.reduce(
+            (v, b) => (b.out ? v : Math.max(v, Math.hypot(b.vx, b.vy))),
+            0,
+          )
+        : 0,
     );
   view.cueId = g.cue;
   view.showVectors = lab && vectors;

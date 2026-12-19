@@ -90,6 +90,9 @@ export class Table {
   cueId = 0;
   lastCue = -1;
   motion = 0;
+  interpolation = 1;
+  contactX = 0;
+  contactY = 0;
   cinema = false;
   yaw = 0;
   pitch = 1.28;
@@ -588,8 +591,15 @@ export class Table {
       o.material = this.atlas.get(k)!;
       o.visible = s.visible = true;
       o.scale.setScalar(1);
-      o.position.set(b.x, R, b.y);
-      s.position.set(b.x + 0.006, 0.001, b.y - 0.005);
+      // Interpolate the two most recent simulation positions, except after a teleport.
+      let blend =
+        Math.hypot(b.x - b.prevX, b.y - b.prevY) < 0.04
+          ? this.interpolation
+          : 1;
+      let x = blend === 1 ? b.x : b.prevX + (b.x - b.prevX) * blend;
+      let y = blend === 1 ? b.y : b.prevY + (b.y - b.prevY) * blend;
+      o.position.set(x, R, y);
+      s.position.set(x + 0.006, 0.001, y - 0.005);
       if (o.userData.ball !== b) {
         o.rotation.set(-PI / 2, 0, 0);
         o.userData.ball = b;
@@ -599,7 +609,7 @@ export class Table {
       if (len) o.rotateOnWorldAxis(axis.normalize(), (elapsed * len) / R);
       if (b.m || b.enchant || r.locked === i || b.mag > 0) {
         ring.visible = true;
-        ring.position.set(b.x, 0.003, b.y);
+        ring.position.set(x, 0.003, y);
         (ring.material as T.MeshBasicMaterial).color.set(
           r.locked === i
             ? "#ffff55"
@@ -624,9 +634,9 @@ export class Table {
     let b = B[0],
       d = R + 0.004 + f * 0.009 + pull;
     this.cue.position.set(
-      b.x - d * Math.cos(a),
-      R + 0.007,
-      b.y - d * Math.sin(a),
+      b.x - d * Math.cos(a) - this.contactX * 0.016 * Math.sin(a),
+      R + 0.003 + this.contactY * 0.016,
+      b.y - d * Math.sin(a) + this.contactX * 0.016 * Math.cos(a),
     );
     this.cue.rotation.order = "YXZ";
     this.cue.rotation.y = -a;

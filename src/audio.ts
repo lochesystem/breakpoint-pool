@@ -7,6 +7,36 @@ export class Sound {
   boss = -1;
   heat = 0;
   next = 0;
+  private rumble?: GainNode;
+  private filter?: BiquadFilterNode;
+  roll(velocity: number) {
+    const ctx = this.ctx;
+    if (!ctx || (!velocity && !this.rumble)) return;
+    if (!this.rumble) {
+      const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      this.filter = ctx.createBiquadFilter();
+      this.filter.type = "lowpass";
+      this.rumble = ctx.createGain();
+      this.rumble.gain.value = 0;
+      src.connect(this.filter).connect(this.rumble).connect(ctx.destination);
+      src.start();
+    }
+    this.filter!.frequency.setTargetAtTime(
+      105 + Math.min(velocity, 6) * 47,
+      ctx.currentTime,
+      0.04,
+    );
+    this.rumble.gain.setTargetAtTime(
+      Math.min(0.185, velocity * 0.05) * this.fx,
+      ctx.currentTime,
+      0.045,
+    );
+  }
   start() {
     if (!this.ctx) {
       this.ctx = new AudioContext();

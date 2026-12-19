@@ -7,9 +7,9 @@ Os percentuais abaixo expressam a fração de verificações concluídas em cada
 | 1. Infraestrutura | 3/3 · 100% | Repositório, build e Pages |
 | 2. Física | 7/7 · 100% | Transferência, mira e captura, recuo e avanço, efeito lateral, três cadências, abertura e limite de forças |
 | 3. Controles | 2/4 · 50% | Toque emulado e câmera. Faltam controle físico e validação manual de precisão |
-| 4. Laboratório | 3/5 · 60% | Seleção de relíquia, salvar e desfazer. Faltam comparar repetição e recarga do cenário |
+| 4. Laboratório | 5/5 · 100% | Seleção de relíquia, salvar, desfazer, recarregar e comparar posições após repetir |
 | 5. Campanha | 3/3 · 100% | Seed, pontuação e percurso automatizado de 24 mesas |
-| 6. Equipamento | 2/4 · 50% | Compra e restauração. Faltam matriz de sinergias e validação individual dos materiais |
+| 6. Equipamento | 3/4 · 75% | Compra, restauração e estabilidade dos 780 pares de relíquias. Falta conferir individualmente cada efeito de material |
 | 7. Loja e geração | 3/3 · 100% | Compra, ofertas reproduzíveis e 2.400 arranjos iniciais |
 | 8. Chefes | 1/2 · 50% | Oito chefes na simulação. Falta balanceamento por jogadores |
 | 9. Arte e som | 2/3 · 67% | Abertura e sprites conferidos. Falta escuta em alto-falantes de celular |

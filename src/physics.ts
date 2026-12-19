@@ -27,6 +27,8 @@ export const make = (x: number, y: number, n = 0, m = 0) => ({
   y,
   n,
   m,
+  prevX: x,
+  prevY: y,
   enchant: 0,
   vx: 0,
   vy: 0,
@@ -89,6 +91,8 @@ export class World {
     let moving = false;
     for (let i = 0; i < B.length; i++) {
       let b = B[i];
+      b.prevX = b.x;
+      b.prevY = b.y;
       if (b.out) continue;
       let force = (x: number, y: number, k: number, radius: number) => {
         let dx = x - b.x,

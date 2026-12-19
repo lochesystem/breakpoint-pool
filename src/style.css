@@ -681,3 +681,7 @@ body:before {
     padding: 5px 7px;
   }
 }
+
+.locked {
+  color: #948ba9;
+}

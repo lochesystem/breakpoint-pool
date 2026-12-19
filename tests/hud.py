@@ -38,6 +38,11 @@ with sync_playwright() as p:
             bad=page.evaluate("""()=>{
                 const out=[]
                 const boxes=[]
+                const hud=document.querySelector('#hud').getBoundingClientRect()
+                const [pause,gear,camera]=Array.from(document.querySelectorAll('#hud button'),b=>b.getBoundingClientRect())
+                if(Math.min(pause.left-hud.left,hud.right-camera.right,camera.left-gear.right,pause.top-hud.top)<5.9)out.push('HUD spacing')
+                const score=document.querySelector('#hud .points > div')
+                if(score.scrollWidth>score.clientWidth+1)out.push('score overflow')
                 for (const item of document.querySelectorAll('#hud > *, #controls button')) {
                     const r=item.getBoundingClientRect()
                     if(!r.width)continue

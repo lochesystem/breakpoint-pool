@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.15.2 • 19 de dezembro de 2026
+
+- Mais espaço entre os botões de pausa, itens e câmera e as bordas do placar, mantendo a área de toque.
+
 ## 0.15.1 • 19 de dezembro de 2026
 
 - O taco se inclina para passar sobre a tabela e percorre o mesmo eixo durante a puxada e o golpe. A sombra acompanha a projeção no pano.

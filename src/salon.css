@@ -78,6 +78,9 @@ button:active:enabled {
 /* Score rail. The row of balls tracks the actual rack, including stripes. */
 #hud {
   max-width: 890px;
+  --hud-gap: 8px;
+  column-gap: var(--hud-gap);
+  padding: 4px var(--hud-gap) 0;
   border-radius: 15px;
   background: linear-gradient(
     180deg,
@@ -122,7 +125,7 @@ button:active:enabled {
 }
 #hud .points {
   position: relative;
-  margin-inline: 9px;
+  margin-inline: 0;
   text-shadow: 0 2px 1px #051424;
 }
 #hud .points strong {
@@ -156,6 +159,7 @@ button:active:enabled {
   box-shadow: 1px 0 6px #4cffd9;
 }
 #hud .context {
+  margin-inline: 1px;
   color: #d0e2f7;
 }
 #hud .stage {
@@ -227,9 +231,18 @@ button:active:enabled {
 #hud .points > div:first-child {
   line-height: 1.05;
 }
+@container (max-width: 112px) {
+  #hud .points > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 3px;
+    line-height: 1;
+  }
+}
 @media (max-width: 359px) {
-  #hud .points {
-    margin-inline: 5px;
+  #hud {
+    --hud-gap: 6px;
   }
   #hud .ballStrip {
     gap: 1px;
@@ -237,12 +250,6 @@ button:active:enabled {
   }
   #hud .ballStrip i {
     flex-basis: 10px;
-  }
-  #hud .context {
-    margin-inline: 6px;
-  }
-  #hud .points > div:first-child {
-    line-height: 1;
   }
   #hud .stage {
     gap: 0;
@@ -252,6 +259,9 @@ button:active:enabled {
   }
 }
 @media (min-width: 600px) {
+  #hud {
+    padding-block: 3px;
+  }
   #hud:has(.ballStrip) {
     grid-template-rows: 58px;
   }
@@ -259,20 +269,24 @@ button:active:enabled {
     height: 42px;
   }
   #hud .points {
-    margin-inline: 11px;
+    margin-inline: 3px;
   }
   #hud .context {
     gap: 2px;
   }
 }
 @media (min-width: 600px) and (max-width: 719px) {
+  #hud {
+    --hud-gap: 6px;
+  }
   #hud .points {
-    margin-inline: 5px;
+    margin-inline: 0;
   }
 }
 @media (min-width: 1050px) and (min-height: 560px) {
   #hud:has(.ballStrip) {
-    grid-template-rows: 70px;
+    --hud-gap: 10px;
+    grid-template-rows: 72px;
     grid-template-columns: 72px minmax(180px, 1fr) minmax(
         230px,
         1.3fr

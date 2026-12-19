@@ -289,6 +289,8 @@ export class OrbitView {
       for (const [i, p] of this.trail.entries()) {
         c.globalAlpha = 0.46 * (1 - p.age / 0.18);
         disk(c, p.x, p.y, 2 * (1 - p.age / 0.18), cueColors[this.cue]);
+        if (this.cue === 14 && i % 2 === 0)
+          star(c, p.x, p.y + Math.sin(i) * 3, 2, "#46ffdf");
         if (this.cue === 13 && i % 2 === 0)
           star(c, p.x, p.y + Math.sin(i) * 3, 1.8, "#fff8bf");
       }

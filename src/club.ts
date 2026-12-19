@@ -66,6 +66,7 @@ export const cueColors = [
   "#ffef81",
   "#95f9ff",
   "#ffdb8e",
+  "#ffcf59",
 ];
 const lacquer = [
   "#762f1c",
@@ -82,6 +83,7 @@ const lacquer = [
   "#a15c13",
   "#152857",
   "#361887",
+  "#053438",
 ];
 
 // The same wrap is used on the 3D tapered shaft and in the cue shop.
@@ -170,6 +172,7 @@ export function wrap(id: number) {
       "#ff5919",
       "#fd61cf",
       "#823aff",
+      "#00ebbf",
     ];
     const wash = c.createLinearGradient(1510, 0, 1942, 0);
     wash.addColorStop(0, base);
@@ -195,6 +198,21 @@ export function wrap(id: number) {
       c.translate(x, 32 + (x % 5) * 16);
       c.fill(new Path2D("M0 -18L5 -4L22 0L5 4L0 18L-5 4L-22 0L-5 -4Z"));
       c.restore();
+    }
+  }
+  if (id === 14) {
+    for (const x of [80, 475, 861, 1442, 1888]) {
+      band(x, 46, "#062131");
+      band(x + 4, 38, tone);
+      band(x + 10, 26, "#06736f");
+      band(x + 18, 10, "#5bffe2");
+    }
+    for (let x = 165; x < 1820; x += 128) {
+      for (const y of [32, 96]) {
+        spear(x, y, 100, 23, ink);
+        spear(x + 6, y, 78, 17, tone);
+        spear(x + 12, y, 54, 11, "#14fcdc");
+      }
     }
   }
   wraps.set(id, canvas);
@@ -352,9 +370,10 @@ export class Wakes {
             ? this.shimmer.setHSL(f, 0.9, 0.64)
             : this.shimmer
                 .set(
-                  [0xe41128, 0x395aff, 0xff3dc1, 0xff5919, 0, 0x9d5dff][
-                    cue - 8
-                  ],
+                  [
+                    0xe41128, 0x395aff, 0xff3dc1, 0xff5919, 0, 0x9d5dff,
+                    0x05efcf,
+                  ][cue - 8],
                 )
                 .lerp(hue, f * f);
         this.rgb.setXYZ(
@@ -381,7 +400,7 @@ export class Wakes {
         emit(b, u, v, 1);
       }
     }
-    if (enabled && cue === 13) {
+    if (enabled && (cue === 13 || cue === 14)) {
       const points = this.tracks[0].points;
       for (let i = 0; i < points.length - 1; i += 3) {
         const p = points[i],

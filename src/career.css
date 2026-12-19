@@ -295,3 +295,120 @@
     padding: 5px 1px;
   }
 }
+
+/* Closed beta collection */
+.founderMark {
+  width: 68px;
+  flex: none;
+  filter: drop-shadow(0 3px 6px #0008);
+}
+#home .brand .founderMark {
+  width: 27px;
+  height: 27px;
+}
+#modal .panel.founderPreview {
+  width: min(440px, 100%);
+  padding: 14px;
+}
+#modal .founderPreview > :is(h2, .tag) {
+  display: none;
+}
+.founderPack {
+  grid-column: 1/-1;
+  border: 1px solid #dcaf5b;
+  background:
+    radial-gradient(ellipse at 12% 2%, #166064, transparent 48%),
+    linear-gradient(145deg, #0a2e40, #071828 66%);
+  border-radius: 16px;
+  padding: 0 15px 6px;
+  text-align: left;
+  box-shadow: inset 0 1px #ffebaf66;
+}
+.founderPack > :is(header, div) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.founderPack > header {
+  padding: 18px 0 8px;
+}
+.founderPack > header div,
+.founderPack section {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.founderPack small {
+  font: 700 11px/1.3 "Space Grotesk";
+  color: #70ffe1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.founderPack strong {
+  color: #ffe09a;
+  font: italic 900 38px/1 var(--title);
+  text-transform: uppercase;
+}
+.founderPack span {
+  color: #cce4ec;
+  font: 500 13px/1.25 "Space Grotesk";
+}
+.founderPack b {
+  font: 700 18px/1.1 "Space Grotesk";
+  color: #fff6dc;
+}
+.founderPack > div:not(.relicArt) {
+  border-top: 1px solid #ffd68536;
+  justify-content: space-between;
+}
+.founderPack .relicArt {
+  position: relative;
+  height: 108px;
+  background: radial-gradient(ellipse, #32d9cc33, transparent 70%);
+  overflow: hidden;
+}
+#modal .founderPack .relicArt .stick {
+  position: absolute;
+  left: 3%;
+  width: min(69%, 340px);
+  height: 95px;
+  transform: rotate(-2deg);
+  filter: drop-shadow(0 8px 5px #000b);
+}
+#modal .founderPack .relicArt img {
+  position: absolute;
+  right: 2%;
+  width: min(24%, 84px);
+  filter: drop-shadow(0 6px 5px #000b);
+}
+#modal .hall .founderPack button {
+  min-width: 78px;
+  min-height: 44px;
+}
+@media (min-width: 620px) and (max-height: 520px) {
+  #modal .panel.founderPreview {
+    width: min(710px, 100%);
+    padding: 9px;
+  }
+  .founderPreview .founderPack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    padding: 6px 12px;
+  }
+  .founderPreview .founderPack > header {
+    grid-area: 1/1/3/2;
+    padding: 0;
+  }
+  #modal .founderPreview .founderPack .relicArt img {
+    max-width: 68px;
+  }
+  .founderPreview .founderPack .relicArt {
+    grid-area: 3/1;
+    height: 75px;
+  }
+  .founderPreview .founderPack > div:not(.relicArt) {
+    padding: 5px 0;
+  }
+}

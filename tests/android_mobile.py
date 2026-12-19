@@ -28,6 +28,19 @@ with sync_playwright() as p:
         page.evaluate("listeners.backButton({canGoBack:false})")
     assert page.locator('html.android').count()==1
     assert not page.locator('[data-act="full"]').first.is_visible()
+    if os.getenv("CHECK_FOUNDER"):
+        assert page.locator("#home .founderMark").count() == 1
+        tap("collection")
+        tap("genesis")
+        tap("origin")
+        tap("insignia")
+        page.reload()
+        assert page.locator("#home .founderMark").count() == 0
+        assert page.evaluate('JSON.parse(localStorage["bp-career"]).cue === 7 && localStorage["bp-white"] === "8"')
+        tap("collection")
+        tap("category4")
+        assert page.locator('[data-act="white8"]').is_disabled()
+        tap("close")
     tap("new")
     back()
     assert page.locator("#modal").inner_html()==""

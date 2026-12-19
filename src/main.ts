@@ -1,3 +1,10 @@
+import {
+  betaBuild,
+  hasFounder,
+  genesis,
+  originBall,
+  insignia,
+} from "./founder";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 const nativeAndroid = Capacitor.getPlatform() === "android";
@@ -521,7 +528,11 @@ function menu() {
         "</small>"
       : "";
   home.innerHTML =
-    '<div class="menu"><div class="brand"><b>8</b><span>ROGUE POOL</span></div><h1>BREAK<i>POINT</i></h1>' +
+    '<div class="menu"><div class="brand">' +
+    (showBadge
+      ? insignia + "<span>BETA TESTER</span>"
+      : "<b>8</b><span>ROGUE POOL</span>") +
+    "</div><h1>BREAK<i>POINT</i></h1>" +
     (get("game", null)
       ? btn(
           "<div>" +
@@ -1271,12 +1282,15 @@ function settings() {
     );
   box.scrollTop = slot;
 }
+const founder = hasFounder(nativeAndroid, betaBuild, get("founder", false));
+if (founder && betaBuild) put("founder", true);
+let showBadge = founder && get("showBadge", true);
 const career = { ...defaults, ...get("career", {}) };
 let counts = progress(stats, career);
 const earnedCount = () =>
   awards.filter(([, goal], i) => counts[i] === goal).length;
 let white = get("white", 0);
-if (!available(white, earnedCount(), career.orbit)) white = 0;
+if (!available(white, earnedCount(), career.orbit, founder)) white = 0;
 function applyWhite() {
   if (view) {
     view.whiteId = white;
@@ -1292,7 +1306,8 @@ function whiteCards(earned: number) {
   return whites
     .map(({ name, en, goal }, id) => {
       const on = id === white,
-        ok = available(id, earned, career.orbit);
+        ok = available(id, earned, career.orbit, founder);
+      if (whites[id].founder && !founder) return "";
       return `<button class="whiteChoice ${on ? "selected" : ""}" data-act="white${id}" aria-pressed="${on}" ${!ok || on ? "disabled" : ""}>
  <img alt="" src="${whiteIcon(id)}"><b>${t(name, en)}</b>
  <small>${on ? t("Em uso", "In use") : ok ? t("Equipar", "Equip") : whites[id].orbit ? t("Fase 30 · Órbita", "Orbit · Stage 30") : earned + " / " + goal + " " + t(goal === 1 ? "troféu" : "troféus", goal === 1 ? "trophy" : "trophies")}</small></button>`;
@@ -1300,6 +1315,7 @@ function whiteCards(earned: number) {
     .join("");
 }
 for (const slot of ["cue", "table", "stamp"] as const) {
+  if (slot === "cue" && founder && career.cue === genesis) continue;
   if (
     !awards.some(
       ([, goal, s, id], i) =>
@@ -1388,6 +1404,37 @@ function preview(i: number) {
   }
   return '<img alt="" src="' + previews.get(i) + '">';
 }
+function founderCard(preview = false) {
+  const equipped = career.cue === genesis;
+  const ballOn = white === originBall;
+  const choice = (on: boolean, action: string) =>
+    preview
+      ? ""
+      : btn(
+          on ? t("Tirar", "Remove") : t("Equipar", "Equip"),
+          action,
+          on ? "ghost" : "selected",
+        );
+  return `<article class="founderPack">
+    <header>${insignia}<div><small>${preview ? t("Prévia · Beta fechado", "Preview · Closed beta") : t("Troféu bônus · Beta fechado", "Bonus trophy · Closed beta")}</small>
+    <strong>${t("Fundador", "Founder")}</strong>
+    <span>${t("Você esteve aqui antes da primeira tacada oficial.", "Here before the first official break.")}</span></div></header>
+    <div class="relicArt">${stick(7 + genesis)}<img alt="Origin" src="${whiteIcon(originBall)}"></div>
+    <div><section><b>Genesis</b><span>${t("Taco lendário · Rastro de estrelas", "Legendary cue · Star trail")}</span></section>${choice(equipped, "genesis")}</div>
+    <div><section><b>Origin</b><span>${t("Bola branca · Marfim e ouro", "Cue ball · Ivory and gold")}</span></section>${choice(ballOn, "origin")}</div>
+    <div><section><b>Beta Tester</b><span>${t("Emblema no menu inicial", "Main menu badge")}</span></section>${choice(showBadge, "insignia")}</div>
+  </article>`;
+}
+function founderPreview() {
+  panel(
+    t("Coleção Fundador", "Founder collection"),
+    founderCard(true) +
+      btn(t("Voltar ao jogo", "Back to game"), "close", "primary"),
+    "BREAKPOINT",
+  );
+  modal.querySelector(".panel")!.classList.add("founderPreview");
+}
+
 let category = 0;
 function hall(filter = 0, scroll = 0) {
   category = filter;
@@ -1432,7 +1479,7 @@ function hall(filter = 0, scroll = 0) {
     t("Troféus", "Trophies"),
     `<div class="hallTop">${cup}<strong>${earned} / ${awards.length}</strong>${btn(t("Coleção", "Collection"), "archive", "ghost")}${back(active ? "pause" : "close")}</div>
  <nav>${tabs.map((x, i) => btn(x, "category" + i, i === category ? "selected" : "ghost")).join("")}</nav>
- <div class="missions ${filter === 4 ? "whiteRack" : ""}"><div class="guide">${filter === 4 ? t("Escolha a bola branca para todos os modos.", "Choose your cue ball for all modes.") : t("Libere visuais nos três modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in all three modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
+ <div class="missions ${filter === 4 ? "whiteRack" : ""}">${founder && filter <= 1 ? founderCard() : ""}<div class="guide">${filter === 4 ? t("Escolha a bola branca para todos os modos.", "Choose your cue ball for all modes.") : t("Libere visuais nos três modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in all three modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
     t("DESAFIOS", "CHALLENGES"),
   );
   const node = modal.querySelector(".panel")!;
@@ -2750,9 +2797,33 @@ function dispatch(id: string) {
     case "category":
       hall(i);
       break;
+    case "genesis":
+    case "origin":
+    case "insignia": {
+      if (!founder || !modal.querySelector(".hall .founderPack")) break;
+      if (id === "genesis") {
+        career.cue = career.cue === genesis ? 0 : genesis;
+        put("career", career);
+      } else if (id === "origin") {
+        white = white === originBall ? 0 : originBall;
+        put("white", white);
+        applyWhite();
+      } else {
+        showBadge = !showBadge;
+        put("showBadge", showBadge);
+        if (!active) {
+          const scroll = modal.querySelector(".missions")!.scrollTop;
+          menu();
+          hall(category, scroll);
+          break;
+        }
+      }
+      hall(category, modal.querySelector(".missions")!.scrollTop);
+      break;
+    }
     case "white":
       if (
-        available(i, earnedCount(), career.orbit) &&
+        available(i, earnedCount(), career.orbit, founder) &&
         modal.querySelector(".whiteRack")
       ) {
         white = i;
@@ -3650,6 +3721,11 @@ if (nativeAndroid) {
   });
 }
 menu();
+if (
+  !nativeAndroid &&
+  new URLSearchParams(location.search).get("preview") === "founder"
+)
+  founderPreview();
 requestAnimationFrame(loop);
 if (
   !nativeAndroid &&

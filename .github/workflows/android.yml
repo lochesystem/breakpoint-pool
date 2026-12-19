@@ -39,6 +39,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run android:apk
+        env:
+          VITE_FOUNDER_BETA: "1"
       - name: Validate signature and embedded game
         shell: bash
         run: |

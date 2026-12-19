@@ -34,3 +34,25 @@ O teste `tests/android_mobile.py` simula os eventos do plugin App no Chromium us
 O pacote de depuração é para testes locais. A entrega à loja exige uma versão de produção em AAB assinada com chave de upload e versionCode crescente. Mantenha credenciais e chaves fora do Git. Consulte o [plano de publicação e as artes](google-play/README.md).
 
 O fluxo [Android offline smoke test](https://github.com/lochesystem/breakpoint-pool/actions/workflows/android-smoke.yml) instala o artefato em um emulador descartável, desliga Wi-Fi e dados móveis, abre o menu do jogo, entra no Roguelike e usa Voltar. O fluxo aceita o ID de uma execução ou usa a última compilação Android aprovada da branch main. As capturas do teste ficam na aba Actions por sete dias.
+
+## Coleção Fundador
+
+A prévia pública em `?preview=founder` exibe a coleção sem conceder itens.
+O APK de teste do workflow Android habilita o pacote. Para preparar os
+assets do beta fechado em um shell POSIX, use `npm run android:beta` antes
+de compilar o bundle de teste. Para produção, execute novamente
+`npm run android:sync` com VITE_FOUNDER_BETA ausente antes de compilar o
+bundle de produção, evitando reutilizar assets do beta.
+
+O primeiro início de uma versão Android marcada para o beta grava
+`bp-founder` no armazenamento local. O acesso depende dessa versão ou da
+marca salva, sem consulta ao Play Console e sem requisito de avaliação.
+O emblema começa ativo. Em Troféus, cada jogador pode alternar o emblema,
+o visual Genesis e a bola Origin independentemente. O bônus não afeta os
+15 desafios, os especiais nem os atributos dos tacos.
+
+Para testar a transição, atualize a mesma instalação com o mesmo identificador,
+assinatura compatível e versionCode maior, sem limpar os dados. Confira
+também que uma instalação limpa de produção não recebe os itens. O APK
+.debug usa outro identificador. Desinstalar, limpar dados ou trocar de
+dispositivo não transfere o prêmio. Não há restauração por conta.

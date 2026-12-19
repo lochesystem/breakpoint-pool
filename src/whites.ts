@@ -1,3 +1,4 @@
+import { originBall } from "./founder";
 // The trophy total unlocks finishes independently of the cue, table and crest.
 export const whites = [
   { name: "Clássica", en: "Classic", goal: 0 },
@@ -8,8 +9,15 @@ export const whites = [
   { name: "Circuito", en: "Circuit", goal: 6 },
   { name: "Prismática", en: "Prismatic", goal: 12 },
   { name: "Supernova", en: "Supernova", goal: 30, orbit: true },
+  { name: "Origin", en: "Origin", goal: 0, founder: true },
 ];
-export function available(id: number, earned: number, orbit = 0) {
+export function available(
+  id: number,
+  earned: number,
+  orbit = 0,
+  founder = false,
+) {
+  if (id === originBall) return founder;
   return (
     Number.isInteger(id) &&
     !!whites[id] &&
@@ -29,6 +37,7 @@ export function paintWhite(c: CanvasRenderingContext2D, id: number) {
     "#eef4ff",
     "#fffaff",
     "#fff4e8",
+    "#fffbe8",
   ][id];
   c.fillRect(0, 0, 512, 256);
   const dot = (x: number, y: number, r: number, color: string) => {
@@ -115,6 +124,22 @@ export function paintWhite(c: CanvasRenderingContext2D, id: number) {
         dot(x, 128 + side * 21, 11, "#242452");
         dot(x, 128 + side * 21, 6, "#55f5ff");
       }
+    }
+  } else if (id === originBall) {
+    for (const sign of [-1, 1]) {
+      wave(2, 34, (sign * Math.PI) / 2, 0, 12, "#b77a19");
+      wave(2, 34, (sign * Math.PI) / 2, 0, 6, "#ffdf75");
+    }
+    for (let x = 0; x <= 512; x += 128) {
+      dot(x, 128, 32, "#c38b28");
+      dot(x, 128, 28, "#062338");
+      dot(x, 128, 23, "#19cca9");
+      dot(x, 128, 18, "#083648");
+      c.save();
+      c.translate(x, 128);
+      c.fillStyle = "#fff6c6";
+      c.fill(new Path2D("M0 -27 5 -5 21 0 5 5 0 27 -5 5 -21 0 -5 -5Z"));
+      c.restore();
     }
   } else if (id === 7) {
     wave(2, 28, 0, 0, 44, "#271560");

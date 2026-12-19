@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.21.1 • 19 de dezembro de 2026
+
+- Botão Órbita alinhado, mapa com indicador de setor e marcação das fases concluídas.
+- HUD com orientação de mira, aviso de risco após dois erros e indicador do filtro CRT.
+
 ## 0.21.0 • 19 de dezembro de 2026
 
 - Órbita traz 60 mesas em seis setores, com trajetos curvos, ilhas, corredores, mapa, vidas e recorde próprio.

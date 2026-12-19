@@ -95,7 +95,11 @@ export function openOrbit({
   const label = () => zones[sector][cfg.en ? 1 : 0];
   const button = (id: string, name: string, cls = "") =>
     '<button class="' + cls + '" data-o="' + id + '">' + name + "</button>";
-  const toggle = () => button("crt", "CRT " + (crt ? "ON" : "OFF"));
+  const toggle = () =>
+    button("crt", "CRT " + (crt ? "ON" : "OFF")).replace(
+      "<button",
+      `<button aria-pressed="${crt}"`,
+    );
   const back = () => button("exit", t("Menu", "Menu"));
   const sound = (hz: number, delay = 0, end = hz, len = 0.14) =>
     audio.tone(
@@ -190,12 +194,12 @@ export function openOrbit({
       "map",
       `<div class="spaceRow">${back()}<small>${t("RECORDE", "BEST")} ${record}</small>${toggle()}</div>
  <div class="orbitalTitle"><canvas width="520" height="190"></canvas><h2>${t("ÓRBITA", "ORBIT")}</h2></div>
- <div class="spaceRow"><button data-o="prev" aria-label="${t("Anterior", "Previous")}" ${sector === 0 ? "disabled" : ""}>‹</button>
+ <div class="spaceRow sectorNav"><button data-o="prev" aria-label="${t("Anterior", "Previous")}" ${sector === 0 ? "disabled" : ""}>‹</button>
  <b><small>${t("SETOR", "SECTOR")} 0${sector + 1} / 06</small>${label()}</b>
  <button data-o="next" aria-label="${t("Próximo", "Next")}" ${sector === 5 ? "disabled" : ""}>›</button></div>
- <div class="nodes">${nodes.join("")}</div>
+ <div class="nodes">${nodes.join("")}<div class="orbitTrack" aria-hidden="true">${zones.map((_, j) => '<i class="' + (j === sector ? "active" : "") + '"></i>').join("")}</div></div>
  ${goal ? '<small class="orbitPrize">✦ ' + pad(sector * 10 + 10) + " · " + goal + "</small>" : ""}
- <p>${t("Limpe a mesa. Três tacadas seguidas sem encaçapar custam uma vida.", "Clear the table. Three consecutive misses cost one life.")}</p>
+ <p>${t("Encaçape todas as coloridas. Três erros seguidos custam uma vida.", "Sink every color. Three consecutive misses cost one life.")}</p>
  ${button("go", (saved ? t("Continuar", "Continue") : cleared === 60 ? t("Rejogar", "Replay") : t("Jogar", "Play")) + " · " + t("Fase ", "Stage ") + pad(current), "launch")}`,
     );
     const a = panel.querySelector("canvas")!.getContext("2d")!;
@@ -232,10 +236,13 @@ export function openOrbit({
   function status(message = "") {
     const left = f.balls.filter((b) => b.n && !b.out).length;
     hud.innerHTML =
-      button("pause", "Ⅱ") +
+      button(
+        "pause",
+        '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="4" y="2" width="4" height="16" rx="2"/><rect x="12" y="2" width="4" height="16" rx="2"/></svg>',
+      ) +
       `<div><small>${label()}</small><strong>${pad(f.level)} / 60</strong></div>
  <div><small>PTS</small><strong>${f.score}</strong></div><div><small>${t("VIDAS", "LIVES")}</small><strong class="hearts">${"♥".repeat(f.lives)}${"♡".repeat(3 - f.lives)}</strong></div>
- <div class="orbitLine"><span>${left} ${t(left === 1 ? "bola" : "bolas", left === 1 ? "ball" : "balls")}</span><span>${message}</span><span>${t("Erros", "Misses")} ${f.miss}/3</span></div>`;
+ <div class="orbitLine ${f.miss === 2 ? "lastTry" : ""}"><span>${left} ${t(left === 1 ? "bola" : "bolas", left === 1 ? "ball" : "balls")}</span><span>${message || (f.miss === 2 ? t("Risco de perder ♥", "Life at risk") : f.shots === 0 && f.level === 1 ? t("Arraste para mirar", "Drag to aim") : "")}</span><span>${t("Erros", "Misses")} ${f.miss}/3</span></div>`;
     el("[data-o=pause]").setAttribute("aria-label", t("Pausa", "Pause"));
     controls.innerHTML = world
       ? "<strong>" + t("Em movimento", "Rolling") + "</strong>"
@@ -253,6 +260,14 @@ export function openOrbit({
           "</span>" +
           button("right", "›") +
           button("shoot", t("Bater", "Shoot"), "launch");
+    elOptional("[data-o=left]")?.setAttribute(
+      "aria-label",
+      t("Mirar à esquerda", "Aim left"),
+    );
+    elOptional("[data-o=right]")?.setAttribute(
+      "aria-label",
+      t("Mirar à direita", "Aim right"),
+    );
     const spin = elOptional("[data-o=spin]");
     if (spin) {
       spin.style.backgroundImage = "url(" + whiteIcon(white, true) + ")";
@@ -451,6 +466,7 @@ export function openOrbit({
       crt = !crt;
       put("crt", crt);
       color();
+      el("[data-o=crt]").setAttribute("aria-pressed", String(crt));
       el("[data-o=crt]").textContent = "CRT " + (crt ? "ON" : "OFF");
       return;
     }

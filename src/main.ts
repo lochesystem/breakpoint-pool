@@ -539,7 +539,7 @@ function menu() {
         "ghost",
       ),
       btn(
-        '<svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-28 16 16)"/></svg> ' +
+        '<svg aria-hidden="true" viewBox="0 0 36 36" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="18" cy="18" r="10.5" fill="#845fc3"/><path d="M9 14C0 15 0 20 9 21Q18 23 27 21C36 20 36 15 27 14"/><path d="M13 14Q14 12 17 11" stroke="#fff6ca"/></svg> ' +
           t("Órbita", "Orbit"),
         "orbit",
         "ghost",

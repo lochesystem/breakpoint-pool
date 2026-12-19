@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.11.0 • 19 de dezembro de 2026
+
+- Regras da Casa com três opções por chefe e 12 penalidades cumulativas.
+- A escolha persiste ao recarregar. Campanhas antigas recebem cartas a partir da próxima vitória contra um chefe.
+- Equipamento, pausa, loja e seleção de mesa mostram as regras em vigor.
+
 ## 0.10.0 • 19 de dezembro de 2026
 
 - Prévia dos oito tacos e opções de partida separadas.

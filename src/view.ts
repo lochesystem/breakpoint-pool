@@ -462,6 +462,7 @@ export class Table {
     limit: number,
     predictTarget: boolean,
     predictBanks: boolean,
+    fog = false,
   ) {
     let k = [
       a,
@@ -471,6 +472,7 @@ export class Table {
       limit,
       predictTarget,
       predictBanks,
+      fog,
       B.map((b) => [b.x, b.y, b.out]),
     ].join("/");
     if (this.key === k) return;
@@ -491,6 +493,10 @@ export class Table {
       predictTarget,
       predictBanks,
     );
+    if (fog) {
+      lines[0].length = 3 * Math.floor((lines[0].length / 3) * 0.65);
+      ghost.length = 0;
+    }
     lines.forEach((v, i) => {
       if (v.length < 6) return;
       let geom = new T.BufferGeometry();

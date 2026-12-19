@@ -483,3 +483,180 @@
     width: 39%;
   }
 }
+.ledger {
+  border: 1px solid #fb85934d;
+  border-radius: 10px;
+  background: #fa50660a;
+  padding: 8px 12px;
+}
+.ledger summary,
+.ruleCount,
+.ledger strong {
+  color: #ff98a5;
+  font-weight: bold;
+}
+.ledger summary {
+  cursor: pointer;
+}
+.ledger p {
+  padding: 5px 0;
+}
+.ruleCount {
+  font: 700 11px "Space Grotesk";
+  margin-left: 7px;
+}
+#modal .draft {
+  animation: none;
+  gap: 10px;
+  background:
+    radial-gradient(ellipse at 85% 0, #47203d, transparent 52%), #100f21;
+}
+.draft .tag {
+  color: #ff98a5;
+}
+.debuffs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.ruleCard {
+  --accent: #ff8f99;
+  position: relative;
+  text-align: left;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px 16px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 17%, #151327),
+    #111022 85%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.ruleCard.money {
+  --accent: #ffcc72;
+}
+.ruleCard.table {
+  --accent: #a3b9ff;
+}
+.ruleCard.chosen {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  border-color: var(--accent);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 28%, #151327),
+    #17132c
+  );
+}
+.ruleCard div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+}
+.ruleCard small {
+  color: inherit;
+}
+.ruleCard svg {
+  width: 36px;
+  height: 36px;
+}
+.ruleCard span {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #e5e4f9;
+}
+.ruleCard:after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 100%;
+}
+.ruleCard.chosen:after {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px #201a30;
+}
+.draft footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 1;
+}
+@media (max-height: 520px) {
+  #modal .draft {
+    gap: 6px;
+    padding: 12px 18px;
+  }
+  .draft .ruleCard {
+    padding: 10px;
+    gap: 6px;
+  }
+  .draft .ruleCard svg {
+    width: 24px;
+    height: 24px;
+  }
+  .draft .ruleCard span {
+    font-size: 12px;
+  }
+  .draft .ruleCard h3 {
+    font-size: 21px;
+  }
+  .draft footer {
+    padding: 4px 0;
+  }
+  .draft .ledger {
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 640px) {
+  .debuffs {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .draft .ruleCard {
+    grid-template-columns: 54px 1fr;
+    gap: 4px 12px;
+    padding: 12px;
+  }
+  .ruleCard div {
+    grid-row: span 2;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+  }
+  .ruleCard small {
+    letter-spacing: 0;
+  }
+  .ruleCard h3 {
+    font-size: 22px;
+  }
+  .ruleCard span {
+    font-size: 13px;
+  }
+  #hud [data-act="bag"]:has(.ruleCount) {
+    width: 64%;
+  }
+  #hud:has(.ruleCount) [data-act="camera"] {
+    width: 31%;
+  }
+  #hud [data-act="bag"]:has(.ruleCount) small {
+    display: none;
+  }
+  .draft footer button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  #hud [data-act="bag"]:has(.ruleCount) small {
+    display: none;
+  }
+}

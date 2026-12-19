@@ -6,6 +6,14 @@
 
 Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
 
+## Regras da Casa
+
+A cada três mesas, vencer um chefe traz três cartas antes da loja. Toque em uma carta para selecioná-la e confirme em **Aceitar e ir à loja**. Sua escolha se soma às anteriores até a partida terminar. A recompensa da mesa já vencida fica intacta. Consulte **Equipamento → Regras da Casa** durante a partida ou abra a mesma lista na loja.
+
+As 12 cartas afetam a física, a pontuação ou o dinheiro. A loja pode compensar alguns efeitos. Por exemplo, **Falta grave** aumenta a penalidade da branca para 250 pontos e a relíquia **Seguro** ainda protege contra ela.
+
+Ao vencer a mesa 24, você já é campeão. A oitava escolha só aparece em **Continuar no infinito**. Quando restarem menos de três cartas inéditas, Sarrafo alto, Falta grave e Partida fria podem voltar a aparecer. A meta aumenta em 15% da base por escolha, a falta custa mais 150 pontos por escolha e cada Partida fria multiplica a primeira tacada por 0,75.
+
 ## Primeira partida
 
 Escolha **Nova partida**, **Classic** e **Começar**. Para mirar, arraste atrás da bola branca, do lado do cabo do taco. A tacada vai no sentido oposto ao seu dedo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.

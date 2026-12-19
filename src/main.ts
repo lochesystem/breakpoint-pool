@@ -1,3 +1,15 @@
+import {
+  house,
+  houseDraft,
+  chooseRule,
+  stacks,
+  pendingRule,
+  rerollPrice,
+  offerPrice,
+  powerScale,
+  spinScale,
+  type RuleKey,
+} from "./house";
 import { pullDistance, pullPower, releaseTime, cueTravel } from "./stroke";
 import type { Rules } from "./physics";
 import "@fontsource/barlow-condensed/latin-900-italic.css";
@@ -391,7 +403,8 @@ function enter(load = false) {
   if (practice) power = 97;
   refresh();
   save();
-  if (g.phase === "shop") shop();
+  if (pendingRule(g)) rulePanel();
+  else if (g.phase === "shop") shop();
   else if (g.phase === "route") route();
   else if (g.phase === "won") victory();
   else if (!load && !lab) {
@@ -533,7 +546,7 @@ function refresh() {
     btn(
       lab
         ? t("Editar", "Edit")
-        : `<span>${t("Equipamento", "Gear")}${g.mods.length ? " · " + g.mods.length : ""}</span><small style="color:${finishes[g.cue]}">${cues[g.cue][0]}</small>`,
+        : `<span>${t("Equipamento", "Gear")}${g.mods.length ? " · " + g.mods.length : ""}</span><small style="color:${finishes[g.cue]}">${cues[g.cue][0]}</small>${g.house.length ? '<em class="ruleCount">' + t("Regras ", "Rules ") + g.house.length + "</em>" : ""}`,
       lab ? "edit" : "bag",
       "ghost",
       !!(world || wind || placing >= 0),
@@ -607,6 +620,7 @@ function pause() {
       g.total +
       " pts</p>" +
       lastResult +
+      ruleList() +
       row(
         btn(t("Continuar", "Resume"), "close", "primary"),
         btn(t("Tela cheia", "Fullscreen"), "full"),
@@ -715,6 +729,7 @@ function bag() {
       advice()[g.cue] +
       "</p>" +
       lastResult +
+      ruleList() +
       row(
         back(),
         g.mods.includes(8)
@@ -765,11 +780,7 @@ function bag() {
   );
 }
 function price(id: number) {
-  return Math.max(
-    1,
-    (id < 40 ? 4 + rarity(id) : id < 48 ? 6 : 4) -
-      (g.mods.includes(35) ? 2 : 0),
-  );
+  return offerPrice(g, id < 40 ? 4 + rarity(id) : id < 48 ? 6 : 4);
 }
 let storeTab = 0;
 function shop() {
@@ -812,10 +823,10 @@ function shop() {
         (off.length ? "" : t("Ofertas esgotadas.", "Sold out.")) +
         row(
           btn(
-            t("Renovar ofertas", "Refresh offers") + " · $2",
+            t("Renovar ofertas", "Refresh offers") + " · $" + rerollPrice(g),
             "reroll",
             "",
-            g.money < 2,
+            g.money < rerollPrice(g),
           ),
           btn(t("Editar bolas", "Edit balls"), "deck"),
           btn(
@@ -865,7 +876,7 @@ function shop() {
             "</p>";
   panel(
     t("Loja", "Shop") + " " + cash(),
-    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header>${shopBody}<footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
+    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header>${shopBody}${ruleList()}<footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
     t("Mesa ", "Table ") +
       (g.level + 1) +
       t(" vencida · ", " cleared · ") +
@@ -956,6 +967,7 @@ function route() {
           )
         : t("Escolha o risco antes de jogar.", "Choose your stakes.")) +
       "</p>" +
+      ruleList() +
       grid([
         card(info(false), "normal", "", true),
         card(info(true), "risk", "+$7"),
@@ -1026,12 +1038,13 @@ function force(p = power) {
   return (
     p *
     0.058 *
+    powerScale(g) *
     (g.cue === 1 ? 1.3 : g.cue === 6 ? 0.8 : 1) *
     (g.mods.includes(12) ? 1.3 : 1)
   );
 }
 function spin() {
-  return g.cue === 3 ? 1.6 : 1;
+  return spinScale(g) * (g.cue === 3 ? 1.6 : 1);
 }
 type Source = "touch" | "keyboard" | "pad";
 let stroke: {
@@ -1222,9 +1235,11 @@ function finish() {
   let { n, points, base, mult, penalty, cash: income, labels } = result;
   const highlights = [
     ...labels.filter((l) =>
-      [cues[g.cue][0], ...g.mods.map((i) => relics[i][0])].some((name) =>
-        l.startsWith(name + " "),
-      ),
+      [
+        cues[g.cue][0],
+        ...g.house.map(ruleName),
+        ...g.mods.map((i) => relics[i][0]),
+      ].some((name) => l.startsWith(name + " ")),
     ),
     ...triggered,
     ...labels,
@@ -1235,7 +1250,7 @@ function finish() {
     "</small>" +
     base +
     " × " +
-    Number(mult.toFixed(2)) +
+    Number(mult.toFixed(5)) +
     (penalty ? " − " + penalty : "") +
     ' = <b class="mint">' +
     points +
@@ -1326,6 +1341,75 @@ function mayRescue() {
     (g.mods.includes(8) && before && !g.used)
   );
 }
+let ruleIndex = -1;
+function ruleName(key: RuleKey) {
+  return house[key][cfg.en ? 2 : 1];
+}
+function ruleText(key: RuleKey) {
+  return house[key][cfg.en ? 4 : 3];
+}
+function ruleList() {
+  if (!g.house.length) return "";
+  return `<details class="ledger"><summary>${t("Regras da Casa", "House rules")} · ${g.house.length}</summary>${[...new Set(g.house)].map((key) => `<p><strong>${ruleName(key)}${stacks(g, key) > 1 ? " ×" + stacks(g, key) : ""}</strong> · ${ruleText(key)}</p>`).join("")}</details>`;
+}
+function rulePanel(selected = -1) {
+  if (!pendingRule(g)) return;
+  ruleIndex = selected;
+  const wasOpen = !!modal.querySelector(".draft details[open]");
+  const draft = houseDraft(g);
+  const groups = {
+    table: [
+      t("Mesa", "Table"),
+      "M4 28 28 4M7 8h7M10.5 4.5v7M18 24a5 5 0 1 0 10 0 5 5 0 1 0-10 0",
+    ],
+    money: [
+      t("Loja e prêmio", "Economy"),
+      "M16 3a13 13 0 1 0 0 26 13 13 0 1 0 0-26M20 10h-5a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6h-5M16 7v18",
+    ],
+    score: [
+      t("Pontos", "Score"),
+      "M16 4a12 12 0 1 0 12 12M16 10a6 6 0 1 0 6 6M16 16 28 4M22 4v6h6",
+    ],
+  };
+  const cards = draft
+    .map((key, i) => {
+      const category = house[key][0],
+        [name, path] = groups[category];
+      return btn(
+        `<div><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="${path}"/></svg><small>${name}</small></div><h3>${ruleName(key)}</h3><span>${ruleText(key)}</span>`,
+        "rule" + i,
+        "ruleCard " + category + (i === selected ? " chosen" : ""),
+      );
+    })
+    .join("");
+  panel(
+    t("Escolha uma penalidade", "Choose a penalty"),
+    `<p>${t("Vale até o fim da partida e se soma às anteriores.", "Stays for the rest of this run and stacks with previous rules.")}</p><div class="debuffs">${cards}</div>${ruleList()}<footer>${btn("Menu", "menu", "ghost")}${btn(selected < 0 ? t("Selecione uma carta", "Select a card") : t("Aceitar e ir à loja", "Accept and shop") + " →", "acceptRule", "primary", selected < 0)}</footer>`,
+    t("Chefe vencido", "Boss cleared") +
+      " · " +
+      bosses[boss(g)][0] +
+      " / " +
+      t("Regra ", "Rule ") +
+      (g.house.length + 1),
+  );
+  modal.firstElementChild!.classList.add("draft");
+  if (wasOpen) modal.querySelector("details")?.setAttribute("open", "");
+  modal
+    .querySelectorAll(".ruleCard")
+    .forEach((el, i) =>
+      el.setAttribute("aria-pressed", String(i === selected)),
+    );
+  if (selected >= 0)
+    modal
+      .querySelector<HTMLButtonElement>('[data-act="rule' + selected + '"]')
+      ?.focus({ preventScroll: true });
+}
+function beginRule() {
+  g.phase = "house";
+  save();
+  rulePanel();
+}
+
 function clear() {
   if (g.score < g.goal || g.phase !== "play" || world || wind) return;
   g.total += g.score;
@@ -1342,6 +1426,8 @@ function clear() {
     g.phase = "won";
     save();
     victory();
+  } else if (boss(g) >= 0) {
+    beginRule();
   } else {
     g.phase = "shop";
     shop();
@@ -1351,7 +1437,10 @@ function victory() {
   panel(
     t("Campeão", "Champion") + " • " + g.total,
     t("24 mesas vencidas!", "24 tables cleared!") +
-      row(btn("∞", "shop", "primary"), btn("Menu", "end")),
+      row(
+        btn(t("Continuar no infinito", "Play endless"), "endless", "primary"),
+        btn("Menu", "end"),
+      ),
   );
 }
 function record() {
@@ -1417,6 +1506,8 @@ function full() {
   else say(t("Adicione à tela de início", "Add to home screen"));
 }
 function dispatch(id: string) {
+  if (active && pendingRule(g) && !/^(rule[012]|acceptRule|menu)$/.test(id))
+    return;
   let i = Number(id.match(/\d+$/)?.[0] || 0);
 
   try {
@@ -1426,6 +1517,18 @@ function dispatch(id: string) {
     audio.ctx = undefined;
   }
   switch (id.replace(/\d+$/, "")) {
+    case "endless":
+      if (g.phase === "won" && mayAdvance(g)) beginRule();
+      break;
+    case "rule":
+      rulePanel(i);
+      break;
+    case "acceptRule":
+      if (chooseRule(g, ruleIndex)) {
+        ruleIndex = -1;
+        shop();
+      }
+      break;
     case "close":
       close();
       break;
@@ -1496,9 +1599,11 @@ function dispatch(id: string) {
     case "resume":
       practice = false;
       g = get("game", g);
+      g.house ??= [];
       g.scope ??= 2;
       g.scoped ??= false;
-      if (g.phase !== "play" && !mayAdvance(g)) g.phase = "play";
+      if (g.phase !== "play" && !pendingRule(g) && !mayAdvance(g))
+        g.phase = "play";
       while (g.items.length < 6) g.items.push(0);
       lab = false;
       enter(true);
@@ -1631,7 +1736,7 @@ function dispatch(id: string) {
         if (i === 2) placing = 0;
         if (i === 3) {
           g.slick = true;
-          r.friction = 0.57;
+          r.friction = config(g).friction;
         }
         if (i === 4) g.portal = r.portal = true;
         if (i === 5) {
@@ -1741,7 +1846,8 @@ function dispatch(id: string) {
       shop();
       break;
     case "reroll":
-      g.money -= 2;
+      if (g.money < rerollPrice(g)) return;
+      g.money -= rerollPrice(g);
       g.roll++;
       offers(g);
       shop();
@@ -2177,6 +2283,7 @@ function loop(now: number) {
       r.boss === 6 ? 100 : g.scoped || g.cue === 2 ? 1400 : 700,
       lab || g.scoped,
       g.cue === 2,
+      g.house.includes("fog"),
     );
   view.interpolation = world && !paused ? Math.min(1, acc / dt) : 1;
   view.contactX = side;

@@ -1,3 +1,4 @@
+import { stacks, house, type RuleKey } from "./house";
 import { make, free, rules, Ball, Event, holes } from "./physics";
 export const relics = [
   [
@@ -159,6 +160,7 @@ export function fresh(seed: number, cue = 0, hard = false) {
     shots: 6,
     turn: 0,
     mods: [] as number[],
+    house: [] as RuleKey[],
     slots: 5,
     deck: Array.from({ length: 15 }, (_, i) => ({
       n: i + 1,
@@ -233,6 +235,7 @@ export function config(g: Run) {
   let r = rules();
   r.portal = !!g.portal;
   if (g.slick) r.friction = 0.57;
+  if (g.house.includes("felt")) r.friction *= 1.2;
   r.mods = g.mods;
   r.turn = g.turn;
   r.boss = boss(g);
@@ -334,13 +337,17 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
   if (!scratch) add(38, 0, 1);
   function factor(name: string, x: number) {
     mult *= x;
-    labels.push(name + " ×" + x);
+    labels.push(name + " ×" + Number(x.toFixed(4)));
   }
   if (n > 1) factor("Combo", 2 ** Math.min(3, n - 1));
   if (g.boost) factor(t("Dobrar", "Double"), 2);
   if (h(17) && !g.shots) factor(relics[17][0], 2);
   if (h(30) && !g.turn) factor(relics[30][0], 2);
   if (h(23) && pots.some((b) => b.n === 8)) factor(relics[23][0], 3);
+  if (!g.turn && g.house.includes("opener"))
+    factor(house.opener[en ? 2 : 1], 0.75 ** stacks(g, "opener"));
+  if (power > 80 && g.house.includes("smash"))
+    factor(house.smash[en ? 2 : 1], 0.7);
   if (boss(g) === 3)
     factor(
       bosses[3][0],
@@ -372,13 +379,18 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
     cash = base = 0;
     labels = [];
   }
-  let penalty = scratch && !h(24) ? 100 : 0;
+  let penalty = scratch && !h(24) ? 100 + 150 * stacks(g, "scratch") : 0;
   let points = Math.round(base * mult) - penalty;
   if (scratch)
     labels.push(
       h(24)
         ? t("Seguro ativado", "Insured")
-        : t("Branca −100 pts", "Scratch −100 pts"),
+        : (g.house.includes("scratch")
+            ? house.scratch[en ? 2 : 1]
+            : t("Branca", "Scratch")) +
+            " −" +
+            penalty +
+            " pts",
     );
   g.score = Math.max(0, g.score + points);
   g.best = Math.max(g.best, points);
@@ -407,9 +419,10 @@ export function offers(g: Run) {
 }
 export function reward(g: Run) {
   return (
-    5 +
+    5 -
+    (g.house.includes("rent") ? 2 : 0) +
     g.shots +
-    Math.min(5, Math.floor(g.money / 5)) +
+    (g.house.includes("interest") ? 0 : Math.min(5, Math.floor(g.money / 5))) +
     (g.mods.includes(36) ? 4 : 0) +
     (g.risk ? 7 : 0) +
     (boss(g) >= 0 ? 6 : 0) +
@@ -427,6 +440,7 @@ export function objective(g: Run) {
   const goal =
     Math.round(
       ((330 + g.level * 75 + g.level * g.level * 4) *
+        (1 + 0.15 * stacks(g, "target")) *
         (g.hard ? 1.4 : 1) *
         (g.risk ? 1.25 : 1) *
         (boss(g) >= 0 ? 1.18 : 1)) /

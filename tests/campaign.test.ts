@@ -1,3 +1,4 @@
+import { chooseRule, rerollPrice, offerPrice, powerScale } from "../src/house";
 import { it, expect } from "vitest";
 import {
   fresh,
@@ -33,7 +34,7 @@ function attempt(g: Run) {
       events: Event[] = [];
     n.shots--;
     let w = new World(n.B, config(n), (e) => events.push(e));
-    strike(n.B[0], angle, 0.058 * 52, 0, 0);
+    strike(n.B[0], angle, 0.058 * 52 * powerScale(g), 0, 0);
     while (w.step()) {}
     tally(n, events, 52);
     if (!best || best.score < n.score) best = n;
@@ -56,6 +57,10 @@ it("clears the campaign using legal cuts and store purchases", () => {
       "table " + (i + 1) + " / powers " + g.mods.join(","),
     ).toBeGreaterThanOrEqual(g.goal);
     g.money += reward(g);
+    if (i % 3 === 2 && i < 23) {
+      g.phase = "house";
+      expect(chooseRule(g, i % 2)).toBe(true);
+    }
     if (g.money >= 14 && g.slots < 8) {
       g.money -= 9;
       g.slots++;
@@ -64,7 +69,7 @@ it("clears the campaign using legal cuts and store purchases", () => {
     for (let k = 0; k < 3; k++) {
       offers(g);
       for (let id of g.offer.slice(0, 3)) {
-        let cost = 4 + rarity(id);
+        let cost = offerPrice(g, 4 + rarity(id));
         if (
           g.money >= cost &&
           g.mods.length < g.slots &&
@@ -77,7 +82,7 @@ it("clears the campaign using legal cuts and store purchases", () => {
         }
       }
       if (g.money < 5 || g.mods.length >= g.slots) break;
-      g.money -= 2;
+      g.money -= rerollPrice(g);
       g.roll++;
     }
   }

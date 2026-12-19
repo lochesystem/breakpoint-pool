@@ -72,3 +72,36 @@ h1{font-size:19vw}.menu{gap:1.6vh}.menu>button{width:83vw}.menu .row{gap:5px}
 #hud button{padding:7px}#controls button{padding:6px 9px}#controls .row{gap:3px}
 #power{width:28vw}
 }
+svg{vertical-align:-.18em;pointer-events:none}
+#hud button{min-width:38px;min-height:38px}
+#hud #fps:empty{display:none}
+#controls .row button{min-width:40px;touch-action:none}
+#hud button,#controls button:not(.shot,.hot,.primary){background:#18152be8;border-color:#a6a0c63b}
+#hud button:hover,#controls button:hover{border-color:var(--mint)}
+#hud .score{min-width:22vw}
+#hud b,.score{font-variant-numeric:tabular-nums}
+#hud .gold{font-weight:700}
+#controls .power{background:#100d20ca;border-radius:10px;padding:3px 12px 0}
+#spin{background:radial-gradient(circle at 34% 25%,white,#b3a8c9)!important}
+.art{width:60px;height:60px;border-radius:12px;display:inline-block;vertical-align:middle;background-size:500% 400%;margin-right:8px;box-shadow:0 1px 9px #0006}
+#hud button[disabled]{opacity:.6}
+@media(max-width:520px){
+#hud{gap:4px;justify-content:space-between}
+#hud button{min-width:32px;padding:5px}
+#hud small{letter-spacing:.02em;font-size:8px}
+#hud b{font-size:14px}
+#hud #fps{position:fixed;right:8px;top:60px}
+#controls{gap:4px}
+#controls .row button{min-width:29px;padding:5px 7px}
+#controls .power{padding:0 5px}
+#controls #power{width:24vw}
+#controls .shot{min-width:68px}
+}
+@media(max-width:365px){
+#hud b{font-size:12px}
+#hud button{min-width:28px;padding:4px}
+#controls .row button{min-width:26px;padding:5px}
+}
+#hud .art{height:28px;width:28px;margin:0;border-radius:5px}
+#hud button:has(.art){padding:4px 7px}
+@media(max-height:370px){.menu{gap:4px}.menu .row button{padding:6px 9px}}

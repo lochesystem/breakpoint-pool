@@ -2,6 +2,7 @@ import '@fontsource/barlow-condensed/latin-900-italic.css'
 import '@fontsource/space-grotesk/latin-500.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './style.css'
+import {icons} from './icons'
 import {Table} from './view'
 import {Sound} from './audio'
 import {make,World,Event as Impact,free,dt,strike,Rules,holes} from './physics'
@@ -12,31 +13,36 @@ const put=(key:string,val:unknown)=>{try{localStorage.setItem('bp-'+key,JSON.str
 let cfg=get('prefs',{en:false,quality:0,fx:70,music:34,fps:false,eco:false,vibrate:true,aim:1,fire:0,cinema:true})
 let stats=get('stats',{tables:0,best:0,pots:0,runs:0,won:0,seen:[] as number[],history:[] as string[]})
 const t=(pt:string,en:string)=>cfg.en?en:pt,desc=(a:string[])=>a[cfg.en?2:1],audio=new Sound()
-const btn=(label:string,act:string,cls='',off=false)=>'<button data-act="'+act+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
+const access:Record<string,string>={pause:'Pausa',camera:'Câmera',full:'Tela cheia',bag:'Inventário',left:'Esquerda',right:'Direita',undo:'Desfazer',step:'Um quadro',rack:'Reiniciar'}
+const btn=(label:string,act:string,cls='',off=false)=> '<button aria-label="'+(access[act]||label.replace(/<[^>]*>/g,' ').replace(/"/g,'').trim())+'" data-act="'+act+'" class="'+cls+'" '+(off?'disabled':'')+'>'+icons(label)+'</button>'
 const row=(...s:string[])=>'<div class="row">'+s.join('')+'</div>',grid=(s:string[])=>'<div class="grid">'+s.join('')+'</div>'
 const back=(act='close')=>btn('‹ '+t('Voltar','Back'),act,'ghost')
 const cash=()=>'<b class="gold">$'+g.money+'</b>'
 const card=(a:string[],act:string,cost='',active=false,icon='✧',off=false)=>btn('<strong>'+icon+'</strong><h3>'+a[0]+'</h3><span>'+desc(a)+'</span><b>'+cost+'</b>',act,'card '+(active?'active':''),off)
-const names=['●','◆','✦','♛','✹','☠']
-const relicCard=(i:number,act:string,cost='',on=false,off=false)=>card(relics[i],act,cost,on,names[rarity(i)]+' '+String(i+1).padStart(2,'0'),off)
+const names=['C','B','A','S','S+','X']
+const art=(i:number)=>'<i class="art" style="background-image:url(./perks'+Math.floor(i/20)+'.webp);background-position:'+(i%5*25)+'% '+(Math.floor(i%20/5)*100/3)+'%"></i>'
+const relicCard=(i:number,act:string,cost='',on=false,off=false)=>card(relics[i],act,cost,on,art(i)+names[rarity(i)],off)
 let timeout=0
 function say(msg='',ms=2200){clearTimeout(timeout);toast.innerHTML=msg;if(msg)timeout=window.setTimeout(()=>toast.innerHTML='',ms)}
 function panel(title:string,content:string,tag='BREAKPOINT  /  ROGUE POOL'){
  modal.innerHTML='<section class="panel"><small class="tag">'+tag+'</small><h2>'+title+'</h2>'+content+'</section>'
 }
 let view:Table,g=fresh(1),r=config(g),lab=false,active=false,world:World|null=null,events:Impact[]=[],before:Run|null=null
+let lastShot={power:52,a:0,side:0,top:0}
 let power=52,a=0,side=0,top=0,wind=0,paused=false,slow=false,placing=-1,orbit=false,rollTime=0,acc=0,skip=false,waiting=0
+let practice=false
 let seed=0,cue=0,hard=false,selected=0,lastResult='',shopIndex=-1,returnTo='',fine=0,labId=1
 function applyPrefs(){audio.music=cfg.music/100;audio.fx=cfg.fx/100;if(view){view.quality=cfg.quality;view.resize()}put('prefs',cfg)}
 applyPrefs()
-function save(){if(active&&!lab&&!world&&!wind)put('game',g)}
+function save(){if(active&&!lab&&!world&&!wind&&placing<0)put('game',g)}
 function menu(){
  active=false;modal.innerHTML=hud.innerHTML=controls.innerHTML='';home.style.display='flex';say()
  audio.boss=-1;audio.heat=0
- home.innerHTML='<div class="menu"><div class="tag">◆ &nbsp; ROGUE POOL &nbsp; / &nbsp; VOL. 01</div><h1>BREAK<i>POINT</i></h1>'+
+ home.innerHTML='<div class="menu"><div class="tag">+ &nbsp; ROGUE POOL &nbsp; / &nbsp; VOL. 01</div><h1>BREAK<i>POINT</i></h1>'+
  (get('game',null)?btn(t('Continuar','Continue')+' <span>›</span>','resume','primary'):'')+
  btn(t('Nova partida','New run')+' <span>↗</span>','new',get('game',null)?'ghost':'primary')+
  btn(t('Laboratório','Lab')+' <span>◎</span>','lab','ghost')+
+ row(btn(t('Treino','Practice'),'practice','ghost'),btn(t('Desafio diário','Daily challenge'),'daily','ghost'))+
  row(btn(t('Coleção','Collection'),'collection','ghost'),btn(t('Ajustes','Settings'),'settings','ghost'),btn('?','help','ghost'),btn('⛶','full','ghost'))+'</div>'
 }
 function newRun(){
@@ -47,10 +53,15 @@ function newRun(){
 function enter(load=false){
  if(!view){try{view=new Table();applyPrefs()}catch{panel('WebGL 2','<p>'+t('Ative a aceleração gráfica ou abra em outro navegador.','Enable graphics acceleration or try another browser.')+'</p>'+back());return}}
  if(!load)setup(g)
- active=true;world=null;wind=0;waiting=0;labId=1;before=null;lastResult='';orbit=slow=paused=false;placing=-1
+ if(practice){
+ g.B=[make(-.64,0)]
+ let order=[1,9,2,10,8,3,4,11,5,12,6,13,7,14,15]
+ for(let j=0;j<5;j++)for(let k=0;k<=j;k++)g.B.push(make(.47+j*.0501,(k-j/2)*.0576,order.shift()!))
+ }
+ active=true;world=null;wind=0;waiting=0;labId=1;fine=0;fingers.clear();before=null;lastResult='';orbit=slow=paused=false;placing=-1
  home.style.display='none';modal.innerHTML='';say()
  resetCam();r=config(g);audio.boss=r.boss;side=top=0;power=52;view.key=''
- aimFirst();refresh();save()
+ aimFirst();if(practice)power=97;refresh();save()
  if(g.phase==='shop')shop()
  else if(g.phase==='route')route()
  else if(g.phase==='won')victory()
@@ -58,10 +69,10 @@ function enter(load=false){
  if(r.boss>=0){let b=bosses[r.boss];panel(b[0],'<p>'+desc(b)+'</p>'+btn(t('Enfrentar','Challenge'),'close','hot'),'BOSS  /  '+(r.boss+1))}
  else if(!g.level&&!stats.tables)help()
  else say(t('Mesa ','Table ')+(g.level+1)+' · '+t('Meta ','Target ')+g.goal)}
- if(lab)say(t('Use LAB para editar a mesa.','Open LAB to edit the table.'))
+ if(lab&&!practice)say(t('Use LAB para editar a mesa.','Open LAB to edit the table.'))
 }
 function aimFirst(){let b=g.B.find((x,i)=>i&&!x.out);if(b)a=Math.atan2(b.y-g.B[0].y,b.x-g.B[0].x)}
-function resetCam(){view.mode=0;view.pitch=1.32;view.yaw=0;view.zoom=1;view.focus=false;orbit=false}
+function resetCam(){view.mode=0;view.pitch=1.26;view.yaw=0;view.zoom=1;view.focus=false;orbit=false}
 function help(){
  panel(t('A primeira tacada','First shot'),'<p>'+t('Mire tocando na mesa ou arrastando o dedo. A linha branca mostra a trajetória da branca e a dourada, a da bola atingida. Use ‹ › para ajustar o ângulo.','Tap or drag to aim. White shows the cue path, gold shows the target path. Use ‹ › for fine aim.')+'</p><p>'+t('Arraste o ponto vermelho na bola do painel. Acima do centro dá avanço, abaixo dá recuo e os lados mudam a saída da tabela. Toque no centro para zerar.','Drag the red dot on the cue control for follow, draw or side spin. Tap its center to reset.')+'</p><p>'+t('Regule a força e aperte TACAR. A primeira mira já aponta para a caçapa. Encaçape bolas para bater a meta. Tabelas e duplas multiplicam pontos. A branca custa 100 pontos.','Set power and press SHOOT. Your first shot is lined up. Pot balls to reach the goal. Banks and doubles multiply points. A scratch costs 100 points.')+'</p><p>'+t('Compre melhorias entre mesas. A cada terceira mesa há um chefe. Arraste no modo órbita e use pinça para zoom. Teclado usa setas, espaço e C.','Shop between tables. Every third table has a boss. Drag in orbit mode and pinch to zoom. Keyboard uses arrows, space and C.')+'</p>'+btn(t('Entendi','Got it'),'close','primary'))
 }
@@ -71,7 +82,7 @@ function refresh(){
  hud.innerHTML=btn('Ⅱ','pause','ghost')+'<div><small>'+(lab?'FREE':t('Mesa','Table'))+'</small><b>'+(lab?'LAB':(g.level+1)+' / '+Math.max(24,g.level+1))+'</b></div>'+
  '<div class="score" style="--p:'+progress+'%"><small>'+(r.boss>=0?bosses[r.boss][0]:t('Pontos','Score'))+'</small><b class="mint">'+g.score+'</b>'+(lab?'':' / '+g.goal)+'</div>'+
  '<div><small>'+t('Tacadas','Shots')+'</small><b>'+ (lab?'∞':g.shots)+'</b></div>'+
- (lab?'':cash())+btn(lab?'LAB':'◆ '+g.mods.length,lab?'edit':'bag','ghost')+btn(['◫','◩','◎','↻'][view.mode],'camera','ghost')+btn('⛶','full','ghost')+'<small id="fps"></small>'
+ (lab?'':cash())+btn(lab?'LAB':g.mods.length?art(g.mods[g.mods.length-1])+' '+g.mods.length:'◆ 0',lab?'edit':'bag','ghost',!!(world||wind||placing>=0))+btn(['◫','◩','◎','↻'][view.mode],'camera','ghost')+btn('⛶','full','ghost')+'<small id="fps"></small>'
  if(world||wind){
  controls.innerHTML=row(btn('½×','slow',slow?'primary':''),lab?btn(paused?'▶':'Ⅱ','freeze')+btn('▷|','step'):'',btn('4×','skip',skip?'primary':''));return}
  if(placing>=0){controls.innerHTML=btn(t('Toque em um ponto livre • Cancelar','Tap free space • Cancel'),'cancel');return}
@@ -80,7 +91,7 @@ function refresh(){
  '<label class="power"><small id="pct">'+t('Força ','Power ')+power+'%</small><input id="power" type="range" min="5" max="100" value="'+power+'"></label>'+
  btn(g.boost?'2× '+t('Tacar','Shoot'):t('Tacar','Shoot'),'shoot','primary shot',!lab&&g.shots<=0)+
  (lab?btn('↺','undo','',!before):'')+
- (g.score>=g.goal&&!lab?btn(t('Sair +$','Bank +$')+reward(g),'clear','hot'):'')
+ (g.score>=g.goal&&!lab?btn(t('Loja +$','Shop +$')+reward(g),'clear','hot'):'')
 }
 function pause(){
  panel(lab?'LAB':t('Pausa','Paused'),'<p>'+cues[g.cue][0]+' · Seed '+g.seed+' · '+g.total+' pts</p>'+lastResult+row(btn(t('Continuar','Resume'),'close','primary'),btn(t('Câmera inicial','Reset view'),'reset'),btn(t('Seguir branca','Follow cue'),'focus'),btn(t('Ajustes','Settings'),'settings'),btn('?','help'),btn('Menu','menu','ghost')))
@@ -134,7 +145,7 @@ function force(){return power*.058*(g.cue===1?1.18:g.cue===6?.8:1)*(g.mods.inclu
 function spin(){return g.cue===3?1.35:1}
 function shoot(){
  if(!active||world||wind||waiting||modal.innerHTML||placing>=0||(!lab&&!g.shots))return
- before=structuredClone(g);say();wind=.22;refresh()
+ lastShot={power,a,side,top};before=structuredClone(g);say();wind=.22;refresh()
 }
 function impact(){
  if(!lab)g.shots--
@@ -163,7 +174,7 @@ function finish(){
  say(n||penalty?lastResult:t('Sem encaçapadas','No pots'),2400)
  if(!lab){stats.best=Math.max(stats.best,points);stats.pots+=n;put('stats',stats)}
  let empty=g.B.slice(1).every(b=>b.out)
- if(lab){if(empty){let old=g.B[0];setup(g);g.B[0]=old}labId=g.B.findIndex((b,i)=>i>0&&!b.out)}
+ if(lab){if(empty){let score=g.score;setup(g);g.score=score}labId=g.B.findIndex((b,i)=>i>0&&!b.out)}
  else if(empty&&g.shots&&g.score<g.goal){let s=g.score,q=g.shots,u=g.turn,used=g.used;setup(g);g.score=s;g.shots=q;g.turn=u;g.used=used}
  r.turn=g.turn;r.locked=config(g).locked;view.key='';refresh();save()
  if(!lab&&(!g.shots||empty&&g.score>=g.goal))endCheck()
@@ -190,7 +201,7 @@ function close(){
 function undo(){if(!before||!lab&&(!g.mods.includes(8)||g.used))return
  g=before;before=null;g.used=true;r.mods=g.mods;r.turn=g.turn;r.locked=config(g).locked;lastResult='';say();close()}
 function camera(){
- let m=(view.mode+1)%4;resetCam();view.mode=m;view.pitch=[1.32,.87,.31,1][m];orbit=m===3;refresh()
+ let m=(view.mode+1)%4;resetCam();view.mode=m;view.pitch=[1.26,.79,.31,1][m];orbit=m===3;refresh()
  say([t('Aérea','Overhead'),t('Perspectiva','Perspective'),t('Taco • use ‹ ›','Cue • use ‹ ›'),t('Órbita • arraste','Orbit • drag')][m],1200)
 }
 function full(){
@@ -204,12 +215,14 @@ function dispatch(id:string){
  audio.start();audio.tone(480,.038,.07,'sine',0,0,780)
  switch(id.replace(/\d+$/,'')){
  case 'close':close();break
+ case 'practice':practice=lab=true;g=fresh(8);enter();break
+ case 'daily':seed=Number(new Date().toISOString().slice(0,10).replaceAll('-',''));hard=true;cue=0;panel(t('Desafio diário','Daily challenge'),'<p>Expert • Classic • Seed '+seed+'</p><p>'+t('Mesma sequência para todos hoje (UTC). Começar substitui a partida salva.','Same layout for everyone today (UTC). Starting replaces your save.')+'</p>'+row(back(),btn(t('Começar','Start'),'start','primary')));break
  case 'new':seed=Math.floor(Math.random()*999999);cue=0;hard=false;newRun();break
  case 'starter':cue=i;newRun();break
  case 'hard':hard=!hard;newRun();break
- case 'start':lab=false;g=fresh(seed,cue,hard);enter();break
- case 'lab':lab=true;g=fresh(123);enter();break
- case 'resume':g=get('game',g);lab=false;enter(true);if(g.phase==='play'&&!g.shots)endCheck();break
+ case 'start':practice=lab=false;g=fresh(seed,cue,hard);enter();break
+ case 'lab':practice=false;lab=true;g=fresh(123);enter();break
+ case 'resume':practice=false;g=get('game',g);lab=false;enter(true);if(g.phase==='play'&&!g.shots)endCheck();break
  case 'shoot':shoot();break
  case 'pause':pause();break
  case 'menu':world=null;wind=0;menu();break
@@ -229,8 +242,8 @@ function dispatch(id:string){
  case 'slow':slow=!slow;skip=false;refresh();break
  case 'skip':skip=!skip;slow=paused=false;refresh();break
  case 'step':if(world){paused=true;for(let j=0;j<8;j++)if(!world.step()){finish();break}refresh()}break
- case 'bag':if(!world&&!wind)bag();break
- case 'edit':if(!world&&!wind)edit();break
+ case 'bag':if(!world&&!wind&&placing<0)bag();break
+ case 'edit':if(!world&&!wind&&placing<0)edit();break
  case 'undo':undo();break
  case 'extra':if(g.money>=4&&g.mods.includes(9)){g.money-=4;g.shots++;before=null;close()}break
  case 'use':if(g.items[i]){g.items[i]--;before=null;if(!i)g.boost=true;if(i===1)g.shots++;if(i===2)placing=0;close()}break
@@ -268,7 +281,7 @@ function dispatch(id:string){
  case 'dropball':g.B.splice(labId,1);labId=0;edit();break
  case 'savelab':put('lab',{g,r,power,a,top,side});edit();break
  case 'loadlab':{let data=get('lab',{g,r,power,a,top,side});({g,r,power,a,top,side}=data);labId=0;before=null;r.mods=g.mods;close();break}
- case 'replay':undo();shoot();break
+ case 'replay':({power,a,side,top}=lastShot);undo();shoot();break
  case 'unmod':g.mods=[];r.mods=g.mods;edit();break
  case 'mod':g.mods=g.mods.includes(i)?g.mods.filter(x=>x!==i):[...g.mods,i];r.mods=g.mods;edit();break
  }}
@@ -292,7 +305,7 @@ function spinMove(e:PointerEvent){
 function aim(e:PointerEvent){
  let p=view.point(e.clientX,e.clientY);if(!p)return
  if(placing>=0){
- if(free(g.B,p.x,p.z)&&(!r.bumper||Math.hypot(p.x,p.z)>.085)){let b=g.B[placing];b.x=p.x;b.y=p.z;placing=-1;close()}
+ if(free(g.B,p.x,p.z)&&(!r.bumper||Math.hypot(p.x,p.z)>.085)){let b=g.B[placing];b.x=p.x;b.y=p.z;placing=-1;fingers.clear();close()}
  else say(t('Posição ocupada','Blocked spot'));return}
  let b=g.B[0];a=Math.atan2(p.z-b.y,p.x-b.x)
 }
@@ -323,6 +336,7 @@ addEventListener('contextmenu',e=>e.preventDefault())
 addEventListener('resize',()=>view?.resize())
 addEventListener('keydown',e=>{
  if(!active||modal.innerHTML)return
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
  if(e.code==='Escape'){pause();return}
  if(!ready())return
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)shoot()}

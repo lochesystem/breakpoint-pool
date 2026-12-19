@@ -16,8 +16,8 @@ function skin(n:number,m:number){
  if(!n)return
  c.fillStyle=col;c.fillRect(0,62,512,132)
  for(let x of [128,384]){
- c.fillStyle='#fff8e5';c.beginPath();c.arc(x,128,43,0,PI*2);c.fill()
- c.fillStyle='#14112b';c.font='bold 54px Arial';c.textAlign='center';c.fillText(String(n),x,147)
+ c.fillStyle='#fff8e5';c.beginPath();c.arc(x,128,50,0,PI*2);c.fill()
+ c.fillStyle='#14112b';c.font='bold 63px Arial';c.textAlign='center';c.fillText(String(n),x,151)
  if(m){c.strokeStyle=col;c.lineWidth=6;c.stroke()}}
  })
 }
@@ -51,17 +51,30 @@ export class Table{
  })
  box(2*W+.21,.19,2*H+.21,0,-.119,0,dark,.07)
  box(2*W+.215,.012,2*H+.215,0,-.077,0,neon,.005)
- box(2*W+.23,.12,2*H+.23,0,-.015,0,wood,.05)
+ box(2*W+.23,.12,2*H+.23,0,-.066,0,wood,.05)
  let felt=new T.Mesh(new T.PlaneGeometry(W*2,H*2),cloth);felt.rotation.x=-PI/2;scene.add(felt)
  // The perimeter surrounds an open playing bed.
- scene.children.filter(o=>o instanceof T.Mesh&&o.material===wood).forEach(o=>o.position.y=-.066)
+ let floor=paint(512,256,c=>{
+ let g=c.createRadialGradient(256,128,30,256,128,266)
+ g.addColorStop(0,'#06040be8');g.addColorStop(.7,'#020309a0');g.addColorStop(1,'#0fb5ad00')
+ c.fillStyle=g;c.fillRect(0,0,512,256)})
+ let shadow=new T.Mesh(new T.PlaneGeometry(4.2,2.45),new T.MeshBasicMaterial({map:floor,transparent:true,depthWrite:false}))
+ shadow.position.set(0,-.222,0);shadow.rotation.x=-PI/2;scene.add(shadow)
+ wood.map=paint(512,64,c=>{c.fillStyle='#eee2ec';c.fillRect(0,0,512,64)
+ for(let i=0;i<160;i++){c.fillStyle='rgba(36,12,1,.085)';c.fillRect(Math.random()*512,Math.random()*64,Math.random()*220,1)}})
+ wood.color.set(0x763e3e)
+ for(let x of [-1.1,1.1])for(let z of [-.49,.49]){
+ let leg=new T.Mesh(new T.CylinderGeometry(.104,.073,.54,18),wood)
+ leg.position.set(x,-.46,z);scene.add(leg)}
  for(let a of [-1,1]){
  for(let b of [-1,1]){
  let x=a*(W/2-.007),z=b*H
  box(W-.136,.087,.087,x,.008,z+b*.069,wood)
  box(W-.16,.052,.05,x,.018,z+b*.019,rail)
  box(W-.14,.006,.005,x,.052,z+b*.047,brass)
- box(.105,.103,.11,a*(W+.05),.005,b*(H+.05),brass,.03)
+ box(.18,.09,.18,a*(W+.025),-.005,b*(H+.025),dark,.045)
+ box(.124,.01,.007,a*(W+.015),.041,b*(H+.102),brass,.003)
+ box(.007,.01,.124,a*(W+.102),.041,b*(H+.015),brass,.003)
  }
  box(.087,.087,H*2-.16,a*(W+.069),.008,0,wood)
  box(.05,.052,H*2-.18,a*(W+.019),.018,0,rail)
@@ -73,9 +86,9 @@ export class Table{
  }}
  for(let [x,z] of holes){
  let r=x?.071:.064
- let pocket=new T.Mesh(new T.CylinderGeometry(r,r,.023,40),new T.MeshBasicMaterial({color:0x050411}))
- pocket.position.set(x,.007,z);scene.add(pocket)
- let lip=new T.Mesh(new T.TorusGeometry(r,.006,8,48),brass);lip.position.set(x,.019,z);lip.rotation.x=PI/2;scene.add(lip)
+ let pocket=new T.Mesh(new T.CylinderGeometry(r,r,.056,40),new T.MeshBasicMaterial({color:0x050411}))
+ pocket.position.set(x,.017,z);scene.add(pocket)
+ let lip=new T.Mesh(new T.TorusGeometry(r,.006,8,48),brass);lip.position.set(x,.045,z);lip.rotation.x=PI/2;scene.add(lip)
  let cap=new T.Mesh(new T.CylinderGeometry(r,r,.05,32),new T.MeshStandardMaterial({color:0xf82663}));cap.position.set(x,.013,z);scene.add(cap);this.caps.push(cap)
  }
  let shade=paint(96,96,c=>{let g=c.createRadialGradient(48,48,4,48,48,48);g.addColorStop(0,'#000e');g.addColorStop(.54,'#0006');g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(0,0,96,96)})
@@ -92,7 +105,7 @@ export class Table{
  }
  resize(){
  let w=innerWidth,h=innerHeight
- this.gl.setPixelRatio(Math.min(devicePixelRatio,[1.65,1,1.4,2][this.quality]))
+ this.gl.setPixelRatio(Math.min(devicePixelRatio,[1.7,1,1.4,2][this.quality]))
  this.gl.setSize(w,h);this.cam.aspect=w/h;this.key=''
  }
  point(x:number,y:number){
@@ -105,8 +118,8 @@ export class Table{
  let center=(this.mode===2||this.focus)?new V(b.x,0,b.y):new V()
  let dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  c.position.copy(center).addScaledVector(dir,5);c.lookAt(center);c.updateMatrixWorld()
- let d=0,tan=Math.tan(c.fov*PI/360),avail=1-(innerHeight<540?110:165)/innerHeight
- for(let x of [-1.41,1.41])for(let z of [-.78,.78]){
+ let d=0,tan=Math.tan(c.fov*PI/360),avail=1-(innerHeight<540?96:portrait?184:146)/innerHeight
+ for(let x of [-1.39,1.39])for(let z of [-.756,.756]){
  let v=new V(x,.05,z).applyMatrix4(c.matrixWorldInverse)
  d=Math.max(d,5+v.z+Math.max(Math.abs(v.x)/(.97*c.aspect),Math.abs(v.y)/Math.max(.45,avail))/tan)}
  c.position.copy(center).addScaledVector(dir,(this.mode===2?1.38:d)/this.zoom)
@@ -152,8 +165,8 @@ export class Table{
  })
  for(let o of [...this.sparks.children] as T.Mesh[]){o.position.addScaledVector(o.userData.v,elapsed);o.userData.v.y-=elapsed*2.2;o.scale.multiplyScalar(1-elapsed*2);if(o.position.y<0){this.sparks.remove(o);o.geometry.dispose();(o.material as T.Material).dispose()}}
  this.guides.visible=ready;this.cue.visible=ready||pull>0
- let b=B[0],d=R+.012+f*.014+pull
- this.cue.position.set(b.x-d*Math.cos(a),R+.006,b.y-d*Math.sin(a));this.cue.rotation.order='YXZ';this.cue.rotation.y=-a;this.cue.rotation.z=-.075
+ let b=B[0],d=R+.004+f*.009+pull
+ this.cue.position.set(b.x-d*Math.cos(a),R+.007,b.y-d*Math.sin(a));this.cue.rotation.order='YXZ';this.cue.rotation.y=-a;this.cue.rotation.z=-.075
  this.gl.render(this.scene,this.cam)
  }
 }

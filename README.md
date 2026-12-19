@@ -17,6 +17,27 @@ Abra **Troféus** no menu inicial ou durante a pausa. Cada desafio mostra a reco
 
 O progresso fica neste navegador. Resultados já registrados contam retroativamente. As novas estatísticas começam na atualização. O perfil é compartilhado em duplas locais. Treino, laboratório, saídas automáticas e tacadas da CPU ficam fora dos desafios de tacada.
 
+<details>
+<summary>Guia dos 13 troféus</summary>
+
+| Recompensa | Tipo | Desafio |
+| --- | --- | --- |
+| Polaris | Estampa | Encaçape uma bola no Roguelike. |
+| Brasa | Taco | Vença uma mesa do Roguelike. |
+| Riviera | Mesa | Some três bolas em tacadas válidas no Clássico. |
+| Origami | Estampa | Faça a bola colorida tocar a tabela antes de entrar, sem falta. |
+| Aurora | Taco | Encaçape duas bolas em uma tacada sem falta. |
+| Imperial | Mesa | Derrote um chefe. |
+| Tridente | Estampa | Encaçape sem falta em três tacadas consecutivas no Roguelike. |
+| Vórtice | Taco | Vença a CPU no Clássico. |
+| Kyoto | Mesa | Descubra dez relíquias diferentes. |
+| Supernova | Taco | Faça 3.000 pontos em uma única tacada. |
+| Coroa | Estampa | Some 24 mesas vencidas entre partidas. |
+| Eclipse | Mesa | Complete as 24 mesas na mesma partida. |
+| Prisma | Taco | Ganhe os outros 12 troféus. |
+
+</details>
+
 ## Clássico • Bola 8
 
 Escolha **Clássico** e jogue contra o computador ou com outra pessoa no mesmo aparelho. Você dá a saída. As regras da casa atribuem lisas e listradas pela primeira bola encaçapada sem falta, inclusive na saída. Encaçape seu grupo e depois a 8 em uma tacada separada. A 8 antecipada ou acompanhada de falta dá a vitória ao rival.

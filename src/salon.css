@@ -1890,3 +1890,10 @@ button:active:enabled {
     font-size: 12px;
   }
 }
+
+.android button[data-act="full"] {
+  display: none;
+}
+.android #home .menu .row:last-child {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

@@ -1,0 +1,10 @@
+{
+  "appId": "com.lochesystem.breakpointpool",
+  "appName": "Breakpoint Pool",
+  "webDir": "dist",
+  "backgroundColor": "#090713",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

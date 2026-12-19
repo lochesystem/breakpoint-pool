@@ -1,3 +1,6 @@
+import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
+const nativeAndroid = Capacitor.getPlatform() === "android";
 import { openOrbit } from "./orbitGame";
 import "./orbit.css";
 let inOrbit = false;
@@ -3617,9 +3620,39 @@ document.addEventListener("visibilitychange", () => {
     fingers.clear();
   } else audio.ctx?.resume();
 });
+if (nativeAndroid) {
+  document.documentElement.classList.add("android");
+  void App.addListener("backButton", () => {
+    if (inOrbit || (active && !modal.childElementCount)) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
+      return;
+    }
+    // Follow visible navigation only. Never skip a reward or a house rule.
+    const goBack = modal.querySelector<HTMLButtonElement>(
+      'button[aria-label^="‹"], button[data-act="close"]',
+    );
+    if (goBack) goBack.click();
+    else if (!active && !modal.childElementCount) void App.minimizeApp();
+    else if (!active) menu();
+  });
+  void App.addListener("appStateChange", ({ isActive }) => {
+    if (isActive) {
+      void audio.ctx?.resume();
+      return;
+    }
+    void audio.ctx?.suspend();
+    stopDial();
+    endStroke();
+    if (active && !inOrbit && !modal.childElementCount && !picking) pause();
+  });
+}
 menu();
 requestAnimationFrame(loop);
-if ("serviceWorker" in navigator && location.hostname !== "localhost")
+if (
+  !nativeAndroid &&
+  "serviceWorker" in navigator &&
+  location.hostname !== "localhost"
+)
   navigator.serviceWorker
     .register("./sw.js", { updateViaCache: "none" })
     .catch(() => {});

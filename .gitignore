@@ -2,3 +2,7 @@ node_modules
 dist
 .codex
 generated_images
+*.keystore
+*.jks
+*.p12
+keystore.properties

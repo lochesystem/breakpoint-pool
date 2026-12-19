@@ -1,0 +1,65 @@
+name: Breakpoint Android
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'package*.json'
+      - 'capacitor.config.json'
+      - 'index.html'
+      - 'cache.mjs'
+      - 'vite.config.ts'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npm test
+      - run: npm run android:apk
+      - name: Validate signature and embedded game
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir output
+          cp android/app/build/outputs/apk/debug/app-debug.apk output/Breakpoint-Pool-debug.apk
+          apk=output/Breakpoint-Pool-debug.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          grep "package: name='com.lochesystem.breakpointpool.debug'" badging.txt
+          grep "targetSdkVersion:'36'" badging.txt
+          for asset in index.html club.webp perks0.webp perks1.webp; do
+            unzip -p "$apk" "assets/public/$asset" | cmp - "dist/$asset"
+          done
+          cd output
+          sha256sum Breakpoint-Pool-debug.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Breakpoint-Pool-Android
+          path: output/
+          if-no-files-found: error
+          retention-days: 30

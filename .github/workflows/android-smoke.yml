@@ -8,7 +8,7 @@ on:
         type: string
   push:
     branches: [main]
-    paths: ['.github/workflows/android-smoke.yml']
+    paths: ['.github/workflows/android-smoke.yml', 'tests/android-startup.sh']
 
 permissions:
   contents: read

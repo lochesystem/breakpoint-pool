@@ -1,3 +1,4 @@
+import type { CloseUp } from "./cinema";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { W, H, R, holes, preview, Ball, Rules } from "./physics";
@@ -89,11 +90,11 @@ export class Table {
   showVectors = false;
   cueId = 0;
   lastCue = -1;
-  motion = 0;
+  closeUp: CloseUp | null = null;
   interpolation = 1;
   contactX = 0;
   contactY = 0;
-  cinema = false;
+
   yaw = 0;
   pitch = 1.28;
   zoom = 1;
@@ -538,6 +539,40 @@ export class Table {
       this.sparks.add(o);
     }
   }
+  private followPocket(shot: CloseUp, white: Ball) {
+    const { cam } = this;
+    const b = this.mesh[shot.index];
+    if (!b || !shot.mix) return;
+    const [x, z] = holes[shot.pocket];
+    const k = shot.mix;
+    const start =
+      this.focus || this.mode === 2 ? new V(white.x, 0, white.y) : new V();
+    const boom = cam.position.clone().sub(start);
+    const distance = boom.length();
+    const azimuth = Math.atan2(boom.x, boom.z);
+    const turn = shot.yaw - azimuth;
+    const yaw = azimuth + Math.atan2(Math.sin(turn), Math.cos(turn)) * k;
+    const taper = Math.min(1, cam.aspect);
+    const pitch = T.MathUtils.lerp(Math.asin(boom.y / distance), 0.39, k);
+    const endDistance = 0.355 / Math.pow(taper, 0.74);
+    const reach = distance * Math.pow(endDistance / distance, k);
+    const aim = new V(b.position.x, R * 0.95, b.position.z);
+    aim.lerp(new V(x, 0.013, z), 0.22 + shot.fall * 0.72);
+    start.lerp(aim, k);
+    cam.position
+      .set(
+        Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        Math.cos(yaw) * Math.cos(pitch),
+      )
+      .multiplyScalar(reach)
+      .add(start);
+    cam.lookAt(start);
+    cam.fov = 24 + 12 * k;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  }
+
   draw(
     B: Ball[],
     r: Rules,
@@ -546,6 +581,7 @@ export class Table {
     elapsed: number,
     pull: number | null,
   ) {
+    this.cam.fov = 24;
     this.frame(B[0], a);
     if (this.cueId !== this.lastCue) {
       let colors = [
@@ -597,6 +633,19 @@ export class Table {
         s = this.shadows[i],
         ring = this.rings[i];
       s.visible = ring.visible = false;
+      if (b?.out && this.closeUp?.index === i) {
+        const { pocket, fall } = this.closeUp;
+        const [x, z] = holes[pocket];
+        const travel = 1 - (1 - fall) ** 2;
+        o.position.set(
+          b.x + (x - b.x) * travel,
+          R - 0.094 * fall * fall,
+          b.y + (z - b.y) * travel,
+        );
+        o.visible = fall < 0.9;
+        o.scale.setScalar(1);
+        return;
+      }
       if (!b || b.out) {
         if (b && o.visible && o.scale.x > 0.05) {
           o.scale.multiplyScalar(Math.max(0, 1 - elapsed * 12));
@@ -669,13 +718,7 @@ export class Table {
       this.cue.rotation.y = -a;
       this.cue.rotation.z = -0.075;
     }
-    if (this.cinema && this.mode !== 2) {
-      this.cam.zoom = 1 + this.motion * 0.045;
-      this.cam.updateProjectionMatrix();
-    } else if (this.cam.zoom !== 1) {
-      this.cam.zoom = 1;
-      this.cam.updateProjectionMatrix();
-    }
+    if (this.closeUp) this.followPocket(this.closeUp, B[0]);
     this.gl.render(this.scene, this.cam);
   }
 }

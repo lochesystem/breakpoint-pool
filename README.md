@@ -22,7 +22,7 @@ Ao vencer a mesa 24, você já é campeão. A oitava escolha só aparece em **Co
 
 ## Primeira partida
 
-Escolha **Nova partida**, **Classic** e **Começar**. Para mirar, arraste atrás da bola branca, do lado do cabo do taco. A tacada vai no sentido oposto ao seu dedo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.
+Escolha **Nova partida**, **Classic** e **Começar**. Segure em qualquer área livre da tela e deslize para a esquerda ou direita. O taco gira enquanto o dedo estiver fora do centro. Aproxime o dedo do ponto inicial para ajustar devagar e solte para manter o ângulo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.
 
 A linha branca termina no primeiro contato com outra bola ou tabela.
 
@@ -32,7 +32,7 @@ Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma
 
 | Ação | Toque e mouse | Teclado ou controle padrão |
 |---|---|---|
-| Mirar | Puxe por trás da branca | Analógico esquerdo horizontal |
+| Mirar | Segure e deslize para os lados | Analógico esquerdo horizontal |
 | Ajustar o ângulo | Mantenha as setas laterais pressionadas | Esquerda e direita, Shift para precisão, LB e RB |
 | Potência | Distância do puxão para baixo | Tempo segurando Espaço ou o botão de tacada |
 | Efeito | Arraste o ponto na bola branca do painel | Analógico direito e L3 para zerar |
@@ -40,6 +40,10 @@ Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma
 | Câmera | Botão Câmera | C ou Y |
 | Zoom | Pinça ou roda do mouse | — |
 | Pausa | Botão no canto esquerdo | Esc ou Start |
+
+Em **Ajustes**, alterne entre **Mira flutuante** e **Mira pelo taco**. Com a segunda opção, arraste atrás da branca para mirar no sentido oposto.
+
+A **Câmera da caçapa** acompanha por trás a primeira bola colorida que vai cair em uma caçapa comum na campanha ou no treino. A visão volta sozinha após a queda. Para manter a visão geral, desligue o efeito em **Ajustes** ou ative **Acelerar** antes da aproximação.
 
 A câmera próxima do taco usa arrasto horizontal. Em órbita, o arrasto gira a câmera. Volte à primeira visão para mirar por toque. A configuração do gamepad permite trocar o botão de tacada.
 

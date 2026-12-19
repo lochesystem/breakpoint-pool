@@ -1,3 +1,5 @@
+import { PocketCamera } from "./cinema";
+import { turnRate, dialAngle } from "./controls";
 import {
   house,
   houseDraft,
@@ -82,7 +84,9 @@ let cfg = get("prefs", {
   aim: 1,
   fire: 0,
   cinema: true,
+  floating: true,
 });
+cfg.floating ??= true;
 let stats = get("stats", {
   tables: 0,
   best: 0,
@@ -177,6 +181,9 @@ function panel(
   content: string,
   tag = "BREAKPOINT  /  ROGUE POOL",
 ) {
+  stopDial();
+  fingers.clear();
+  fine = 0;
   audio.roll(0);
   modal.innerHTML =
     '<section class="panel"><small class="tag">' +
@@ -206,7 +213,8 @@ let power = 52,
   slow = false,
   placing = -1,
   orbit = false,
-  rollTime = 0,
+  director: PocketCamera | null = null,
+  settled = false,
   acc = 0,
   skip = false;
 let vectors = false,
@@ -235,6 +243,8 @@ function save() {
   if (active && !lab && !world && !wind && placing < 0) put("game", g);
 }
 function menu() {
+  stopDial();
+  director = null;
   endStroke();
   surface.hidden = true;
   document.body.classList.remove("drawing");
@@ -373,6 +383,9 @@ function enter(load = false) {
       return;
     }
   }
+  director = null;
+  settled = false;
+  stopDial();
   if (!load) setup(g);
   if (practice) {
     g.B = [make(-0.64, 0)];
@@ -513,10 +526,15 @@ function help() {
   const steps = [
     [
       t("Mire", "Aim"),
-      t(
-        "Arraste atrás da branca, do lado do cabo. A bola segue no sentido oposto. Ajuste nas setas de Mira fina.",
-        "Drag behind the cue ball, toward the grip. Fine tune with the arrows.",
-      ),
+      cfg.floating
+        ? t(
+            "Toque em qualquer espaço livre e deslize para os lados. Perto do centro, o taco gira devagar. Solte para fixar a mira.",
+            "Touch any free space and slide sideways. Stay near the center for precision. Release to lock aim.",
+          )
+        : t(
+            "Arraste atrás da branca, do lado do cabo. A bola segue no sentido oposto. Ajuste nas setas de Mira fina.",
+            "Drag behind the cue ball, toward the grip. Fine tune with the arrows.",
+          ),
     ],
     [
       t("Dê efeito", "Spin"),
@@ -746,7 +764,19 @@ function settings() {
           "vibrate",
           cfg.vibrate ? "primary" : "",
         ),
-        btn("Slow motion", "cinema", cfg.cinema ? "primary" : ""),
+        btn(
+          cfg.floating
+            ? t("Mira flutuante", "Floating aim")
+            : t("Mira pelo taco", "Rear aim"),
+          "floating",
+          cfg.floating ? "primary" : "",
+        ),
+        btn(
+          t("Câmera da caçapa", "Pocket camera") +
+            (cfg.cinema ? " · ON" : " · OFF"),
+          "cinema",
+          cfg.cinema ? "primary" : "",
+        ),
         btn(t("Botão de tacada ", "Shoot button ") + cfg.fire, "bind"),
       ) +
       back(),
@@ -1172,6 +1202,7 @@ document.body.append(surface);
 
 function startStroke(source: Source) {
   if (stroke || !ready() || placing >= 0 || (!lab && !g.shots)) return;
+  stopDial();
   fine = 0;
   spinId = -1;
   fingers.clear();
@@ -1302,10 +1333,12 @@ function impact() {
   }
   events = [];
   paused = skip = false;
-  acc = rollTime = 0;
+  acc = 0;
+  settled = false;
   audio.hit(force(), g.B[0].x);
   if (cfg.vibrate) navigator.vibrate?.(14);
   strike(g.B[0], a, force(), top * spin(), side * spin());
+  director = cfg.cinema && (!lab || practice) ? new PocketCamera(g.B, r) : null;
   world = new World(g.B, r, (e) => {
     events.push(e);
     let b = g.B[e.i];
@@ -1313,14 +1346,14 @@ function impact() {
       let n = events.filter((x) => x.kind === "pot").length;
       audio.pot(n, b.x);
       audio.heat = n;
-      view.burst(b.x, b.y, b.n ? 0x63ffda : 0xff2266, 20);
+      if (director?.shot?.index !== e.i)
+        view.burst(b.x, b.y, b.n ? 0x63ffda : 0xff2266, 20);
       say(
         "<b>" +
           (b.n ? "◉ " + b.n + " &nbsp; ×" + n : t("Falta!", "Scratch!")) +
           "</b>",
         900,
       );
-      if (cfg.cinema && n >= 2 && !lab) rollTime = 0.36;
     } else if (e.kind === "burst") view.burst(b.x, b.y, 0xff4477, 32);
     else if (e.f > 0.13) {
       audio.hit(
@@ -1336,6 +1369,8 @@ function impact() {
   refresh();
 }
 function finish() {
+  director = null;
+  settled = false;
   const triggered = [...(world?.activated || [])].map((i) => relics[i][0]);
   audio.roll(0);
   world = null;
@@ -1609,6 +1644,8 @@ function undo() {
   close();
 }
 function camera() {
+  stopDial();
+  fingers.clear();
   let m = (view.mode + 1) % 4;
   resetCam();
   view.mode = m;
@@ -1619,7 +1656,7 @@ function camera() {
     [
       t("Aérea", "Overhead"),
       t("Perspectiva", "Perspective"),
-      t("Taco • use ‹ ›", "Cue • use ‹ ›"),
+      t("Taco • deslize para girar", "Cue • slide to rotate"),
       t("Órbita • arraste", "Orbit • drag"),
     ][m],
     1200,
@@ -1786,8 +1823,9 @@ function dispatch(id: string) {
     case "eco":
     case "fps":
     case "vibrate":
+    case "floating":
     case "cinema": {
-      let key = id as "en" | "eco" | "fps" | "vibrate" | "cinema";
+      let key = id as "en" | "eco" | "fps" | "vibrate" | "cinema" | "floating";
       if (id === "lang") key = "en";
       cfg[key] = !cfg[key];
       applyPrefs();
@@ -2131,6 +2169,47 @@ document.addEventListener("input", (e) => {
       break;
   }
 });
+const dial = document.createElement("div");
+dial.id = "aimDial";
+dial.hidden = true;
+dial.setAttribute("aria-hidden", "true");
+dial.innerHTML =
+  '<div class="compass"><i></i></div><div class="track"><i></i></div><span></span>';
+document.body.append(dial);
+let thumb: { id: number; x: number; dx: number } | null = null;
+function stopDial() {
+  thumb = null;
+  dial.hidden = true;
+}
+function openDial(e: PointerEvent) {
+  thumb = { id: e.pointerId, x: e.clientX, dx: 0 };
+  dial.hidden = false;
+  dial.style.left = Math.max(84, Math.min(innerWidth - 84, e.clientX)) + "px";
+  const below = e.clientY < 165;
+  dial.style.top =
+    Math.max(100, Math.min(innerHeight - 100, e.clientY + (below ? 88 : -88))) +
+    "px";
+  dial.querySelector("span")!.textContent = t(
+    "Deslize para girar",
+    "Slide to rotate",
+  );
+  paintDial();
+}
+function paintDial() {
+  if (!thumb) return;
+  dial.style.setProperty(
+    "--offset",
+    Math.max(-55, Math.min(55, thumb.dx)) + "px",
+  );
+  dial.style.setProperty(
+    "--angle",
+    dialAngle(a, innerHeight > innerWidth) + "rad",
+  );
+  if (Math.abs(thumb.dx) > 4)
+    dial.querySelector("span")!.textContent =
+      (((((a * 180) / Math.PI) % 360) + 360) % 360).toFixed(1) + "°";
+}
+
 let pinching = false,
   priorAim = 0;
 let fingers = new Map<number, [number, number]>(),
@@ -2185,16 +2264,20 @@ document.addEventListener("pointerdown", (e) => {
     priorAim = a;
     pinching = false;
   } else {
+    stopDial();
     pinching = true;
     a = priorAim;
   }
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   dist = 0;
-  if (
-    fingers.size === 1 &&
-    (placing >= 0 || (!orbit && !e.button && view.mode !== 2))
-  )
-    aim(e);
+  if (fingers.size === 1) {
+    if (placing >= 0) aim(e);
+    else if (!orbit && !e.button) {
+      if (cfg.floating) openDial(e);
+      else if (view.mode !== 2) aim(e);
+    }
+  }
+  if (fingers.has(e.pointerId)) o.setPointerCapture(e.pointerId);
 });
 document.addEventListener("pointermove", (e) => {
   if (!ready()) return;
@@ -2213,6 +2296,11 @@ document.addEventListener("pointermove", (e) => {
     return;
   }
   if (pinching) return;
+  if (thumb?.id === e.pointerId) {
+    thumb.dx = e.clientX - thumb.x;
+    paintDial();
+    return;
+  }
   if (orbit || e.buttons === 2) {
     view.yaw -= (e.clientX - old[0]) * 0.008;
     view.pitch = Math.min(
@@ -2224,7 +2312,15 @@ document.addEventListener("pointermove", (e) => {
 });
 for (let type of ["pointercancel", "pointerup"])
   document.addEventListener(type, (e) => {
+    if (thumb?.id === (e as PointerEvent).pointerId) stopDial();
     fingers.delete((e as PointerEvent).pointerId);
+    fine = 0;
+    spinId = -1;
+  });
+for (const event of ["blur", "resize", "pagehide"])
+  addEventListener(event, () => {
+    stopDial();
+    fingers.clear();
     fine = 0;
     spinId = -1;
   });
@@ -2335,23 +2431,28 @@ function loop(now: number) {
   pad(d);
   charge();
   if (!active || modal.innerHTML) return;
+  if (thumb && ready()) {
+    a += turnRate(thumb.dx, cfg.aim) * d;
+    paintDial();
+  }
   if (fine) a += fine * 0.042 * d * cfg.aim;
   if (wind) {
     wind = Math.max(0, wind - d);
     if (!wind) impact();
   }
-  let time = d * (paused ? 0 : skip ? 4 : slow || rollTime > 0 ? 0.5 : 1);
-  rollTime -= d;
+  let time = d * (paused ? 0 : skip ? 4 : slow ? 0.5 : 1);
   let begin = performance.now();
   if (world) {
+    if (director) time = director.advance(world.t + acc, time, skip);
     acc += time;
-    while (acc >= dt) {
+    while (!settled && acc >= dt) {
       acc -= dt;
       if (!world.step()) {
-        finish();
+        settled = true;
         break;
       }
     }
+    if (settled && !director?.active) finish();
   }
   if (world?.activated.size) {
     const activeEffect = [...world.activated][world.activated.size - 1];
@@ -2384,7 +2485,6 @@ function loop(now: number) {
     g.cue,
     lab,
     vectors,
-    rollTime > 0,
   ].join();
   if (
     !world &&
@@ -2431,8 +2531,7 @@ function loop(now: number) {
     );
   view.cueId = g.cue;
   view.showVectors = lab && vectors;
-  view.cinema = cfg.cinema;
-  view.motion = rollTime > 0 ? Math.sin((rollTime / 0.36) * Math.PI) : 0;
+  view.closeUp = director?.shot ?? null;
   view.draw(
     g.B,
     r,
@@ -2462,6 +2561,7 @@ function loop(now: number) {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    stopDial();
     endStroke();
     audio.ctx?.suspend();
     fine = 0;

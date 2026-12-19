@@ -809,3 +809,80 @@
     font-size: 15px;
   }
 }
+#aimDial {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: 144px;
+  text-align: center;
+  filter: drop-shadow(0 2px 5px #0008);
+}
+.compass {
+  margin: auto;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--mint);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0 4px, #101025f0 5px 20px, transparent 21px),
+    repeating-conic-gradient(#80e9d7 0 2deg, #141127 2deg 30deg);
+}
+.compass i {
+  display: block;
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  width: 38px;
+  height: 2px;
+  transform-origin: 0 50%;
+  transform: rotate(var(--angle));
+}
+.compass i:before,
+.compass i:after {
+  content: "";
+  position: absolute;
+  top: -2px;
+}
+.compass i:before {
+  left: 6px;
+  width: 15px;
+  height: 6px;
+  background: var(--mint);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.compass i:after {
+  right: 44px;
+  width: 22px;
+  height: 5px;
+  background: linear-gradient(90deg, #e8883b, #ffd5a3 87%, #55ddff 88%);
+  border-radius: 3px;
+}
+#aimDial .track {
+  height: 16px;
+  margin: 4px 6px 0;
+  background: linear-gradient(90deg, #478f91, #11142c 37% 63%, #478f91);
+  border-radius: 12px;
+  border: 1px solid #8dfde97a;
+  position: relative;
+}
+.track i {
+  position: absolute;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: 100%;
+  background: var(--mint);
+  transform: translateX(var(--offset));
+}
+#aimDial span {
+  display: inline-block;
+  border-radius: 8px;
+  background: #0d1026e8;
+  color: white;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 3px 8px;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}

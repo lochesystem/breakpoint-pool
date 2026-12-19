@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.13.0 • 19 de dezembro de 2026
+
+- Controle flutuante com giro contínuo, ajuste fino e indicador de ângulo. A mira pelo taco continua disponível nos ajustes.
+- A câmera antecipa a primeira queda de uma bola colorida, acompanha a entrada em câmera lenta e retorna à visão anterior.
+- Testes de toque junto à tabela e de sincronização com a física a 30, 60 e 120 quadros por segundo.
+
 ## 0.12.0 • 19 de dezembro de 2026
 
 - Oito campeonatos com 24 metas, média necessária por tacada e tabela de progressão na pausa.

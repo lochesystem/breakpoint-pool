@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.14.1 • 19 de dezembro de 2026
+
+- A bola de efeito exibe apenas o ponto de contato e mantém o nome acessível para leitores de tela.
+
 ## 0.14.0 • 19 de dezembro de 2026
 
 - Placar compacto com progresso, tacadas e atalhos para Itens e Câmera. Avisos usam a faixa de contexto e o HUD desaparece durante o close da caçapa.

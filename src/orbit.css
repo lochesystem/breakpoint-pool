@@ -28,8 +28,8 @@
     radial-gradient(ellipse at 96% 90%, #291041, transparent 58%), #04051a;
   touch-action: none;
   color: #fcf9ff;
-  padding: max(env(safe-area-inset-top), 7px) 0
-    max(env(safe-area-inset-bottom), 7px);
+  padding: max(var(--safe-top), 7px) 0
+    max(var(--safe-bottom), 7px);
   font:
     700 15px "Space Grotesk",
     sans-serif;
@@ -218,8 +218,8 @@
   touch-action: pan-y;
   overscroll-behavior: contain;
   background: #04091ea8;
-  padding: max(env(safe-area-inset-top), 12px) 9px
-    max(env(safe-area-inset-bottom), 14px);
+  padding: max(var(--safe-top), 12px) 9px
+    max(var(--safe-bottom), 14px);
 }
 #orbit .panelSpace:empty {
   display: none;
@@ -354,8 +354,8 @@
         130px
       );
     grid-template-rows: 1fr;
-    padding: 4px max(4px, env(safe-area-inset-right)) 4px
-      max(4px, env(safe-area-inset-left));
+    padding: 4px max(4px, var(--safe-right)) 4px
+      max(4px, var(--safe-left));
   }
   #orbit :is(header, footer, .orbitLine) {
     flex-direction: column;

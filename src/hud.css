@@ -3,9 +3,9 @@
 #hud {
   position: fixed;
   z-index: 2;
-  top: max(6px, env(safe-area-inset-top));
-  left: max(8px, env(safe-area-inset-left));
-  right: max(8px, env(safe-area-inset-right));
+  top: max(6px, var(--safe-top));
+  left: max(8px, var(--safe-left));
+  right: max(8px, var(--safe-right));
   max-width: 960px;
   margin: auto;
   display: grid;
@@ -224,7 +224,7 @@
   }
 }
 #controls {
-  bottom: max(8px, env(safe-area-inset-bottom));
+  bottom: max(8px, var(--safe-bottom));
   gap: 6px;
 }
 #controls .row {
@@ -292,10 +292,10 @@
 }
 @media (orientation: landscape) and (max-height: 540px) {
   #hud {
-    top: max(3px, env(safe-area-inset-top));
+    top: max(3px, var(--safe-top));
   }
   #controls {
-    bottom: max(3px, env(safe-area-inset-bottom));
+    bottom: max(3px, var(--safe-bottom));
   }
   #controls .row {
     padding-block: 0;

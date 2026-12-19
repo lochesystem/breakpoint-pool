@@ -419,10 +419,10 @@ button:active:enabled {
     flex-wrap: nowrap;
     justify-content: center;
     gap: 12px;
-    top: max(58px, env(safe-area-inset-top));
-    bottom: max(6px, env(safe-area-inset-bottom));
-    left: max(9px, env(safe-area-inset-left));
-    right: max(9px, env(safe-area-inset-right));
+    top: max(58px, var(--safe-top));
+    bottom: max(6px, var(--safe-bottom));
+    left: max(9px, var(--safe-left));
+    right: max(9px, var(--safe-right));
   }
   #controls #spin {
     position: absolute;
@@ -494,7 +494,7 @@ button:active:enabled {
     min-width: 0;
     width: 98px;
     left: auto;
-    right: max(9px, env(safe-area-inset-right));
+    right: max(9px, var(--safe-right));
     bottom: 26%;
     transform: none;
     flex-direction: column;
@@ -525,7 +525,7 @@ button:active:enabled {
   height: 6px;
   left: 8%;
   width: 84%;
-  bottom: max(5px, env(safe-area-inset-bottom));
+  bottom: max(5px, var(--safe-bottom));
   border-radius: 6px;
   background: #01091d;
   box-shadow: 0 1px #a8dcff55;
@@ -540,7 +540,7 @@ button:active:enabled {
 }
 @media (min-aspect-ratio: 37/20) and (min-width: 720px) and (min-height: 300px) {
   .forceTrack {
-    left: max(44px, env(safe-area-inset-left));
+    left: max(44px, var(--safe-left));
     top: 25%;
     height: 61%;
     width: 16px;

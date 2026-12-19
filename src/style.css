@@ -1,4 +1,8 @@
 :root {
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--cut-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--cut-right, 0px));
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--cut-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--cut-bottom, 0px));
   --mint: #62ffd6;
   --pink: #ff436f;
   --ink: #0a0816;
@@ -239,15 +243,15 @@ input[type="number"] {
   display: flex;
   align-items: center;
   gap: 12px;
-  left: max(2vw, env(safe-area-inset-left));
-  right: max(2vw, env(safe-area-inset-right));
+  left: max(2vw, var(--safe-left));
+  right: max(2vw, var(--safe-right));
   pointer-events: none;
 }
 #controls > * {
   pointer-events: auto;
 }
 #controls {
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(12px, var(--safe-bottom));
   justify-content: center;
 }
 .big {
@@ -327,7 +331,7 @@ input[type="number"] {
     gap: 6px;
   }
   #controls {
-    bottom: max(6px, env(safe-area-inset-bottom));
+    bottom: max(6px, var(--safe-bottom));
   }
   button,
   select {
@@ -595,7 +599,7 @@ body:before {
   justify-content: center;
   align-items: center;
   gap: 16px;
-  bottom: max(6px, env(safe-area-inset-bottom));
+  bottom: max(6px, var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   min-width: min(98vw, 350px);
@@ -644,7 +648,7 @@ body:before {
 }
 @media (orientation: portrait) {
   .strokePrompt {
-    bottom: max(16px, env(safe-area-inset-bottom));
+    bottom: max(16px, var(--safe-bottom));
   }
 }
 
@@ -652,10 +656,10 @@ body:before {
 #home {
   overflow-y: auto;
   touch-action: pan-y;
-  padding-top: max(10px, env(safe-area-inset-top));
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
-  padding-inline: max(5vw, env(safe-area-inset-left))
-    max(5vw, env(safe-area-inset-right));
+  padding-top: max(10px, var(--safe-top));
+  padding-bottom: max(10px, var(--safe-bottom));
+  padding-inline: max(5vw, var(--safe-left))
+    max(5vw, var(--safe-right));
   align-items: flex-start;
 }
 #home::before {

@@ -3,6 +3,9 @@
   "appName": "Breakpoint Pool",
   "webDir": "dist",
   "backgroundColor": "#090713",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable" }
+  },
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false

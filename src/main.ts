@@ -677,6 +677,7 @@ function enter(load = false) {
       bounds.observe(hud);
       bounds.observe(controls);
       window.addEventListener("resize", reserve);
+      window.addEventListener("bp-insets", reserve);
       applyPrefs();
     } catch {
       panel(

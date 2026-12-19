@@ -171,7 +171,7 @@
   position: fixed;
   z-index: 18;
   pointer-events: none;
-  top: max(10px, env(safe-area-inset-top));
+  top: max(10px, var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;

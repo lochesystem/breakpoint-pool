@@ -1,6 +1,11 @@
 package com.lochesystem.breakpointpool;
 
+import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowManager;
+import android.webkit.WebView;
+import androidx.core.graphics.Insets;
+import com.getcapacitor.WebViewListener;
 import android.view.View;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
@@ -15,14 +20,41 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         super.onCreate(state);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(params);
+        }
+        immersive();
+
+        // Draw the scene edge to edge. Only interactive elements need cutout clearance.
+        if (getBridge() == null) return;
         View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
-            // Keep the play surface clear of camera cutouts when rotated.
-            androidx.core.graphics.Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(cutout.left, cutout.top, cutout.right, cutout.bottom);
+            updateCutout(getBridge().getWebView(), insets);
             return insets;
         });
-        immersive();
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageLoaded(WebView webView) {
+                updateCutout(webView, ViewCompat.getRootWindowInsets(content));
+            }
+        });
+        ViewCompat.requestApplyInsets(content);
+    }
+
+    private void updateCutout(WebView web, WindowInsetsCompat insets) {
+        if (web == null || insets == null) return;
+        Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+        float density = getResources().getDisplayMetrics().density;
+        web.evaluateJavascript("(() => {const s=document.documentElement.style;"
+            + "s.setProperty('--cut-top','" + Math.round(cutout.top / density) + "px');"
+            + "s.setProperty('--cut-bottom','" + Math.round(cutout.bottom / density) + "px');"
+            + "s.setProperty('--cut-left','" + Math.round(cutout.left / density) + "px');"
+            + "s.setProperty('--cut-right','" + Math.round(cutout.right / density) + "px');"
+            + "window.dispatchEvent(new Event('bp-insets'));})();", null);
     }
 
     @Override

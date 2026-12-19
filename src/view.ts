@@ -1,3 +1,4 @@
+import { cuePose } from "./cuePose";
 import type { CloseUp } from "./cinema";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -595,10 +596,9 @@ export class Table {
     );
     cast.rotation.order = "ZXY";
     cast.rotation.x = -PI / 2;
-    cast.rotation.z = 0.075;
-    cast.position.set(-0.69, -0.083, -0.012);
+    cast.geometry.translate(-0.69, 0.012, 0);
     this.cueShadow = cast;
-    this.cue.add(cast);
+    this.scene.add(cast);
     this.cue.add(this.shaft, this.halo, this.flash);
     for (const o of this.glints) {
       o.material = this.flash.material.clone();
@@ -994,19 +994,15 @@ export class Table {
     }
     this.guides.visible = ready;
     this.cue.visible = pull !== null;
+    this.cueShadow.visible = this.cue.visible;
     if (pull !== null) {
-      let b = B[0],
-        d = R + pull;
-      this.cue.position.set(
-        b.x - d * Math.cos(a) - this.contactX * 0.016 * Math.sin(a),
-        R + 0.003 + this.contactY * 0.016,
-        b.y - d * Math.sin(a) + this.contactX * 0.016 * Math.cos(a),
-      );
-      this.cue.rotation.order = "YXZ";
-      this.cue.rotation.y = -a;
-      this.cue.rotation.z = -0.075;
-      this.cueShadow.position.y =
-        0.003 - this.cue.position.y - 0.69 * Math.sin(0.075);
+      const b = B[0];
+      const tip = cuePose(b.x, b.y, a, this.contactX, this.contactY, pull);
+      this.cue.position.set(tip.x, tip.y, tip.z);
+      this.cue.rotation.set(0, -a, -tip.pitch, "YXZ");
+      this.cueShadow.position.set(tip.x, 0.003, tip.z);
+      this.cueShadow.rotation.set(-PI / 2, -a, 0, "YXZ");
+      this.cueShadow.scale.x = Math.cos(tip.pitch);
       this.halo.visible = this.fx && this.charge > 0;
       this.halo.scale.setScalar(0.055 + this.charge * 0.12);
       this.halo.material.opacity = 0.27 + this.charge * 0.57;

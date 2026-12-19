@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.15.1 • 19 de dezembro de 2026
+
+- O taco se inclina para passar sobre a tabela e percorre o mesmo eixo durante a puxada e o golpe. A sombra acompanha a projeção no pano.
+
 ## 0.15.0 • 19 de dezembro de 2026
 
 - Mesa com madeira, encaixes de latão, caçapas revestidas, bolas com reflexos e oito tacos com acabamento próprio.

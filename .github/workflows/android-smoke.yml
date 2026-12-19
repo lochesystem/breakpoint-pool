@@ -1,0 +1,49 @@
+name: Android offline smoke test
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Android build run ID (empty uses the most recent successful build on main)
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-smoke.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.run_id }}
+        run: |
+          set -eu
+          run="${BUILD_RUN:-$(gh run list --workflow android.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')}"
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "Testing build $run"
+          gh run download "$run" --name Breakpoint-Pool-Android --dir output
+          cd output && sha256sum --check SHA256SUMS
+      - name: Enable emulator acceleration
+        run: sudo chown "$USER" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash tests/android-startup.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-startup
+          path: smoke/
+          retention-days: 7

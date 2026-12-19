@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.21.2 • 19 de dezembro de 2026
+
+- Integração Android com Capacitor, identidade visual própria, tela cheia e botão Voltar.
+- APK de testes com arquivos locais, verificação da assinatura e compilação pelo GitHub Actions.
+
 ## 0.21.1 • 19 de dezembro de 2026
 
 - Botão Órbita alinhado, mapa com indicador de setor e marcação das fases concluídas.

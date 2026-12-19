@@ -1,6 +1,8 @@
 # BREAKPOINT • Rogue Pool
 
 [**Jogar no navegador**](https://lochesystem.github.io/breakpoint-pool/)
+[Android • APK de teste e instruções](ANDROID.md) · [Kit da Google Play](google-play/README.md)
+
 
 ![Arte de abertura de Breakpoint](public/club.webp)
 

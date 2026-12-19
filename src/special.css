@@ -1,0 +1,89 @@
+#hud button:is(.hasBolt, .armedBolt) {
+  position: relative;
+}
+#hud button:is(.hasBolt, .armedBolt)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 14px;
+  background: #ffdf78;
+  clip-path: polygon(45% 0, 99% 0, 62% 40%, 100% 40%, 15% 100%, 37% 56%, 0 56%);
+}
+#hud button.armedBolt {
+  box-shadow: inset 0 0 13px #ffc84180;
+  outline: 1px solid #ffe177;
+}
+#modal .ability {
+  background:
+    radial-gradient(ellipse at 100% 0%, #79482d66, transparent 76%),
+    linear-gradient(115deg, #231b2a, #0b1932);
+  border: 1px solid #b28849;
+  border-radius: 13px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+#modal .ability small {
+  color: #ffda82;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+#modal .ability h3 {
+  font: italic 900 24px/1 var(--title);
+  color: #fff;
+}
+#modal .ability p {
+  line-height: 1.35;
+  font-size: 14px;
+  color: #e3ecff;
+  margin: 0;
+}
+#modal .ability button {
+  min-height: 44px;
+  font-size: 16px;
+  padding: 7px 11px;
+}
+#modal .ability.refill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+#modal .refill button {
+  white-space: nowrap;
+}
+#modal .targetList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+#modal .targetList button {
+  padding: 6px;
+  min-width: 54px;
+}
+#modal .oracleBall {
+  display: flex;
+  justify-content: center;
+}
+#modal :is(.targetList, .oracleBall) .marble {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+#modal .oracleBall .marble {
+  width: 64px;
+  height: 64px;
+}
+#modal .market .shelf .card:has(.stick) span {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  max-height: none;
+  -webkit-line-clamp: unset;
+}

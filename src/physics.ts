@@ -50,6 +50,8 @@ export type Event = {
   range?: number;
 };
 export const rules = () => ({
+  special: -1,
+  target: -1,
   friction: 1,
   bounce: 0.82,
   mass: 1,
@@ -92,6 +94,12 @@ export class World {
   step() {
     let { balls: B, r, emit, activated } = this,
       has = (n: number) => r.mods.includes(n);
+    const ghost =
+      this.first < 0 &&
+      r.special === 2 &&
+      r.target > 0 &&
+      B[r.target] &&
+      !B[r.target].out;
     this.t += dt;
     let moving = false;
     for (let i = 0; i < B.length; i++) {
@@ -99,6 +107,20 @@ export class World {
       b.prevX = b.x;
       b.prevY = b.y;
       if (b.out) continue;
+      // The spirit ball follows a straight path until normal contact resolution.
+      // Ignore fields, jaws, other balls and cushions only during this approach.
+      if (!i && ghost) {
+        const target = B[r.target],
+          angle = Math.atan2(target.y - b.y, target.x - b.x);
+        const v = 3.8;
+        b.vx = Math.cos(angle) * v;
+        b.vy = Math.sin(angle) * v;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.dist += v * dt;
+        moving = true;
+        continue;
+      }
       let force = (x: number, y: number, k: number, radius: number) => {
         let dx = x - b.x,
           dy = y - b.y,
@@ -120,6 +142,12 @@ export class World {
             3,
             0.6,
           );
+      }
+      if (r.special === 3 && i && this.t < 5 && speed(b) > 0.025) {
+        for (let j = 0; j < holes.length; j++) {
+          if (r.boss === 0 && j % 3 === r.turn % 3) continue;
+          force(holes[j][0], holes[j][1], 16, 0.31);
+        }
       }
       if (b.mag > 0) {
         b.mag -= dt;
@@ -251,6 +279,7 @@ export class World {
       for (let j = i + 1; j < B.length; j++) {
         let b = B[j];
         if (b.out) continue;
+        if (!i && ghost && j !== r.target) continue;
         let x = b.x - a.x,
           y = b.y - a.y,
           d2 = x * x + y * y;
@@ -277,6 +306,20 @@ export class World {
         b.s *= 0.7;
         if (this.first === -1 && !i) {
           this.first = j;
+          if (r.special === 1) {
+            for (const c of B) {
+              if (c === a || c === b || c.out) continue;
+              const dx = c.x - b.x,
+                dy = c.y - b.y,
+                d = Math.hypot(dx, dy);
+              if (d > 0 && d < 0.85) {
+                const push = (3.4 * (1 - d / 0.85)) / d;
+                c.vx += dx * push;
+                c.vy += dy * push;
+              }
+            }
+            emit({ kind: "burst", i: j, j: -1, f });
+          }
           if (has(6)) {
             activated.add(6);
             let gx = b.x + nx * (R * 2 + 0.002),

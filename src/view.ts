@@ -191,6 +191,22 @@ export class Table {
   quality = 0;
   key = "";
   focus = false;
+  private shock = new T.Mesh(
+    new T.RingGeometry(0.95, 1, 64),
+    new T.MeshBasicMaterial({
+      color: 0xffbb59,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  );
+  shockwave(x: number, z: number) {
+    if (!this.fx) return;
+    this.shock.position.set(x, 0.004, z);
+    this.shock.rotation.x = -PI / 2;
+    this.shock.scale.setScalar(0.035);
+    this.shock.visible = true;
+  }
   portal = new T.Mesh(
     new T.RingGeometry(0.043, 0.062, 36),
     new T.MeshBasicMaterial({ color: 0x6fffd8, side: T.DoubleSide }),
@@ -204,7 +220,9 @@ export class Table {
     document.body.prepend(gl.domElement);
     this.portal.rotation.x = -PI / 2;
     this.portal.position.set(0.45, 0.004, 0);
+    this.shock.visible = false;
     scene.add(
+      this.shock,
       this.wakes.mesh,
       this.portal,
       this.arrows,
@@ -982,14 +1000,29 @@ export class Table {
       let axis = new V(b.v, b.s, -b.u),
         len = axis.length();
       if (len) o.rotateOnWorldAxis(axis.normalize(), (elapsed * len) / R);
-      if (b.m || b.enchant || r.locked === i || b.mag > 0) {
+      const specialRing = r.special >= 0 && (!i || r.target === i);
+      if (specialRing || b.m || b.enchant || r.locked === i || b.mag > 0) {
         ring.visible = true;
         ring.position.set(x, 0.003, y);
         (ring.material as T.MeshBasicMaterial).color.set(
-          r.locked === i ? "#ffff55" : b.enchant ? "#ffcf61" : ballColor(b),
+          specialRing
+            ? r.special === 2
+              ? "#72ffff"
+              : "#ffd266"
+            : r.locked === i
+              ? "#ffff55"
+              : b.enchant
+                ? "#ffcf61"
+                : ballColor(b),
         );
       }
     });
+    if (this.shock.visible) {
+      const radius = this.shock.scale.x + elapsed * 2.6;
+      this.shock.scale.setScalar(radius);
+      this.shock.material.opacity = Math.max(0, 1 - radius / 0.85);
+      this.shock.visible = r.special === 1 && radius < 0.85;
+    }
     this.shadows.instanceMatrix.needsUpdate = true;
     for (let o of [...this.sparks.children] as T.Mesh[]) {
       o.position.addScaledVector(o.userData.v, elapsed);

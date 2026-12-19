@@ -6,6 +6,23 @@
 
 Sinuca 3D para jogar sozinho ou em dupla no mesmo aparelho. No roguelike, tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
 
+## Especiais do Roguelike
+
+Abra **Itens** pelo botão com raio ou pela tecla **E**. A campanha começa com uma carga compartilhada por todos os tacos. Depois de gastá-la, a loja oferece **um único refil** por $12 antes de ajustes de preço. Trocar de taco muda a habilidade e mantém o saldo, inclusive no infinito. Acabamentos de troféu preservam o especial do taco base.
+
+| Taco | Especial | Efeito |
+| --- | --- | --- |
+| Classic | Tudo ou nada | Dobra a pontuação da tacada. Se nenhuma colorida cair, devolve a tacada. |
+| Comet | Impacto orbital | O primeiro impacto empurra as bolas próximas. |
+| Oracle | Mira fantasma | Toque em uma bola na mesa ou abra a lista **Bolas**. Confirme o disparo automático para atravessar obstáculos e atingir o alvo. A caçapa depende do ângulo. |
+| Lotus | Jardim lunar | Caçapas abertas atraem as bolas coloridas em movimento por até cinco segundos. |
+| Titan | Aríete | A branca passa a ter quatro vezes a massa normal. Uma encaçapada de tabela triplica os pontos da tacada. |
+| Jackpot | Cofre aberto | Paga $10 extras por bola encaçapada. |
+| Zen | Segundo fôlego | Adiciona duas tacadas imediatamente, até na última chance. |
+| Viper | Presa dupla | Triplica os pontos da tacada. Com duas ou mais bolas encaçapadas, o fator passa a 5×. |
+
+Para os efeitos de tacada, você pode desarmar em **Itens** antes de bater. Cancelar a puxada mantém o especial armado. Depois da tacada, rebobinar preserva o gasto da carga. O Zen usa a carga no momento em que concede as duas tacadas.
+
 ## Troféus e personalização
 
 Abra **Troféus** no menu inicial ou durante a pausa. Cada desafio mostra a recompensa e o progresso. Você pode combinar um taco, uma mesa e uma estampa. Use **Em uso · Tirar** para voltar ao visual padrão de uma categoria. A **Coleção** com o histórico e as relíquias fica dentro de Troféus.

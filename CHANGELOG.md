@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.19.0 • 19 de dezembro de 2026
+
+- Oito especiais de taco no Roguelike, com carga compartilhada e um refil por campanha.
+- Seleção de alvo na mesa ou por número com o Oracle. O disparo garante o primeiro contato.
+- Indicador de carga em Itens, descrição na escolha de taco e na loja, compatibilidade com campanhas salvas.
+
 ## 0.18.0 • 19 de dezembro de 2026
 
 - Salão de troféus com 12 desafios e um troféu final, progresso local e desbloqueio automático.

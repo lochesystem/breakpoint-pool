@@ -1,3 +1,4 @@
+import { specials } from "./special";
 import { stacks, house, type RuleKey } from "./house";
 import { make, free, rules, Ball, Event, holes } from "./physics";
 export const relics = [
@@ -168,6 +169,8 @@ export function fresh(seed: number, cue = 0, hard = false) {
     seed,
     cue,
     starter: cue,
+    special: "ready" as "ready" | "armed" | "spent",
+    refilled: false,
     loadout: 0,
     hard,
     level: 0,
@@ -260,7 +263,8 @@ export function config(g: Run) {
   r.mods = g.mods;
   r.turn = g.turn;
   r.boss = boss(g);
-  r.mass = g.cue === 4 ? 1.45 : 1;
+  r.special = g.special === "armed" ? g.cue : -1;
+  r.mass = r.special === 4 ? 4 : g.cue === 4 ? 1.45 : 1;
   if (r.boss === 3) r.locked = g.B.findIndex((b) => !b.out && b.n > 0);
   if (r.boss === 4) {
     r.bumper = true;
@@ -268,7 +272,13 @@ export function config(g: Run) {
   }
   return r;
 }
-export function tally(g: Run, events: Event[], power: number, en = false) {
+export function tally(
+  g: Run,
+  events: Event[],
+  power: number,
+  en = false,
+  special = -1,
+) {
   const t = (pt: string, english: string) => (en ? english : pt);
   const gains = new Map<string, number[]>();
   function gain(name: string, b = 0, m = 0, c = 0) {
@@ -366,6 +376,13 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
   if (n > 1) factor("Combo", n === 2 ? 3 : n === 3 ? 6 : 10);
   if (!scratch && pots[n - 1]?.n === 8 && g.B.slice(1).every((b) => b.out))
     factor(t("Oito final", "Last eight"), 4);
+  if (n && special >= 0) {
+    const name = specials[special][0];
+    if (special === 0) factor(name, 2);
+    if (special === 4 && bank) factor(name, 3);
+    if (special === 5) gain(name, 0, 0, 10 * n);
+    if (special === 7) factor(name, n > 1 ? 5 : 3);
+  }
   if (g.boost) factor(t("Dobrar", "Double"), 2);
   trigger(2, g.streak > 1, 2);
   trigger(
@@ -430,6 +447,10 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
   if (!n) {
     cash = base = 0;
     labels = [];
+    if (special === 0) {
+      g.shots++;
+      labels.push(specials[0][0] + t(" +1 tacada", " +1 shot"));
+    }
   }
   let penalty = scratch && !h(24) ? 100 + 150 * stacks(g, "scratch") : 0;
   let points = Math.round(base * mult) - penalty;

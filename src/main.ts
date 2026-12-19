@@ -32,6 +32,8 @@ import "./ui.css";
 import "./hud.css";
 import "./salon.css";
 import "./career.css";
+import "./special.css";
+import { specials, activate, refill, refillPrice } from "./special";
 import {
   defaults,
   awards,
@@ -480,6 +482,7 @@ function save() {
   if (active && !lab && !world && !wind && placing < 0) put("game", g);
 }
 function menu() {
+  picking = false;
   classic = null;
   intro = null;
   bot = null;
@@ -619,7 +622,7 @@ function newRun() {
   ];
   let content = optionsOpen
     ? `<div class="settingsGrid"><div><h3>${t("Dificuldade", "Difficulty")}</h3>${btn(hard ? "Expert" : "Normal", "hard", hard ? "hot" : "")} <p>${t("Toque para alternar. Expert aumenta as metas em 40%.", "Tap to switch. Expert raises targets by 40%.")}</p><label>${t("Código da partida", "Run seed")} <input type="number" min="0" id="seed" value="${seed}"></label><p>${t("Repita o código para jogar a mesma sequência.", "Reuse this code for the same sequence.")}</p></div><div><h3>${t("Conjunto de bolas", "Ball set")}</h3>${sets.map((s, i) => btn(s + " · " + [t("15 bolas padrão", "15 standard balls"), t("1, 4 e 7 com +80% de massa", "1, 4, 7 gain 80% mass"), t("3 e 8 valem +$4 cada", "3 and 8 pay $4 each"), t("Plasma, cristal e ímã", "Plasma, crystal and magnet")][i] + (stats.tables < i * 3 ? " · " + t("Vença ", "Clear ") + i * 3 + t(" mesas", " tables") : ""), "loadout" + i, loadout === i ? "primary" : "", stats.tables < i * 3)).join("")}</div></div>`
-    : `<div class="rack"><article style="--tone:${finishes[cue]}"><small>0${cue + 1} / 08 &nbsp; · &nbsp; ${specialty()[cue]}</small><h2>${cues[cue][0]}</h2>${stick(cue)}<strong>${desc(cues[cue])}</strong><p>${advice()[cue]}</p></article>
+    : `<div class="rack"><article style="--tone:${finishes[cue]}"><small>0${cue + 1} / 08 &nbsp; · &nbsp; ${specialty()[cue]}</small><h2>${cues[cue][0]}</h2>${stick(cue)}<strong>${desc(cues[cue])}</strong><p><b style="color:var(--gold)">${t("Especial", "Special")} · ${titleOf(cue)}</b><br>${desc(specials[cue])}</p></article>
 <div class="choices">${cues.map((a, i) => btn(`<em style="background:${finishes[i]}"></em><span>${a[0]}<small>${specialty()[i]}</small></span>${i > stats.tables + 1 ? '<i class="lock"></i>' : cue === i ? '<i class="check"></i>' : ""}`, "starter" + i, cue === i ? "picked" : "")).join("")}</div></div>`;
   panel(
     "",
@@ -630,6 +633,7 @@ function newRun() {
   modal.firstElementChild!.classList.add("studio");
 }
 function enter(load = false) {
+  picking = false;
   if (!view) {
     try {
       view = new Table();
@@ -956,7 +960,7 @@ function refresh() {
       icon(kit) + label,
       lab ? "edit" : "bag",
       "",
-      !!(world || wind || placing >= 0),
+      !!(world || wind || placing >= 0 || picking),
     ) +
     btn(icon(cameraIcon) + t("Câmera", "Camera"), "camera");
   if (classic) {
@@ -1011,6 +1015,18 @@ function refresh() {
     );
     return;
   }
+  if (!lab && !classic && g.special !== "spent" && !world && !wind) {
+    hud
+      .querySelector('[data-act="bag"]')
+      ?.classList.add(g.special === "armed" ? "armedBolt" : "hasBolt");
+  }
+  if (picking) {
+    controls.innerHTML = row(
+      btn(t("Bolas", "Balls"), "targets"),
+      btn(t("Cancelar", "Cancel"), "cancelTarget"),
+    );
+    return;
+  }
   if (bot) {
     controls.innerHTML = row(
       '<span class="modeHint">' + t("CPU mirando…", "CPU aiming…") + "</span>",
@@ -1033,7 +1049,9 @@ function refresh() {
       '<span class="live">' +
         (classic
           ? playerName(classic)
-          : cues[g.cue][0] + " · " + desc(cues[g.cue])) +
+          : r.special >= 0
+            ? titleOf(r.special)
+            : cues[g.cue][0] + " · " + desc(cues[g.cue])) +
         "</span>",
       btn(t("Devagar", "Slow") + " ½×", "slow", slow ? "primary" : ""),
       lab ? btn(paused ? "▶" : "Ⅱ", "freeze") + btn("▷|", "step") : "",
@@ -1062,7 +1080,8 @@ function refresh() {
       btn("›", "right"),
     ) +
     btn(
-      (g.boost ? "2× " : "") +
+      (g.special === "armed" ? "✧ " : "") +
+        (g.boost ? "2× " : "") +
         t("Bater", "Shoot") +
         (g.streak && !lab
           ? '<small class="streak">' +
@@ -1417,10 +1436,71 @@ function consumables() {
 function enchants() {
   return ["—", "+$2", "+0.65×", "+120 pts"];
 }
+let picking = false;
+const titleOf = (id: number) => specials[id][0];
+function specialCard() {
+  const spent = g.special === "spent",
+    armed = g.special === "armed";
+  const status = spent
+    ? g.refilled
+      ? t("Esgotado nesta campanha", "Spent for this run")
+      : t("Refil disponível na loja", "Refill available in shop")
+    : armed
+      ? t("Próxima tacada", "Next shot")
+      : g.refilled
+        ? t("Última carga", "Last charge")
+        : t("1 carga por campanha", "1 charge per run");
+  return `<section class="ability"><small>${t("ESPECIAL", "SPECIAL")} · ${status}</small><h3>${titleOf(g.cue)}</h3><p>${desc(specials[g.cue])}</p>${spent ? "" : btn(armed ? t("Desarmar", "Disarm") : g.cue === 2 ? t("Escolher bola", "Pick a ball") : g.cue === 6 ? t("Receber +2 tacadas", "Gain +2 shots") : t("Ativar na próxima tacada", "Arm for next shot"), "special", armed ? "ghost" : "primary", !g.shots && g.cue !== 6)}</section>`;
+}
+function refillCard() {
+  if (g.special !== "spent" && !g.refilled) return "";
+  const price = refillPrice(g);
+  return `<section class="ability refill"><div><small>${t("ESPECIAL", "SPECIAL")} · ${g.refilled ? t("Refil comprado", "Refill purchased") : t("Refil único", "One refill")}</small><p>${g.refilled ? (g.special === "spent" ? t("Cargas esgotadas.", "No charges left.") : t("Última carga disponível.", "Last charge ready.")) : t("Mais um uso nesta campanha, mesmo trocando de taco.", "One more use this run, even if you switch cues.")}</p></div>${g.refilled ? "" : btn(t("Refil $", "Refill $") + price, "refill", "primary", g.money < price)}</section>`;
+}
+function chooseBall(i: number) {
+  if (
+    !picking ||
+    !active ||
+    classic ||
+    lab ||
+    g.cue !== 2 ||
+    !g.B[i]?.n ||
+    g.B[i].out
+  )
+    return;
+  const b = g.B[i];
+  panel(
+    titleOf(2),
+    `<div class="oracleBall">${marble(b.n, b.m)}</div><p>${t("O disparo automático usa uma tacada e uma carga. O contato é garantido, a caçapa depende do ângulo.", "Auto fire uses one shot and one charge. Contact is guaranteed. The pot depends on the angle.")}</p>` +
+      row(
+        btn(t("Trocar alvo", "Change target"), "close"),
+        btn(t("Acertar bola ", "Hit ball ") + b.n, "lockOn" + i, "primary"),
+      ),
+    "ORACLE",
+  );
+}
+function pickAt(e: PointerEvent) {
+  const p = view.point(e.clientX, e.clientY);
+  if (!p) return;
+  let id = -1,
+    best = 0.082;
+  g.B.forEach((b, i) => {
+    if (!i || b.out) return;
+    const d = Math.hypot(b.x - p.x, b.y - p.z);
+    if (d < best) {
+      best = d;
+      id = i;
+    }
+  });
+  if (id > 0) chooseBall(id);
+  else say(t("Toque em uma bola colorida", "Tap an object ball"));
+}
+
 function bag() {
   panel(
     t("Equipamento", "Gear") + " " + cash(),
     `<div class="equipped"><div><small>${league(g.level)} · ${roundName(g.level)}</small><h3>${cues[g.cue][0]}</h3><p>${desc(cues[g.cue])}</p></div>${stick(g.cue)}</div>
+    ${!lab && !classic ? specialCard() : ""}
     <details class="scoring"><summary>${t("Como usar o taco", "Cue tip")}</summary><p>${advice()[g.cue]}</p></details>` +
       lastResult +
       (!lab ? scoreGuide(g.level) : "") +
@@ -1513,7 +1593,21 @@ function shop() {
             ? t("Faltam $", "Need $") + (p - g.money)
             : t("Comprar $", "Buy $") + p;
       return card(
-        relic ? relics[id] : isCue ? cues[id - 40] : materials[id - 48],
+        relic
+          ? relics[id]
+          : isCue
+            ? [
+                cues[id - 40][0],
+                ...[1, 2].map(
+                  (k) =>
+                    cues[id - 40][k] +
+                    " · " +
+                    titleOf(id - 40) +
+                    " — " +
+                    specials[id - 40][k],
+                ),
+              ]
+            : materials[id - 48],
         "buy" + i,
         priceText,
         false,
@@ -1582,7 +1676,7 @@ function shop() {
             "</p>";
   panel(
     t("Loja", "Shop") + " " + cash(),
-    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header><div class="shelf">${shopBody}${scoreGuide(g.level + 1)}${ruleList()}</div><footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
+    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header><div class="shelf">${storeTab === 2 ? "" : refillCard()}${shopBody}${scoreGuide(g.level + 1)}${ruleList()}</div><footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
     t("Mesa ", "Table ") +
       (g.level + 1) +
       t(" vencida · ", " cleared · ") +
@@ -1841,7 +1935,7 @@ function startStroke(source: Source) {
     '<div class="forceTrack" aria-hidden="true"><i></i></div><div class="pullCue"><i></i></div><div class="strokePrompt"><div><small>' +
     cues[g.cue][0] +
     " · " +
-    desc(cues[g.cue]) +
+    (g.special === "armed" ? titleOf(g.cue) : desc(cues[g.cue])) +
     '</small><strong id="strokeHint"></strong></div>' +
     btn(t("Cancelar", "Cancel"), "cancelStroke", "ghost") +
     "</div>";
@@ -1939,6 +2033,11 @@ function shoot() {
     (!lab && !g.shots)
   )
     return;
+  // Commit before the undo snapshot and the wind-up. Only released shots spend a charge.
+  if (!classic && !lab && g.special === "armed") {
+    g.special = "spent";
+    save();
+  }
   lastShot = { power, a, side, top };
   before = structuredClone(g);
   replayRules = structuredClone(r);
@@ -1962,6 +2061,10 @@ function impact() {
       parseInt(cueColors[visualCue()].slice(1), 16),
       Math.ceil(power / 12),
     );
+  if (r.special >= 0) {
+    audio.tone(540, 0.19, 0.11, "sine", 0, 0, 1080);
+    if (view.fx) view.burst(g.B[0].x, g.B[0].y, 0xffdd77, 22);
+  }
   audio.cueStrike(force(), g.B[0].x);
   if (cfg.vibrate) navigator.vibrate?.(14);
   strike(g.B[0], a, force(), top * spin(), side * spin());
@@ -1982,8 +2085,10 @@ function impact() {
           "</b>",
         900,
       );
-    } else if (e.kind === "burst") view.burst(b.x, b.y, 0xff4477, 32);
-    else if (e.f > 0.13) {
+    } else if (e.kind === "burst") {
+      if (e.j === -1) view.shockwave(b.x, b.y);
+      view.burst(b.x, b.y, e.j === -1 ? 0xff924a : 0xff4477, 32);
+    } else if (e.f > 0.13) {
       audio.hit(
         e.f,
         b.x,
@@ -2009,9 +2114,10 @@ function finish() {
     return;
   }
   const lastPoints = g.score;
-  let result = tally(g, events, power, cfg.en);
+  let result = tally(g, events, power, cfg.en, r.special);
   const { n, points, base, mult, penalty, cash: income, labels } = result;
   const highlights = [
+    ...labels.filter((l) => r.special >= 0 && l.startsWith(titleOf(r.special))),
     ...labels.filter(
       (l) =>
         l.startsWith(t("Sintonia", "Synergy")) ||
@@ -2145,6 +2251,7 @@ function endCheck() {
 }
 function mayRescue() {
   return (
+    (g.cue === 6 && g.special === "ready") ||
     g.items[1] ||
     (g.mods.includes(9) && g.money >= 4) ||
     (g.mods.includes(8) && before && !g.used)
@@ -2222,6 +2329,7 @@ function beginRule() {
 function clear() {
   if (lab || classic || g.score < g.goal || g.phase !== "play" || world || wind)
     return;
+  if (g.special === "armed") g.special = "ready";
   g.total += g.score;
   g.money += reward(g);
   stats.tables++;
@@ -2447,12 +2555,86 @@ function dispatch(id: string) {
       g.streak ??= 0;
       g.scope ??= 2;
       g.scoped ??= false;
+      g.special ??= "ready";
+      g.refilled ??= false;
       if (g.phase !== "play" && !pendingRule(g) && !mayAdvance(g))
         g.phase = "play";
       while (g.items.length < 6) g.items.push(0);
       lab = false;
       enter(true);
       if (g.phase === "play" && !g.shots) endCheck();
+      break;
+    case "refill":
+      if (active && !lab && !classic && refill(g)) shop();
+      break;
+    case "special":
+      if (
+        !active ||
+        lab ||
+        classic ||
+        world ||
+        wind ||
+        intro ||
+        stroke ||
+        placing >= 0 ||
+        g.phase !== "play" ||
+        g.special === "spent"
+      )
+        break;
+      if (g.special === "armed") {
+        g.special = "ready";
+        r = config(g);
+        close();
+        say(t("Carga preservada", "Charge saved"));
+      } else if (g.cue === 2 && g.shots) {
+        picking = true;
+        resetCam();
+        close();
+        say(t("Toque na bola desejada", "Tap your target"));
+      } else if (activate(g)) {
+        if (g.cue === 6) before = null;
+        r = config(g);
+        close();
+        say(
+          titleOf(g.cue) +
+            (g.cue === 6
+              ? t(" · +2 tacadas", " · +2 shots")
+              : t(" · Próxima tacada", " · Next shot")),
+        );
+      }
+      break;
+    case "cancelTarget":
+      picking = false;
+      say();
+      close();
+      break;
+    case "targets":
+      if (picking)
+        panel(
+          titleOf(2),
+          '<div class="targetList">' +
+            g.B.map((b, j) =>
+              !j || b.out ? "" : btn(marble(b.n, b.m), "target" + j),
+            ).join("") +
+            "</div>" +
+            back(),
+          t("ESCOLHA A BOLA", "PICK A BALL"),
+        );
+      break;
+    case "target":
+      chooseBall(i);
+      break;
+    case "lockOn":
+      if (picking && g.cue === 2 && !classic && !lab && activate(g, i)) {
+        picking = false;
+        modal.innerHTML = "";
+        r = config(g);
+        r.target = i;
+        a = Math.atan2(g.B[i].y - g.B[0].y, g.B[i].x - g.B[0].x);
+        power = 66;
+        side = top = 0;
+        shoot();
+      }
       break;
     case "scope":
       if (ready() && !lab && armScope(g)) {
@@ -2573,7 +2755,7 @@ function dispatch(id: string) {
       }
       break;
     case "bag":
-      if (!world && !wind && placing < 0) bag();
+      if (!picking && !world && !wind && placing < 0) bag();
       break;
     case "edit":
       if (labId < 0 || labId >= g.B.length) labId = 0;
@@ -2953,8 +3135,23 @@ function aim(e: PointerEvent) {
   a = rearAim(b, p.x, p.z, a);
 }
 const ready = () =>
-  !intro && !bot && !stroke && active && !modal.innerHTML && !world && !wind;
+  !picking &&
+  !intro &&
+  !bot &&
+  !stroke &&
+  active &&
+  !modal.innerHTML &&
+  !world &&
+  !wind;
 document.addEventListener("pointerdown", (e) => {
+  if (
+    picking &&
+    !modal.innerHTML &&
+    (e.target as HTMLElement).tagName === "CANVAS"
+  ) {
+    pickAt(e);
+    return;
+  }
   if (!ready()) return;
   let o = e.target as HTMLElement;
   if (o.closest("#spin")) {
@@ -3049,7 +3246,8 @@ addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code))
     e.preventDefault();
   if (e.code === "Escape") {
-    if (stroke) endStroke();
+    if (picking) dispatch("cancelTarget");
+    else if (stroke) endStroke();
     else pause();
     return;
   }
@@ -3060,6 +3258,7 @@ addEventListener("keydown", (e) => {
   }
   if (e.code === "KeyC") camera();
   if (e.code === "KeyT" && !e.repeat) dispatch("scope");
+  if (e.code === "KeyE" && !e.repeat && !lab && !classic) dispatch("bag");
   if (e.code === "ArrowLeft" || e.code === "ArrowRight")
     a +=
       (e.code === "ArrowLeft" ? -1 : 1) *
@@ -3103,6 +3302,9 @@ function pad(d: number) {
         (i + (hit(12) || hit(14) ? -1 : 1) + opts.length) % opts.length
       ]?.focus();
     if (hit(0)) opts[Math.max(i, 0)]?.click();
+  } else if (picking) {
+    if (hit(0)) dispatch("targets");
+    if (hit(1)) dispatch("cancelTarget");
   } else if (ready()) {
     let x = p.axes[0];
     if (Math.abs(x) > 0.12) a += d * x ** 3 * cfg.aim * 1.9;
@@ -3124,6 +3326,7 @@ function pad(d: number) {
     a += d * (Number(!!buttons[5]) - Number(!!buttons[4])) * 0.055;
     if (hit(cfg.fire)) startStroke("pad");
     else if (hit(1)) dispatch("scope");
+    else if (hit(8) && !classic && !lab) dispatch("bag");
     else if (hit(3)) camera();
     else if (hit(9)) pause();
     else if (hit(2) && g.score >= g.goal && !lab) clear();
@@ -3302,7 +3505,7 @@ function loop(now: number) {
     a,
     (ready() || !!stroke || !!bot) && placing < 0,
     time,
-    world || placing >= 0
+    world || placing >= 0 || picking
       ? null
       : wind
         ? cueTravel(power) * (1 - (1 - wind / releaseTime) ** 2)

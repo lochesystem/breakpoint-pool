@@ -6,6 +6,17 @@
 
 Sinuca 3D para jogar sozinho ou em dupla no mesmo aparelho. No roguelike, tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
 
+## Troféus e personalização
+
+Abra **Troféus** no menu inicial ou durante a pausa. Cada desafio mostra a recompensa e o progresso. Você pode combinar um taco, uma mesa e uma estampa. Use **Em uso · Tirar** para voltar ao visual padrão de uma categoria. A **Coleção** com o histórico e as relíquias fica dentro de Troféus.
+
+- A primeira encaçapada no Roguelike libera a estampa Polaris. Vença a primeira mesa para obter o taco Brasa.
+- No Clássico, encaçape três bolas em tacadas sem falta para liberar a mesa Riviera. Vencer a CPU libera o taco Vórtice.
+- Conquiste os 12 troféus para receber o Prisma, com rastro multicolorido. Os visuais preservam a física, os atributos e as habilidades do taco escolhido na partida.
+- Para ver as cores originais das mesas, mantenha a seleção automática de pano. Os rastros respeitam os ajustes de efeitos, economia e movimento reduzido.
+
+O progresso fica neste navegador. Resultados já registrados contam retroativamente. As novas estatísticas começam na atualização. O perfil é compartilhado em duplas locais. Treino, laboratório, saídas automáticas e tacadas da CPU ficam fora dos desafios de tacada.
+
 ## Clássico • Bola 8
 
 Escolha **Clássico** e jogue contra o computador ou com outra pessoa no mesmo aparelho. Você dá a saída. As regras da casa atribuem lisas e listradas pela primeira bola encaçapada sem falta, inclusive na saída. Encaçape seu grupo e depois a 8 em uma tacada separada. A 8 antecipada ou acompanhada de falta dá a vitória ao rival.

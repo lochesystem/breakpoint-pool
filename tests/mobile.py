@@ -114,6 +114,8 @@ with sync_playwright() as p:
     snap('complete')
     assert '815' in page.locator('#hud').inner_text()
     tap('clear')
+    assert page.evaluate("JSON.parse(localStorage.getItem('bp-stats')).tables") == 1
+    assert page.evaluate("JSON.parse(localStorage.getItem('bp-career')).series") >= 3
     snap('market')
     tap('buy0')
     tap('route')

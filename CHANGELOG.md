@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.18.0 • 19 de dezembro de 2026
+
+- Salão de troféus com 12 desafios e um troféu final, progresso local e desbloqueio automático.
+- Cinco acabamentos de taco com rastros próprios, quatro mesas com marchetaria e quatro estampas combináveis nos dois modos.
+- O 8 central agora é desenhado com curvas simétricas e independe da fonte do aparelho.
+
 ## 0.17.0 • 19 de dezembro de 2026
 
 - Clássico de bola 8 contra a CPU ou em dupla local, com faltas, branca na mão e salvamento independente.

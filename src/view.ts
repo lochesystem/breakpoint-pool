@@ -1,3 +1,4 @@
+import { crest, themes, trim, border } from "./inlays";
 import { cuePose } from "./cuePose";
 import type { CloseUp } from "./cinema";
 import * as T from "three";
@@ -150,32 +151,11 @@ export class Table {
     new T.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
-      map: paint(420, 220, (c) => {
-        c.save();
-        c.translate(210, 110);
-        c.strokeStyle = "#0b1d3433";
-        c.fillStyle = "#0b1d3433";
-        c.lineWidth = 6;
-        for (const r of [79, 91]) {
-          c.beginPath();
-          c.arc(0, 0, r, 0, PI * 2);
-          c.stroke();
-        }
-        for (const side of [-1, 1])
-          for (let i = 0; i < 3; i++) {
-            c.beginPath();
-            c.moveTo(side * 103, i * 19 - 20);
-            c.lineTo(side * (195 - 25 * i), i * 19 - 20);
-            c.lineTo(side * 103, i * 19 - 10);
-            c.fill();
-          }
-        c.textAlign = "center";
-        c.font = "italic 900 126px Arial, sans-serif";
-        c.fillText("8", 0, 44);
-        c.restore();
-      }),
+      map: paint(420, 220, (c) => crest(c, 0)),
     }),
   );
+  private theme = 0;
+  customize!: (table: number, stamp: number) => void;
   private glints = [this.flash.clone(), this.flash.clone()];
   private shaft = new T.Mesh(
     new T.CylinderGeometry(0.019, 0.008, 1.4, 24),
@@ -367,6 +347,36 @@ export class Table {
       }
     });
     wood.color.set(0xffffff);
+    const walnut = wood.map;
+    let emblem = 0;
+    const edge = new T.Mesh(
+      felt.geometry,
+      new T.MeshBasicMaterial({ transparent: true, depthWrite: false }),
+    );
+    edge.rotation.x = -PI / 2;
+    edge.position.y = 0.00023;
+    edge.visible = false;
+    scene.add(edge);
+    this.customize = (id, mark) => {
+      if (this.theme !== id) {
+        if (wood.map !== walnut) wood.map?.dispose();
+        wood.map = id ? paint(1024, 128, (c) => trim(c, id)) : walnut;
+        brass.color.set(themes[id][2]);
+        neon.color.set(themes[id][3]);
+        edge.material.map?.dispose();
+        edge.material.map = id ? paint(2048, 1024, (c) => border(c, id)) : null;
+        edge.material.needsUpdate = true;
+        edge.visible = !!id;
+        this.theme = id;
+      }
+      if (emblem !== mark) {
+        this.stamp.material.map?.dispose();
+        this.stamp.material.map = paint(420, 220, (c) => crest(c, mark));
+        emblem = mark;
+      }
+      this.key = "";
+    };
+
     // Bevelled cushions, with both ends cut back into the pocket mouths.
     function cushion(length: number, x: number, z: number, angle: number) {
       const geom = new T.BoxGeometry(length, 0.044, 0.05);
@@ -914,7 +924,11 @@ export class Table {
       });
     this.portal.visible = r.portal;
     this.pad.visible = r.bumper;
-    this.cloth.color.set(fabric(this.venue, r.boss, this.felt));
+    this.cloth.color.set(
+      this.theme && !this.felt
+        ? themes[this.theme][0]
+        : fabric(this.venue, r.boss, this.felt),
+    );
     this.cushion.color.copy(this.cloth.color).multiplyScalar(0.67);
     this.caps.forEach(
       (o, j) => (o.visible = r.boss === 0 && j % 3 === r.turn % 3),

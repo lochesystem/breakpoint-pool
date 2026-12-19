@@ -60,6 +60,11 @@ export const cueColors = [
   "#ffcf34",
   "#82f8b5",
   "#b6ff4f",
+  "#ff8844",
+  "#2effce",
+  "#ba86ff",
+  "#ffef81",
+  "#95f9ff",
 ];
 const lacquer = [
   "#762f1c",
@@ -70,6 +75,11 @@ const lacquer = [
   "#99510e",
   "#136358",
   "#1c4625",
+  "#9e1125",
+  "#024c66",
+  "#4c1588",
+  "#a15c13",
+  "#152857",
 ];
 
 // The same wrap is used on the 3D tapered shaft and in the cue shop.
@@ -150,6 +160,21 @@ export function wrap(id: number) {
   }
   band(0, 54, ink);
   band(50, 9, pearl);
+  if (id >= 8) {
+    const colors = ["#da1736", "#2952ff", "#ff47c1", "#ff5919", "#fd61cf"];
+    const wash = c.createLinearGradient(1510, 0, 1942, 0);
+    wash.addColorStop(0, base);
+    wash.addColorStop(0.5, colors[id - 8]);
+    wash.addColorStop(1, tone);
+    c.fillStyle = wash;
+    c.fillRect(1510, 0, 432, 128);
+    for (let j = 0; j < 5; j++) {
+      const y = j * 32;
+      spear(1510, y, 280 + (id - 8) * 28, 15, ink);
+      spear(1525, y, 210 + (id - 8) * 28, 8, id === 12 ? colors[j] : tone);
+    }
+    for (let j = 0; j <= id - 8; j++) band(1928 - j * 15, 6, pearl);
+  }
   band(1942, 9, ink);
   band(1951, 71, "#fff6df");
   band(2022, 8, "#252834");
@@ -220,6 +245,7 @@ export class Wakes {
     new Float32Array(24 * 16 * 6 * 3),
     3,
   ).setUsage(T.DynamicDrawUsage);
+  private shimmer = new T.Color();
   private hue = new T.Color();
   private white = new T.Color(1, 1, 1);
   mesh = new T.Mesh(
@@ -293,14 +319,27 @@ export class Wakes {
         .lerp(this.white, 0.18);
       const emit = (p: Sample, dx: number, dz: number, sign: number) => {
         const f = 1 - p.age / lifespan,
-          w = R * (0.36 + f * 0.73) * sign * (i ? 0.9 : 1.16);
+          rare = !i && cue >= 8,
+          w =
+            (rare ? 1.15 + 0.16 * Math.sin(f * cue * 2) : 1) *
+            R *
+            (0.36 + f * 0.73) *
+            sign *
+            (i ? 0.9 : 1.16);
         this.pos.setXYZ(vertex, p.x + dx * w, 0.014, p.z + dz * w);
-        const intensity = f * f * (i ? 0.56 : 0.8);
+        const intensity = f * f * (i ? 0.56 : rare ? 1 : 0.8);
+        const tint = !rare
+          ? hue
+          : cue === 12
+            ? this.shimmer.setHSL(f, 0.9, 0.64)
+            : this.shimmer
+                .set([0xe41128, 0x395aff, 0xff3dc1, 0xff5919][cue - 8])
+                .lerp(hue, f * f);
         this.rgb.setXYZ(
           vertex++,
-          hue.r * intensity,
-          hue.g * intensity,
-          hue.b * intensity,
+          tint.r * intensity,
+          tint.g * intensity,
+          tint.b * intensity,
         );
       };
       for (let j = 1; j < pts.length; j++) {

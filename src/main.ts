@@ -31,6 +31,15 @@ import "./style.css";
 import "./ui.css";
 import "./hud.css";
 import "./salon.css";
+import "./career.css";
+import {
+  defaults,
+  awards,
+  record as recordShot,
+  equip,
+  progress,
+} from "./career";
+import { themes, crest, border, trim } from "./inlays";
 import { ballColor, cueColors, wrap, feltChoices } from "./club";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 import { icons } from "./icons";
@@ -249,6 +258,7 @@ function applyPrefs() {
   if (view) {
     view.quality = cfg.quality;
     view.felt = cfg.cloth;
+    view.customize(career.table, career.stamp);
     view.resize();
   }
   put("prefs", cfg);
@@ -307,7 +317,7 @@ function animateBreak(d: number) {
     Math.min(1, Math.max(0, (0.72 - s.time) / 0.14));
   view.charge = p;
   view.fx = cfg.trails && !cfg.eco && !reducedMotion.matches;
-  view.cueId = g.cue;
+  view.cueId = visualCue();
   view.venue = Math.floor(g.level / 3);
   view.contactX = view.contactY = 0;
   view.interpolation = 1;
@@ -419,7 +429,11 @@ function nextTurn(m: Match) {
   save();
 }
 function finishPool(m: Match) {
+  const human = !m.cpu || m.player === 0;
   resolve(m, before!.B, events);
+  if (human && !m.reason) recordShot(career, events, true);
+  if (m.cpu && m.winner === 0) career.cpu = 1;
+  updateCareer();
   const reason: Record<string, string> = {
     scratch: t("Branca na caçapa", "Scratch"),
     wrong: t("Bola errada", "Wrong ball"),
@@ -523,7 +537,7 @@ function menu() {
       btn("◫ " + t("Laboratório", "Lab"), "lab", "ghost"),
     ) +
     row(
-      btn("◆ " + t("Coleção", "Collection"), "collection", "ghost"),
+      trophyButton(),
       btn("⚙ " + t("Ajustes", "Settings"), "settings", "ghost"),
       btn("❔ " + t("Ajuda", "Help"), "help", "ghost"),
       btn("⛶ " + t("Tela cheia", "Fullscreen"), "full", "ghost"),
@@ -593,7 +607,7 @@ const advice = () => [
 const swatches = new Map<number, string>();
 function stick(i: number) {
   if (!swatches.has(i)) swatches.set(i, wrap(i).toDataURL("image/webp", 0.94));
-  return `<div class="stick" style="--tone:${finishes[i]};--wrap:url('${swatches.get(i)}')"><i></i></div>`;
+  return `<div class="stick" style="--tone:${finishes[i] ?? cueColors[i]};--wrap:url('${swatches.get(i)}')"><i></i></div>`;
 }
 function newRun() {
   let locked = cue > stats.tables + 1;
@@ -926,7 +940,7 @@ function refresh() {
     : "M8 8V6a4 4 0 0 1 8 0v2M4 8h16l1 13H3zM9 12a3 3 0 0 0 6 0";
   const cameraIcon =
     "M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0";
-  document.body.style.setProperty("--cue", cueColors[g.cue]);
+  document.body.style.setProperty("--cue", cueColors[visualCue()]);
   hud.innerHTML =
     btn("Ⅱ" + t("Pausa", "Pause"), "pause") +
     `<div class="points" role="group" aria-label="${t("Pontos", "Score")} ${fmt(g.score)} ${lab ? "" : t("de", "of") + " " + fmt(g.goal)}" style="--p:${progress}%">
@@ -1087,6 +1101,7 @@ function pause() {
         "</p>" +
         row(
           btn(t("Continuar", "Resume"), "close", "primary"),
+          trophyButton(),
           btn(t("Regras", "Rules"), "poolRules"),
           btn(t("Ajustes", "Settings"), "settings"),
           btn(t("Câmera inicial", "Reset view"), "reset"),
@@ -1115,6 +1130,7 @@ function pause() {
       ruleList() +
       row(
         btn(t("Continuar", "Resume"), "close", "primary"),
+        trophyButton(),
         btn(t("Tela cheia", "Fullscreen"), "full"),
         btn(t("Câmera inicial", "Reset view"), "reset"),
         btn(t("Seguir branca", "Follow cue"), "focus"),
@@ -1219,6 +1235,139 @@ function settings() {
     );
   box.scrollTop = slot;
 }
+const career = { ...defaults, ...get("career", {}) };
+let counts = progress(stats, career);
+for (const slot of ["cue", "table", "stamp"] as const) {
+  if (
+    !awards.some(
+      ([, goal, s, id], i) =>
+        slot === s && id === career[slot] && counts[i] === goal,
+    )
+  )
+    career[slot] = 0;
+}
+const visualCue = () => (career.cue ? 7 + career.cue : g.cue);
+const cup =
+  '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" width="20" height="20"><path fill-rule="evenodd" d="M7 3H25V6H31Q31 17 23 17Q21 21 18 21V25H23L25 29H7L9 25H14V21Q11 21 9 17Q1 17 1 6H7ZM7 9H4Q5 13 8 14ZM25 9L24 14Q27 13 28 9ZM16 6L14.4 10L10 10L13.6 13L12 17L16 14.5L20 17L18.4 13L22 10L17.6 10Z"/></svg>';
+const trophyButton = () =>
+  btn(cup + t("Troféus", "Trophies"), "collection", "ghost");
+const notice = document.createElement("div");
+notice.className = "unlocked";
+notice.setAttribute("role", "status");
+document.body.append(notice);
+let hideAward = 0;
+function updateCareer() {
+  put("career", career);
+  const next = progress(stats, career);
+  const fresh = awards.filter(
+    ([, goal], i) => next[i] === goal && counts[i] < goal,
+  );
+  counts = next;
+  if (!fresh.length) return;
+  clearTimeout(hideAward);
+  notice.innerHTML =
+    cup +
+    "<div><small>" +
+    t("Troféu conquistado", "Trophy earned") +
+    "</small><b>" +
+    fresh.map((a) => a[4]).join(" · ") +
+    "</b></div>";
+  hideAward = window.setTimeout(() => notice.replaceChildren(), 3100);
+}
+const previews = new Map<number, string>();
+function preview(i: number) {
+  const [, , slot, id] = awards[i];
+  if (slot === "cue") return stick(7 + id);
+  if (!previews.has(i)) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 420;
+    canvas.height = 220;
+    const c = canvas.getContext("2d")!;
+    if (slot === "stamp") crest(c, id, "#ffe5ac");
+    else {
+      const [felt, wood, metal] = themes[id];
+      c.fillStyle = wood;
+      c.beginPath();
+      c.roundRect(0, 0, 420, 220, 25);
+      c.fill();
+      c.fillStyle = felt;
+      c.fillRect(20, 20, 380, 180);
+      for (const y of [0, 200]) {
+        c.save();
+        c.translate(20, y);
+        c.scale(380 / 1024, 20 / 128);
+        trim(c, id);
+        c.restore();
+      }
+      c.lineWidth = 6;
+      c.strokeStyle = metal;
+      c.strokeRect(13, 13, 394, 194);
+      c.save();
+      c.translate(20, 20);
+      c.scale(380 / 2048, 180 / 1024);
+      border(c, id);
+      c.restore();
+      for (const x of [23, 210, 397])
+        for (const y of [21, 199]) {
+          c.beginPath();
+          c.arc(x, y, 14, 0, Math.PI * 2);
+          c.stroke();
+          c.fillStyle = "#050b19";
+          c.fill();
+        }
+    }
+    previews.set(i, canvas.toDataURL());
+  }
+  return '<img alt="" src="' + previews.get(i) + '">';
+}
+let category = 0;
+function hall(filter = 0, scroll = 0) {
+  category = filter;
+  const earned = awards.filter(([, goal], i) => counts[i] === goal).length;
+  const tabs = [
+    t("Todos", "All"),
+    t("Tacos", "Cues"),
+    t("Mesas", "Tables"),
+    t("Estampas", "Crests"),
+  ];
+  const cards = awards
+    .map(([, goal, slot, id, name, pt, en], i) => {
+      const tab = ["", "cue", "table", "stamp"].indexOf(slot);
+      if (filter && filter !== tab) return "";
+      const done = counts[i] === goal,
+        on = career[slot] === id;
+      const type = [
+        "",
+        t("Taco", "Cue"),
+        t("Mesa", "Table"),
+        t("Estampa", "Crest"),
+      ][tab];
+      const rarity =
+        id === 5
+          ? t("Lendário", "Legendary")
+          : id >= 3
+            ? t("Épico", "Epic")
+            : t("Raro", "Rare");
+      return `<article class="medal ${done ? "earned" : ""} ${on ? "worn" : ""}" style="--metal:${id === 5 ? "#ffcf68" : id >= 3 ? "#d8a6ff" : "#76e4ff"}">
+ <div class="prize">${preview(i)}</div>
+ <div class="mission"><small>${type} · ${slot === "stamp" ? t("Centro", "Center") : slot === "table" && !cfg.en ? rarity.replace(/o$/, "a") : rarity}</small>
+ <b>${name}</b><span>${t(pt, en)}</span></div>
+ ${done ? btn(on ? t("Em uso · Tirar", "In use · Remove") : t("Equipar", "Equip"), "wear" + i, on ? "ghost" : "") : `<div class="awardMeter"><progress max="${goal}" value="${counts[i]}"></progress>${fmt(counts[i])} / ${fmt(goal)}</div>`}
+ <div class="badge">${cup}</div></article>`;
+    })
+    .join("");
+  panel(
+    t("Troféus", "Trophies"),
+    `<div class="hallTop">${cup}<strong>${earned} / ${awards.length}</strong>${btn(t("Coleção", "Collection"), "archive", "ghost")}${back(active ? "pause" : "close")}</div>
+ <nav>${tabs.map((x, i) => btn(x, "category" + i, i === category ? "selected" : "ghost")).join("")}</nav>
+ <div class="missions"><div class="guide">${t("Libere visuais nos dois modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in both modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
+    t("DESAFIOS", "CHALLENGES"),
+  );
+  const node = modal.querySelector(".panel")!;
+  node.classList.add("hall");
+  node.querySelector(".missions")!.scrollTop = scroll;
+}
+
 function collection() {
   panel(
     t("Coleção", "Collection"),
@@ -1236,15 +1385,6 @@ function collection() {
         )
         .join("") +
       "</div>" +
-      row(
-        ...[1, 8, 24, 50].map((i) =>
-          btn(
-            "★ " + i + t(" mesas", " tables"),
-            "noop",
-            stats.tables >= i ? "mint" : "locked",
-          ),
-        ),
-      ) +
       (stats.history.length
         ? '<details class="scoring"><summary>' +
           t("Histórico", "History") +
@@ -1260,7 +1400,7 @@ function collection() {
         relics.map((_, i) => relicCard(i, "noop", "", stats.seen.includes(i))),
       ) +
       "<footer>" +
-      back() +
+      back("collection") +
       "</footer>",
   );
 }
@@ -1819,7 +1959,7 @@ function impact() {
     view.burst(
       g.B[0].x,
       g.B[0].y,
-      parseInt(cueColors[g.cue].slice(1), 16),
+      parseInt(cueColors[visualCue()].slice(1), 16),
       Math.ceil(power / 12),
     );
   audio.cueStrike(force(), g.B[0].x);
@@ -1936,6 +2076,9 @@ function finish() {
   if (!lab) {
     stats.best = Math.max(stats.best, points);
     stats.pots += n;
+    recordShot(career, events, false);
+    career.series = Math.max(career.series, g.streak);
+    updateCareer();
     put("stats", stats);
   }
   let empty = g.B.slice(1).every((b) => b.out);
@@ -2077,18 +2220,20 @@ function beginRule() {
 }
 
 function clear() {
-  if (g.score < g.goal || g.phase !== "play" || world || wind) return;
+  if (lab || classic || g.score < g.goal || g.phase !== "play" || world || wind)
+    return;
   g.total += g.score;
   g.money += reward(g);
   stats.tables++;
+  if (boss(g) >= 0) career.boss = 1;
+  if (g.level === 23) stats.won++;
+  updateCareer();
   put("stats", stats);
   g.roll = 0;
   storeTab = 0;
   offers(g);
   say();
   if (g.level === 23) {
-    stats.won++;
-    put("stats", stats);
     g.phase = "won";
     save();
     victory();
@@ -2343,6 +2488,16 @@ function dispatch(id: string) {
       help();
       break;
     case "collection":
+    case "category":
+      hall(i);
+      break;
+    case "wear":
+      equip(career, counts, i);
+      put("career", career);
+      view?.customize(career.table, career.stamp);
+      hall(category, modal.querySelector(".missions")!.scrollTop);
+      break;
+    case "archive":
       collection();
       break;
     case "settings":
@@ -2509,6 +2664,7 @@ function dispatch(id: string) {
         if (g.mods.length >= g.slots) return;
         g.mods.push(id);
         if (!stats.seen.includes(id)) stats.seen.push(id);
+        updateCareer();
         put("stats", stats);
       } else if (id < 48) g.cue = id - 40;
       else {
@@ -3129,7 +3285,7 @@ function loop(now: number) {
           )
         : 0,
     );
-  view.cueId = g.cue;
+  view.cueId = visualCue();
   view.venue = Math.floor(g.level / 3);
   view.charge = bot
     ? (Math.max(0, (bot.time - 0.9) * 2) * bot.power) / 100

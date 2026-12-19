@@ -12,7 +12,7 @@ test("special materials have their own appearance on solids and stripes", () => 
   expect(new Set(colors).size).toBe(materials.length);
   for (let m = 1; m < colors.length; m++)
     expect(ballColor({ n: 15, m })).toBe(colors[m]);
-  expect(new Set(cueColors).size).toBe(cues.length);
+  expect(new Set(cueColors).size).toBe(cues.length + 5);
 });
 test("felt follows league and boss by default and cycles in endless play", () => {
   expect(fabric(0, -1, 0)).not.toBe(fabric(1, -1, 0));

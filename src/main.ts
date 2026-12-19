@@ -679,13 +679,11 @@ function refresh() {
     return;
   }
   controls.innerHTML =
-    '<button id="spin" aria-label="Spin"><i style="left:' +
+    '<button id="spin" aria-label="' + t("Efeito", "Spin") + '"><i style="left:' +
     (50 + side * 40) +
     "%;top:" +
     (50 - top * 40) +
-    '%"></i><span>' +
-    t("Efeito", "Spin") +
-    "</span></button>" +
+    '%"></i></button>' +
     row(
       btn("‹", "left"),
       "<span>" + t("Mira fina", "Aim") + "</span>",

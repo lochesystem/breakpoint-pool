@@ -220,14 +220,6 @@
   font-weight: bold;
   color: #ddd9f2;
 }
-#spin span {
-  position: absolute;
-  right: 115%;
-  top: 32%;
-}
-#controls #spin {
-  margin-left: 50px;
-}
 .live {
   padding: 6px 12px;
   color: var(--mint) !important;
@@ -323,9 +315,6 @@
   }
   #controls span {
     font-size: 10px;
-  }
-  #controls #spin {
-    margin-left: 34px;
   }
   #controls .live {
     width: 100%;

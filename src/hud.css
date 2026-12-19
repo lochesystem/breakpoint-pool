@@ -256,17 +256,6 @@
   #controls .live {
     display: none;
   }
-  #controls #spin {
-    margin-left: 0;
-  }
-  #spin span {
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: #11152cde;
-    border-radius: 6px;
-  }
   #controls .row {
     gap: 0;
   }

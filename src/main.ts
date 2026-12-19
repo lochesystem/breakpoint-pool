@@ -1,3 +1,4 @@
+import { pullDistance, pullPower, releaseTime, cueTravel } from "./stroke";
 import type { Rules } from "./physics";
 import "@fontsource/barlow-condensed/latin-900-italic.css";
 import "@fontsource/space-grotesk/latin-500.css";
@@ -428,8 +429,8 @@ function help() {
       ) +
       "</p><p>" +
       t(
-        "Regule a força e aperte TACAR. Some pontos até atingir a meta para abrir a loja. Cada bola vale 100 + 10 vezes o número. Tabelas e duplas multiplicam pontos. A branca custa 100 pontos.",
-        "Set power and press SHOOT. Reach the target to open the shop. Each ball scores 100 plus 10 times its number. Banks and doubles multiply points. A scratch costs 100 points.",
+        "Toque em BATER para travar a mira. Puxe para baixo em qualquer ponto da mesa e solte. Quanto mais puxar, mais forte a tacada. Volte ao início para cancelar. Some pontos até atingir a meta para abrir a loja. Cada bola vale 100 + 10 vezes o número. Tabelas e duplas multiplicam pontos. A branca custa 100 pontos.",
+        "Tap SHOOT to lock aim. Drag down anywhere on the table and release. Pull farther for a stronger shot. Return to your starting point to cancel. Reach the target to open the shop. Each ball scores 100 plus 10 times its number. Banks and doubles multiply points. A scratch costs 100 points.",
       ) +
       "</p><p>" +
       t(
@@ -518,14 +519,8 @@ function refresh() {
     (50 - top * 40) +
     '%"></i></button>' +
     row(btn("‹", "left"), btn("›", "right")) +
-    '<label class="power"><small id="pct">' +
-    t("Força ", "Power ") +
-    power +
-    '%</small><input id="power" type="range" min="5" max="100" value="' +
-    power +
-    '"></label>' +
     btn(
-      g.boost ? "2× " + t("Tacar", "Shoot") : t("Tacar", "Shoot"),
+      (g.boost ? "2× " : "") + t("Bater", "Shoot"),
       "shoot",
       "primary shot",
       !lab && g.shots <= 0,
@@ -893,9 +888,12 @@ function edit() {
       back(),
   );
 }
-function force() {
+function forceForPreview() {
+  return force(practice ? 97 : 52);
+}
+function force(p = power) {
   return (
-    power *
+    p *
     0.058 *
     (g.cue === 1 ? 1.18 : g.cue === 6 ? 0.8 : 1) *
     (g.mods.includes(12) ? 1.3 : 1)
@@ -904,6 +902,123 @@ function force() {
 function spin() {
   return g.cue === 3 ? 1.35 : 1;
 }
+type Source = "touch" | "keyboard" | "pad";
+let stroke: {
+  source: Source;
+  pointer: number | null;
+  origin: number;
+  travel: number;
+  started: number;
+  previous: number;
+} | null = null;
+const surface = document.createElement("div");
+surface.id = "stroke";
+document.body.append(surface);
+
+function startStroke(source: Source) {
+  if (stroke || !ready() || placing >= 0 || (!lab && !g.shots)) return;
+  fine = 0;
+  spinId = -1;
+  fingers.clear();
+  say();
+  stroke = {
+    source,
+    pointer: null,
+    origin: 0,
+    travel: pullDistance(innerHeight),
+    started: performance.now(),
+    previous: power,
+  };
+  power = 0;
+  document.body.classList.add("drawing");
+  surface.innerHTML =
+    '<div class="pullCue"><i></i></div><div class="strokePrompt"><div><small>' +
+    t("Mira travada", "Aim locked") +
+    '</small><strong id="strokeHint"></strong></div>' +
+    btn(t("Cancelar", "Cancel"), "cancelStroke", "ghost") +
+    "</div>";
+  paintStroke();
+}
+function paintStroke() {
+  if (!stroke) return;
+  const hint = el("strokeHint");
+  const label =
+    power === 100
+      ? t("Máxima", "Max")
+      : power > 72
+        ? t("Forte", "Hard")
+        : power > 38
+          ? t("Média", "Medium")
+          : t("Leve", "Soft");
+  const msg = power
+    ? t("Solte • ", "Release • ") + label
+    : stroke.source === "touch"
+      ? t("Puxe para baixo e solte", "Pull down and release")
+      : t("Segure e solte", "Hold and release");
+  if (hint.textContent !== msg) hint.textContent = msg;
+}
+function endStroke(commit = false) {
+  if (!stroke) return;
+  const previous = stroke.previous;
+  stroke = null;
+  document.body.classList.remove("drawing");
+  surface.replaceChildren();
+  if (commit && power > 0) shoot();
+  else power = previous;
+}
+function trackStroke(e: PointerEvent) {
+  if (stroke?.pointer !== e.pointerId) return;
+  const distance = Math.max(0, e.clientY - stroke.origin);
+  surface.style.setProperty("--length", Math.max(12, distance - 14) + "px");
+  power = pullPower(distance, stroke.travel);
+  paintStroke();
+}
+surface.addEventListener("pointerdown", (e) => {
+  if (
+    !stroke ||
+    stroke.source !== "touch" ||
+    e.button !== 0 ||
+    (e.target as HTMLElement).closest("button")
+  )
+    return;
+  if (stroke.pointer !== null) {
+    endStroke();
+    return;
+  }
+  e.preventDefault();
+  surface.setPointerCapture(e.pointerId);
+  stroke.pointer = e.pointerId;
+  stroke.origin = e.clientY;
+  const mark = surface.querySelector<HTMLElement>(".pullCue")!;
+  mark.style.cssText =
+    "display:block;left:" + e.clientX + "px;top:" + e.clientY + "px";
+  trackStroke(e);
+});
+surface.addEventListener("pointermove", trackStroke);
+surface.addEventListener("pointerup", (e) => {
+  if (stroke?.pointer !== e.pointerId) return;
+  trackStroke(e);
+  endStroke(true);
+});
+for (const name of ["lostpointercapture", "pointercancel"])
+  surface.addEventListener(name, (e) => {
+    if (stroke?.pointer === (e as PointerEvent).pointerId) endStroke();
+  });
+for (const name of ["blur", "resize", "pagehide"])
+  window.addEventListener(name, () => endStroke());
+function charge() {
+  if (!stroke || stroke.source === "touch") return;
+  power = pullPower(performance.now() - stroke.started, 1150);
+  paintStroke();
+}
+addEventListener("keyup", (e) => {
+  if (e.code === "Space" && stroke?.source === "keyboard") {
+    e.preventDefault();
+    charge();
+    endStroke(true);
+  }
+});
+
 function shoot() {
   if (
     !active ||
@@ -918,7 +1033,7 @@ function shoot() {
   before = structuredClone(g);
   replayRules = structuredClone(r);
   say();
-  wind = 0.22;
+  wind = releaseTime;
   refresh();
 }
 function impact() {
@@ -1226,8 +1341,11 @@ function dispatch(id: string) {
         say(t("Telescópio • próxima tacada", "Telescope • next shot"), 950);
       }
       break;
+    case "cancelStroke":
+      endStroke();
+      break;
     case "shoot":
-      shoot();
+      startStroke("touch");
       break;
     case "pause":
       pause();
@@ -1584,10 +1702,6 @@ document.addEventListener("input", (e) => {
     case "seed":
       seed = Math.max(0, Math.floor(v)) >>> 0;
       break;
-    case "power":
-      power = v;
-      pct();
-      break;
     case "music":
     case "fx":
       cfg[o.id] = v;
@@ -1608,12 +1722,6 @@ document.addEventListener("input", (e) => {
       break;
   }
 });
-function pct() {
-  if (el("power")) {
-    (el("power") as HTMLInputElement).value = String(power);
-    el("pct").textContent = t("Força ", "Power ") + power + "%";
-  }
-}
 let pinching = false,
   priorAim = 0;
 let fingers = new Map<number, [number, number]>(),
@@ -1649,7 +1757,7 @@ function aim(e: PointerEvent) {
   let b = g.B[0];
   a = rearAim(b, p.x, p.z, a);
 }
-const ready = () => active && !modal.innerHTML && !world && !wind;
+const ready = () => !stroke && active && !modal.innerHTML && !world && !wind;
 document.addEventListener("pointerdown", (e) => {
   if (!ready()) return;
   let o = e.target as HTMLElement;
@@ -1715,7 +1823,7 @@ function zoom(k: number) {
   view.zoom = Math.min(3, Math.max(0.72, view.zoom * k));
 }
 addEventListener("wheel", (e) => {
-  if (active && !modal.innerHTML) zoom(Math.exp(-e.deltaY * 0.001));
+  if (!stroke && active && !modal.innerHTML) zoom(Math.exp(-e.deltaY * 0.001));
 });
 addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("resize", () => view?.resize());
@@ -1724,13 +1832,14 @@ addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code))
     e.preventDefault();
   if (e.code === "Escape") {
-    pause();
+    if (stroke) endStroke();
+    else pause();
     return;
   }
-  if (!ready()) return;
+  if (e.code === "Space") e.preventDefault();
+  if (!ready() || placing >= 0) return;
   if (e.code === "Space") {
-    e.preventDefault();
-    if (!e.repeat) shoot();
+    if (!e.repeat) startStroke("keyboard");
   }
   if (e.code === "KeyC") camera();
   if (e.code === "KeyT" && !e.repeat) dispatch("scope");
@@ -1739,18 +1848,25 @@ addEventListener("keydown", (e) => {
       (e.code === "ArrowLeft" ? -1 : 1) *
       (e.shiftKey ? 0.0008 : 0.005) *
       cfg.aim;
-  if (e.code === "ArrowUp" || e.code === "ArrowDown")
-    power = Math.max(5, Math.min(100, power + (e.code === "ArrowUp" ? 1 : -1)));
-  pct();
 });
-let lastPad: boolean[] = [],
-  padTime = 0;
+let lastPad: boolean[] = [];
 function pad(d: number) {
   let p = navigator.getGamepads?.().find(Boolean);
-  if (!p) return;
+  if (!p) {
+    if (stroke?.source === "pad") endStroke();
+    return;
+  }
   let buttons = p.buttons.map((b) => b.pressed),
     hit = (i: number) => buttons[i] && !lastPad[i];
-  if (returnTo) {
+  if (stroke) {
+    if (stroke.source === "pad") {
+      if (hit(9)) endStroke();
+      else if (!buttons[cfg.fire]) {
+        charge();
+        endStroke(true);
+      }
+    }
+  } else if (returnTo) {
     let j = buttons.findIndex((_, i) => hit(i));
     if (j >= 0) {
       cfg.fire = j;
@@ -1771,8 +1887,7 @@ function pad(d: number) {
       ]?.focus();
     if (hit(0)) opts[Math.max(i, 0)]?.click();
   } else if (ready()) {
-    let x = p.axes[0],
-      y = p.axes[1];
+    let x = p.axes[0];
     if (Math.abs(x) > 0.12) a += d * x ** 3 * cfg.aim * 1.9;
     if (Math.hypot(p.axes[2], p.axes[3]) > 0.16 && el("spin")) {
       let length = Math.max(1, Math.hypot(p.axes[2], p.axes[3]));
@@ -1788,13 +1903,7 @@ function pad(d: number) {
       refresh();
     }
     a += d * (Number(!!buttons[5]) - Number(!!buttons[4])) * 0.055;
-    padTime += d;
-    if (Math.abs(y) > 0.25 && padTime > 0.03) {
-      power = Math.max(5, Math.min(100, power - Math.sign(y)));
-      pct();
-      padTime = 0;
-    }
-    if (hit(cfg.fire)) shoot();
+    if (hit(cfg.fire)) startStroke("pad");
     else if (hit(1)) dispatch("scope");
     else if (hit(3)) camera();
     else if (hit(9)) pause();
@@ -1815,6 +1924,7 @@ function loop(now: number) {
   let d = Math.min(0.08, (now - last) / 1000);
   last = now;
   pad(d);
+  charge();
   if (!active || modal.innerHTML) return;
   if (fine) a += fine * 0.042 * d * cfg.aim;
   if (wind) {
@@ -1838,6 +1948,7 @@ function loop(now: number) {
   // Keep inputs responsive but avoid redrawing a motionless table on every mobile frame.
   let state = [
     a,
+    !!stroke,
     power,
     top,
     side,
@@ -1872,12 +1983,12 @@ function loop(now: number) {
       slowFrames = 0;
     }
   }
-  if (ready() && placing < 0)
+  if ((ready() || stroke) && placing < 0)
     view.guide(
       g.B,
       r,
       a,
-      force(),
+      stroke && power ? force() : forceForPreview(),
       top * spin(),
       side * spin(),
       r.boss === 6 ? 100 : g.scoped || g.cue === 2 ? 1400 : 700,
@@ -1904,10 +2015,11 @@ function loop(now: number) {
     g.B,
     r,
     a,
-    force(),
-    ready() && placing < 0,
+    (ready() || !!stroke) && placing < 0,
     time,
-    wind ? Math.sin((wind / 0.22) * Math.PI) * 0.13 : 0,
+    wind
+      ? cueTravel(power) * (1 - (1 - wind / releaseTime) ** 2)
+      : cueTravel(stroke ? power : 0),
   );
   frames++;
   if (now - fpsTime >= 700) {
@@ -1926,6 +2038,7 @@ function loop(now: number) {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    endStroke();
     audio.ctx?.suspend();
     fine = 0;
     fingers.clear();

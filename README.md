@@ -8,7 +8,9 @@ Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que mu
 
 ## Primeira partida
 
-Escolha **Nova partida**, **Classic** e **Começar**. Para mirar, arraste atrás da bola branca, do lado do cabo do taco. A tacada vai no sentido oposto ao seu dedo. A linha branca termina no primeiro contato com outra bola ou tabela.
+Escolha **Nova partida**, **Classic** e **Começar**. Para mirar, arraste atrás da bola branca, do lado do cabo do taco. A tacada vai no sentido oposto ao seu dedo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.
+
+A linha branca termina no primeiro contato com outra bola ou tabela.
 
 A relíquia **Telescópio** libera duas previsões por mesa. Toque no botão de mira com o número de cargas, aperte T ou use o botão B padrão. A linha dourada mostra a trajetória da primeira bola atingida até a próxima tacada. Ajuste o ângulo livremente antes de disparar. O taco Oracle prevê os ricochetes da branca. O treino e o laboratório mantêm as duas linhas.
 
@@ -18,9 +20,9 @@ Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma
 |---|---|---|
 | Mirar | Puxe por trás da branca | Analógico esquerdo horizontal |
 | Ajustar o ângulo | Mantenha as setas laterais pressionadas | Esquerda e direita, Shift para precisão, LB e RB |
-| Potência | Controle deslizante | Cima e baixo ou analógico esquerdo vertical |
+| Potência | Distância do puxão para baixo | Tempo segurando Espaço ou o botão de tacada |
 | Efeito | Arraste o ponto na bola branca do painel | Analógico direito e L3 para zerar |
-| Tacada | Botão Tacar | Espaço ou A |
+| Tacada | Bater, puxar e soltar | Solte Espaço ou A |
 | Câmera | Ícone ao lado da tela cheia | C ou Y |
 | Zoom | Pinça ou roda do mouse | — |
 | Pausa | Botão no canto esquerdo | Esc ou Start |

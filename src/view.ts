@@ -536,7 +536,6 @@ export class Table {
     B: Ball[],
     r: Rules,
     a: number,
-    f: number,
     ready: boolean,
     elapsed: number,
     pull: number,
@@ -653,7 +652,7 @@ export class Table {
     this.guides.visible = ready;
     this.cue.visible = ready || pull > 0;
     let b = B[0],
-      d = R + 0.004 + f * 0.009 + pull;
+      d = R + pull;
     this.cue.position.set(
       b.x - d * Math.cos(a) - this.contactX * 0.016 * Math.sin(a),
       R + 0.003 + this.contactY * 0.016,

@@ -298,15 +298,6 @@ input[type="number"] {
 #controls button {
   min-height: 42px;
 }
-.power {
-  display: grid;
-  gap: 0;
-  justify-items: center;
-}
-#power {
-  width: clamp(115px, 20vw, 310px);
-  touch-action: none;
-}
 #spin {
   padding: 0;
   position: relative;
@@ -454,9 +445,6 @@ input[type="number"] {
   #controls .row {
     gap: 3px;
   }
-  #power {
-    width: 28vw;
-  }
 }
 svg {
   vertical-align: -0.18em;
@@ -491,11 +479,6 @@ svg {
 }
 #hud .gold {
   font-weight: 700;
-}
-#controls .power {
-  background: #100d20ca;
-  border-radius: 10px;
-  padding: 3px 12px 0;
 }
 #spin {
   background: radial-gradient(circle at 34% 25%, white, #b3a8c9) !important;
@@ -540,12 +523,6 @@ svg {
   #controls .row button {
     min-width: 29px;
     padding: 5px 7px;
-  }
-  #controls .power {
-    padding: 0 5px;
-  }
-  #controls #power {
-    width: 24vw;
   }
   #controls .shot {
     min-width: 68px;
@@ -710,5 +687,77 @@ body:before {
   }
   #controls .scope {
     padding: 5px;
+  }
+}
+#stroke {
+  display: none;
+}
+.drawing #controls {
+  visibility: hidden;
+}
+.drawing #stroke {
+  position: fixed;
+  inset: 0;
+  display: block;
+  z-index: 6;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.strokePrompt {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: min(98vw, 350px);
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #110f22ee;
+}
+.strokePrompt small {
+  color: var(--mint);
+  font-size: 9px;
+}
+.strokePrompt strong {
+  font-size: clamp(13px, 2.1vw, 17px);
+  white-space: nowrap;
+}
+
+.pullCue {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff9;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #0007;
+}
+.pullCue i {
+  position: absolute;
+  left: 9px;
+  top: 22px;
+  width: 2px;
+  height: var(--length);
+  background: linear-gradient(#ffffff66, var(--mint));
+}
+.pullCue i::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--mint);
+  border-bottom: 2px solid var(--mint);
+  transform: rotate(45deg);
+}
+@media (orientation: portrait) {
+  .strokePrompt {
+    bottom: max(16px, env(safe-area-inset-bottom));
   }
 }

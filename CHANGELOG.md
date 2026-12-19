@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.9.2 • 19 de dezembro de 2026
+
+- Bater trava o ângulo. Arrastar para baixo recua o taco e soltar dispara.
+- Cancelamento ao devolver o taco, interromper o toque ou sair da janela.
+- Teclado e gamepad carregam a tacada enquanto o botão fica pressionado.
+
 ## 0.9.1 • 19 de dezembro de 2026
 
 - Mira pelo cabo do taco e abertura manual na campanha.

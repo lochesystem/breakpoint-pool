@@ -8,13 +8,15 @@ Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que mu
 
 ## Primeira partida
 
-Escolha **Nova partida**, **Classic** e **Começar**. Na mesa inicial a mira já aponta para a bola que pode cair na caçapa central. Experimente a primeira tacada com a força de 52%. A linha branca indica o caminho da branca e a dourada mostra o da primeira bola atingida.
+Escolha **Nova partida**, **Classic** e **Começar**. Para mirar, arraste atrás da bola branca, do lado do cabo do taco. A tacada vai no sentido oposto ao seu dedo. A linha branca termina no primeiro contato com outra bola ou tabela.
 
-Ao bater a meta, use **Loja** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra o diamante no topo para conferir relíquias e usar consumíveis. O botão com o ícone de uma relíquia substitui o diamante após a primeira compra.
+A relíquia **Telescópio** libera duas previsões por mesa. Toque no botão de mira com o número de cargas, aperte T ou use o botão B padrão. A linha dourada mostra a trajetória da primeira bola atingida até a próxima tacada. Ajuste o ângulo livremente antes de disparar. O taco Oracle prevê os ricochetes da branca. O treino e o laboratório mantêm as duas linhas.
+
+Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra o diamante no topo para conferir relíquias e usar consumíveis. O botão com o ícone de uma relíquia substitui o diamante após a primeira compra.
 
 | Ação | Toque e mouse | Teclado ou controle padrão |
 |---|---|---|
-| Mirar | Toque ou arraste na mesa | Analógico esquerdo horizontal |
+| Mirar | Puxe por trás da branca | Analógico esquerdo horizontal |
 | Ajustar o ângulo | Mantenha as setas laterais pressionadas | Esquerda e direita, Shift para precisão, LB e RB |
 | Potência | Controle deslizante | Cima e baixo ou analógico esquerdo vertical |
 | Efeito | Arraste o ponto na bola branca do painel | Analógico direito e L3 para zerar |

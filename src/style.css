@@ -685,3 +685,30 @@ body:before {
 .locked {
   color: #948ba9;
 }
+#controls .scope {
+  color: var(--gold);
+  white-space: nowrap;
+}
+#controls .scope.activeScope {
+  opacity: 1;
+  background: #583e1d;
+  border-color: var(--gold);
+}
+#hud .score {
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  #hud .score {
+    font-size: 11px;
+  }
+  #hud {
+    gap: 2px;
+  }
+  #hud .art {
+    width: 19px;
+    height: 19px;
+  }
+  #controls .scope {
+    padding: 5px;
+  }
+}

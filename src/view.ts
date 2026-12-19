@@ -460,8 +460,19 @@ export class Table {
     top: number,
     side: number,
     limit: number,
+    predictTarget: boolean,
+    predictBanks: boolean,
   ) {
-    let k = [a, f, top, side, limit, B.map((b) => [b.x, b.y, b.out])].join("/");
+    let k = [
+      a,
+      f,
+      top,
+      side,
+      limit,
+      predictTarget,
+      predictBanks,
+      B.map((b) => [b.x, b.y, b.out]),
+    ].join("/");
     if (this.key === k) return;
     this.key = k;
     for (let o of this.guides.children as T.Line[]) {
@@ -469,7 +480,17 @@ export class Table {
       (o.material as T.Material).dispose();
     }
     this.guides.clear();
-    let { lines, ghost } = preview(B, r, a, f, top, side, limit);
+    let { lines, ghost } = preview(
+      B,
+      r,
+      a,
+      f,
+      top,
+      side,
+      limit,
+      predictTarget,
+      predictBanks,
+    );
     lines.forEach((v, i) => {
       if (v.length < 6) return;
       let geom = new T.BufferGeometry();

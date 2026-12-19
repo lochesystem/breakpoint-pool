@@ -1,5 +1,12 @@
 # Histórico
 
+## 0.9.1 • 19 de dezembro de 2026
+
+- Mira pelo cabo do taco e abertura manual na campanha.
+- Telescópio com duas ativações por mesa. Previsão livre no treino e laboratório.
+- Meta inicial de 330 pontos, saldo restante no placar e requisitos de cada rota antes da escolha.
+- Conferência da pontuação ao concluir, abrir a loja e avançar.
+
 ## 0.9.0 • 19 de dezembro de 2026
 
 - Campanha por seed com oito setores, loja, rotas de risco e modo infinito.

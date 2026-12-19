@@ -350,9 +350,14 @@ export function preview(
   t: number,
   s: number,
   limit: number,
+  predictTarget = false,
+  predictBanks = false,
 ) {
+  let rail = false;
   let b = B.map((x) => ({ ...x })),
-    w = new World(b, r),
+    w = new World(b, r, (e) => {
+      if (e.kind === "rail" && e.i === 0) rail = true;
+    }),
     lines: number[][] = [[], []],
     ghost: number[] = [];
   strike(b[0], a, f, t, s);
@@ -361,7 +366,22 @@ export function preview(
       for (let [l, i] of [0, w.first].entries())
         if (i >= 0 && !b[i].out) lines[l].push(b[i].x, 0.002, b[i].y);
     if (!w.step()) break;
-    if (!ghost.length && w.first >= 0) ghost = [b[0].x, b[0].y];
+    if (rail && !predictBanks && !predictTarget) {
+      lines[0].push(b[0].x, 0.002, b[0].y);
+      break;
+    }
+    if (!ghost.length && w.first >= 0) {
+      ghost = [b[0].x, b[0].y];
+      if (!predictTarget) {
+        lines[0].push(b[0].x, 0.002, b[0].y);
+        break;
+      }
+    }
   }
   return { lines, ghost };
+}
+
+export function rearAim(b: Ball, x: number, y: number, current: number) {
+  if (Math.hypot(x - b.x, y - b.y) < R * 1.4) return current;
+  return Math.atan2(b.y - y, b.x - x);
 }

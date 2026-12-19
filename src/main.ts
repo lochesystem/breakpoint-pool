@@ -6,9 +6,21 @@ import "./style.css";
 import { icons } from "./icons";
 import { Table } from "./view";
 import { Sound } from "./audio";
-import { make, World, Event as Impact, free, dt, strike } from "./physics";
+import {
+  rearAim,
+  make,
+  World,
+  Event as Impact,
+  free,
+  dt,
+  strike,
+} from "./physics";
 import {
   boss,
+  objective,
+  armScope,
+  spendScope,
+  mayAdvance,
   bosses,
   config,
   cues,
@@ -349,7 +361,8 @@ function enter(load = false) {
   side = top = 0;
   power = 52;
   view.key = "";
-  aimFirst();
+  if (lab) aimFirst();
+  else a = g.B[0].x < 0 ? 0 : Math.PI;
   if (practice) power = 97;
   refresh();
   save();
@@ -405,8 +418,8 @@ function help() {
     t("A primeira tacada", "First shot"),
     "<p>" +
       t(
-        "Mire tocando na mesa ou arrastando o dedo. A linha branca mostra a trajetória da branca e a dourada, a da bola atingida. Use ‹ › para ajustar o ângulo.",
-        "Tap or drag to aim. White shows the cue path, gold shows the target path. Use ‹ › for fine aim.",
+        "Puxe o taco por trás da branca, no sentido oposto ao alvo. A linha branca termina no primeiro contato. Com Telescópio, ative a linha dourada em até duas tacadas por mesa. Use ‹ › para ajustar o ângulo.",
+        "Drag behind the cue ball, away from your target. The line stops at contact. Telescope reveals the target path on two shots per table. Use ‹ › for fine aim.",
       ) +
       "</p><p>" +
       t(
@@ -415,8 +428,8 @@ function help() {
       ) +
       "</p><p>" +
       t(
-        "Regule a força e aperte TACAR. A primeira mira já aponta para a caçapa. Encaçape bolas para bater a meta. Tabelas e duplas multiplicam pontos. A branca custa 100 pontos.",
-        "Set power and press SHOOT. Your first shot is lined up. Pot balls to reach the goal. Banks and doubles multiply points. A scratch costs 100 points.",
+        "Regule a força e aperte TACAR. Some pontos até atingir a meta para abrir a loja. Cada bola vale 100 + 10 vezes o número. Tabelas e duplas multiplicam pontos. A branca custa 100 pontos.",
+        "Set power and press SHOOT. Reach the target to open the shop. Each ball scores 100 plus 10 times its number. Banks and doubles multiply points. A scratch costs 100 points.",
       ) +
       "</p><p>" +
       t(
@@ -447,18 +460,22 @@ function refresh() {
   hud.innerHTML =
     btn("Ⅱ", "pause", "ghost") +
     "<div><small>" +
-    (lab ? "FREE" : t("Mesa", "Table")) +
+    (lab ? "FREE" : r.boss >= 0 ? bosses[r.boss][0] : t("Mesa", "Table")) +
     "</small><b>" +
     (lab ? "LAB" : g.level + 1 + " / " + Math.max(24, g.level + 1)) +
     "</b></div>" +
     '<div class="score" style="--p:' +
     progress +
     '%"><small>' +
-    (r.boss >= 0 ? bosses[r.boss][0] : t("Pontos", "Score")) +
+    (lab
+      ? t("Pontos", "Score")
+      : g.score >= g.goal
+        ? t("Meta batida", "Goal met")
+        : t("Faltam ", "Need ") + (g.goal - g.score) + " pts") +
     '</small><b class="mint">' +
     g.score +
     "</b>" +
-    (lab ? "" : " / " + g.goal) +
+    (lab ? "" : " / " + t("Meta ", "Goal ") + g.goal) +
     "</div>" +
     "<div><small>" +
     t("Tacadas", "Shots") +
@@ -513,9 +530,18 @@ function refresh() {
       "primary shot",
       !lab && g.shots <= 0,
     ) +
-    (lab ? btn("↺", "undo", "", !before) : "") +
+    (lab
+      ? btn("↺", "undo", "", !before)
+      : g.mods.includes(15)
+        ? btn(
+            "◎ " + g.scope,
+            "scope",
+            g.scoped ? "scope activeScope" : "scope",
+            !g.scope || g.scoped || !g.shots,
+          )
+        : "") +
     (g.score >= g.goal && !lab
-      ? btn(t("Loja +$", "Shop +$") + reward(g), "clear", "hot")
+      ? btn(t("Concluir +$", "Finish +$") + reward(g), "clear", "hot")
       : "");
 }
 function pause() {
@@ -689,6 +715,7 @@ function price(id: number) {
   );
 }
 function shop() {
+  if (!mayAdvance(g)) return;
   g.phase = "shop";
   save();
   let off = g.offer.map((id, i) => {
@@ -710,7 +737,7 @@ function shop() {
   panel(
     t("Bazar", "Shop") + " " + cash(),
     row(
-      btn(t("Avançar", "Next") + " →", "route", "primary"),
+      btn(t("Escolher mesa", "Pick table") + " →", "route", "primary"),
       btn("↻ $2", "reroll", "", g.money < 2),
       btn(t("Bolas", "Balls") + " " + g.deck.length, "deck"),
       btn("+◆ $9", "slot", "", g.money < 9 || g.slots >= 8),
@@ -729,7 +756,13 @@ function shop() {
       g.slots +
       "</small>" +
       row(...g.mods.map((i) => btn(relics[i][0] + " +$2", "sell" + i))),
-    t("Mesa vencida", "Table clear") + " / " + g.score + " pts",
+    t("Mesa ", "Table ") +
+      (g.level + 1) +
+      t(" vencida • ", " cleared • ") +
+      g.score +
+      " / " +
+      g.goal +
+      " pts",
   );
 }
 function deck() {
@@ -774,6 +807,16 @@ function deck() {
   );
 }
 function route() {
+  if (!mayAdvance(g)) return;
+  const info = (risk: boolean) => {
+    let next = { ...g, level: g.level + 1, risk },
+      m = objective(next);
+    return [
+      risk ? t("Alto risco", "High Stakes") : t("Normal", "Standard"),
+      "Meta " + m.goal + " pts • " + m.shots + " tacadas",
+      "Goal " + m.goal + " pts • " + m.shots + " shots",
+    ];
+  };
   g.phase = "route";
   save();
   let gift = (g.seed + g.level * 7) % 5 === 0;
@@ -788,12 +831,8 @@ function route() {
         : t("Escolha o risco antes de jogar.", "Choose your stakes.")) +
       "</p>" +
       grid([
-        card(["Standard", "Meta normal", "Regular target"], "normal", "", true),
-        card(
-          ["High Stakes", "−1 tacada • meta +25%", "−1 shot • +25% goal"],
-          "risk",
-          "+$7",
-        ),
+        card(info(false), "normal", "", true),
+        card(info(true), "risk", "+$7"),
       ]) +
       back("shop"),
   );
@@ -883,7 +922,10 @@ function shoot() {
   refresh();
 }
 function impact() {
-  if (!lab) g.shots--;
+  if (!lab) {
+    g.shots--;
+    spendScope(g);
+  }
   events = [];
   paused = skip = false;
   acc = rollTime = 0;
@@ -964,11 +1006,13 @@ function finish() {
     }
     labId = g.B.findIndex((b, i) => i > 0 && !b.out);
   } else if (empty && g.shots && g.score < g.goal) {
+    let charges = g.scope;
     let s = g.score,
       q = g.shots,
       u = g.turn,
       used = g.used;
     setup(g);
+    g.scope = charges;
     g.score = s;
     g.shots = q;
     g.turn = u;
@@ -1025,7 +1069,10 @@ function clear() {
     g.phase = "won";
     save();
     victory();
-  } else shop();
+  } else {
+    g.phase = "shop";
+    shop();
+  }
 }
 function victory() {
   panel(
@@ -1163,10 +1210,21 @@ function dispatch(id: string) {
     case "resume":
       practice = false;
       g = get("game", g);
+      g.scope ??= 2;
+      g.scoped ??= false;
+      if (g.phase !== "play" && !mayAdvance(g)) g.phase = "play";
       while (g.items.length < 6) g.items.push(0);
       lab = false;
       enter(true);
       if (g.phase === "play" && !g.shots) endCheck();
+      break;
+    case "scope":
+      if (ready() && !lab && armScope(g)) {
+        view.key = "";
+        refresh();
+        save();
+        say(t("Telescópio • próxima tacada", "Telescope • next shot"), 950);
+      }
       break;
     case "shoot":
       shoot();
@@ -1432,6 +1490,7 @@ function dispatch(id: string) {
       break;
     case "normal":
     case "risk":
+      if (g.phase !== "route" || !mayAdvance(g)) return;
       if ((g.seed + g.level * 7) % 5 === 0) {
         let basic = g.deck.find((b) => !b.m);
         if (basic) basic.m = 3;
@@ -1588,7 +1647,7 @@ function aim(e: PointerEvent) {
     return;
   }
   let b = g.B[0];
-  a = Math.atan2(p.z - b.y, p.x - b.x);
+  a = rearAim(b, p.x, p.z, a);
 }
 const ready = () => active && !modal.innerHTML && !world && !wind;
 document.addEventListener("pointerdown", (e) => {
@@ -1674,6 +1733,7 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) shoot();
   }
   if (e.code === "KeyC") camera();
+  if (e.code === "KeyT" && !e.repeat) dispatch("scope");
   if (e.code === "ArrowLeft" || e.code === "ArrowRight")
     a +=
       (e.code === "ArrowLeft" ? -1 : 1) *
@@ -1735,6 +1795,7 @@ function pad(d: number) {
       padTime = 0;
     }
     if (hit(cfg.fire)) shoot();
+    else if (hit(1)) dispatch("scope");
     else if (hit(3)) camera();
     else if (hit(9)) pause();
     else if (hit(2) && g.score >= g.goal && !lab) clear();
@@ -1819,7 +1880,9 @@ function loop(now: number) {
       force(),
       top * spin(),
       side * spin(),
-      r.boss === 6 ? 100 : g.mods.includes(15) || g.cue === 2 ? 1400 : 700,
+      r.boss === 6 ? 100 : g.scoped || g.cue === 2 ? 1400 : 700,
+      lab || g.scoped,
+      g.cue === 2,
     );
   view.interpolation = world && !paused ? Math.min(1, acc / dt) : 1;
   view.contactX = side;

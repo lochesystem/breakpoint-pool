@@ -35,7 +35,11 @@ export const relics = [
   ["Turbo", "+30% de potência", "+30% power"],
   ["Geada", "A branca para no primeiro contato", "Stop cue at first contact"],
   ["Ricochete", "+35 por tabela, até 10", "+35 per bank, up to 10"],
-  ["Telescópio", "Dobra o alcance da mira", "Double guide length"],
+  [
+    "Telescópio",
+    "Ative a linha dourada para 2 tacadas por mesa",
+    "Activate the gold line for 2 shots per table",
+  ],
   ["Maré", "+1 tacada por mesa", "+1 shot per table"],
   ["Coragem", "Dobra na última tacada", "Double on final shot"],
   ["Midas", "+$2 por bola", "+$2 per pot"],
@@ -72,7 +76,7 @@ export const relics = [
 export const cues = [
   ["Classic", "Equilibrado", "Balanced"],
   ["Comet", "+18% de força", "+18% power"],
-  ["Oracle", "Mira longa", "Long guide"],
+  ["Oracle", "Mira longa com tabelas da branca", "Long cue guide with banks"],
   ["Lotus", "+35% de efeito", "+35% spin"],
   ["Titan", "Branca mais pesada", "Heavy cue ball"],
   ["Jackpot", "+$1 por bola", "+$1 per pot"],
@@ -149,7 +153,9 @@ export function fresh(seed: number, cue = 0, hard = false) {
     money: 6,
     score: 0,
     total: 0,
-    goal: 150,
+    goal: 330,
+    scope: 2,
+    scoped: false,
     shots: 6,
     turn: 0,
     mods: [] as number[],
@@ -216,20 +222,9 @@ export function setup(g: Run) {
     }
     g.B.push({ ...make(x, y, n, m), enchant: enchant || 0 });
   }
-  g.shots =
-    Math.max(3, 6 - Math.floor(g.level / 12)) +
-    +g.mods.includes(16) -
-    +g.mods.includes(32) +
-    +(g.cue === 6) -
-    +g.risk;
-  g.goal =
-    Math.round(
-      ((150 + g.level * 58 + g.level * g.level * 3) *
-        (g.hard ? 1.4 : 1) *
-        (g.risk ? 1.25 : 1) *
-        (boss(g) >= 0 ? 1.18 : 1)) /
-        10,
-    ) * 10;
+  Object.assign(g, objective(g));
+  g.scope = 2;
+  g.scoped = false;
   g.score = g.turn = 0;
   g.used = g.boost = g.portal = g.slick = false;
   g.phase = "play";
@@ -386,4 +381,41 @@ export function reward(g: Run) {
     (boss(g) >= 0 ? 6 : 0) +
     Math.min(6, Math.floor((g.score - g.goal) / 200))
   );
+}
+
+export function objective(g: Run) {
+  const shots =
+    Math.max(3, 6 - Math.floor(g.level / 12)) +
+    +g.mods.includes(16) -
+    +g.mods.includes(32) +
+    +(g.cue === 6) -
+    +g.risk;
+  const goal =
+    Math.round(
+      ((330 + g.level * 75 + g.level * g.level * 4) *
+        (g.hard ? 1.4 : 1) *
+        (g.risk ? 1.25 : 1) *
+        (boss(g) >= 0 ? 1.18 : 1)) /
+        10,
+    ) * 10;
+  return { goal, shots };
+}
+export function armScope(g: Run) {
+  if (
+    !g.mods.includes(15) ||
+    g.scope <= 0 ||
+    g.scoped ||
+    g.phase !== "play" ||
+    !g.shots
+  )
+    return false;
+  g.scoped = true;
+  return true;
+}
+export function spendScope(g: Run) {
+  if (g.scoped) g.scope = Math.max(0, g.scope - 1);
+  g.scoped = false;
+}
+export function mayAdvance(g: Run) {
+  return g.score >= g.goal && ["shop", "route", "won"].includes(g.phase);
 }

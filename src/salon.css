@@ -1891,9 +1891,6 @@ button:active:enabled {
   }
 }
 
-.android button[data-act="full"] {
-  display: none;
-}
 .android #home .menu .row:last-child {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

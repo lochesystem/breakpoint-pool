@@ -147,23 +147,25 @@ const access: Record<string, string> = {
   rack: "Reiniciar",
 };
 const btn = (label: string, act: string, cls = "", off = false) =>
-  act === "noop"
-    ? '<div class="' + cls + '">' + icons(label) + "</div>"
-    : '<button aria-label="' +
-      (access[act] ||
-        label
-          .replace(/<[^>]*>/g, " ")
-          .replace(/"/g, "")
-          .trim()) +
-      '" data-act="' +
-      act +
-      '" class="' +
-      cls +
-      '" ' +
-      (off ? "disabled" : "") +
-      ">" +
-      icons(label) +
-      "</button>";
+  nativeAndroid && act === "full"
+    ? ""
+    : act === "noop"
+      ? '<div class="' + cls + '">' + icons(label) + "</div>"
+      : '<button aria-label="' +
+        (access[act] ||
+          label
+            .replace(/<[^>]*>/g, " ")
+            .replace(/"/g, "")
+            .trim()) +
+        '" data-act="' +
+        act +
+        '" class="' +
+        cls +
+        '" ' +
+        (off ? "disabled" : "") +
+        ">" +
+        icons(label) +
+        "</button>";
 const row = (...s: string[]) => '<div class="row">' + s.join("") + "</div>",
   grid = (s: string[]) => '<div class="grid">' + s.join("") + "</div>";
 const back = (act = "close") => btn("‹ " + t("Voltar", "Back"), act, "ghost");

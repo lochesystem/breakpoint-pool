@@ -1,0 +1,18 @@
+# Estado da versão 0.9.0
+
+Os percentuais abaixo expressam a fração de verificações concluídas em cada grupo. O teste de partida usa Chromium com toque emulado. As verificações em hardware permanecem abertas.
+
+| Etapa | Concluídas | Evidência e pendências |
+|---|---|---|
+| 1. Infraestrutura | 3/3 · 100% | Repositório, build e Pages |
+| 2. Física | 7/7 · 100% | Transferência, mira e captura, recuo e avanço, efeito lateral, três cadências, abertura e limite de forças |
+| 3. Controles | 2/4 · 50% | Toque emulado e câmera. Faltam controle físico e validação manual de precisão |
+| 4. Laboratório | 3/5 · 60% | Seleção de relíquia, salvar e desfazer. Faltam comparar repetição e recarga do cenário |
+| 5. Campanha | 3/3 · 100% | Seed, pontuação e percurso automatizado de 24 mesas |
+| 6. Equipamento | 2/4 · 50% | Compra e restauração. Faltam matriz de sinergias e validação individual dos materiais |
+| 7. Loja e geração | 3/3 · 100% | Compra, ofertas reproduzíveis e 2.400 arranjos iniciais |
+| 8. Chefes | 1/2 · 50% | Oito chefes na simulação. Falta balanceamento por jogadores |
+| 9. Arte e som | 2/3 · 67% | Abertura e sprites conferidos. Falta escuta em alto-falantes de celular |
+| 10. Distribuição | 2/5 · 40% | Deploy e recarga offline local. Faltam Android, iOS e medição de desempenho em aparelho real |
+
+Use npm test para a suíte de lógica. O teste de navegador em tests/mobile.py é separado e requer Playwright. O laboratório utiliza uma aproximação de física de bilhar em plano com visualização 3D.

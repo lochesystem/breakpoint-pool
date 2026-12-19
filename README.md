@@ -1,3 +1,59 @@
-# BREAKPOINT
+# BREAKPOINT • Rogue Pool
 
-[Sinuca roguelike 3D](https://lochesystem.github.io/breakpoint-pool/)
+[**Jogar no navegador**](https://lochesystem.github.io/breakpoint-pool/)
+
+![Arte de abertura de Breakpoint](public/club.webp)
+
+Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
+
+## Primeira partida
+
+Escolha **Nova partida**, **Classic** e **Começar**. Na mesa inicial a mira já aponta para a bola que pode cair na caçapa central. Experimente a primeira tacada com a força de 52%. A linha branca indica o caminho da branca e a dourada mostra o da primeira bola atingida.
+
+Ao bater a meta, use **Loja** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra o diamante no topo para conferir relíquias e usar consumíveis. O botão com o ícone de uma relíquia substitui o diamante após a primeira compra.
+
+| Ação | Toque e mouse | Teclado ou controle padrão |
+|---|---|---|
+| Mirar | Toque ou arraste na mesa | Analógico esquerdo horizontal |
+| Ajustar o ângulo | Mantenha as setas laterais pressionadas | Esquerda e direita, Shift para precisão, LB e RB |
+| Potência | Controle deslizante | Cima e baixo ou analógico esquerdo vertical |
+| Efeito | Arraste o ponto na bola branca do painel | Analógico direito e L3 para zerar |
+| Tacada | Botão Tacar | Espaço ou A |
+| Câmera | Ícone ao lado da tela cheia | C ou Y |
+| Zoom | Pinça ou roda do mouse | — |
+| Pausa | Botão no canto esquerdo | Esc ou Start |
+
+A câmera próxima do taco usa arrasto horizontal. Em órbita, o arrasto gira a câmera. Volte à primeira visão para mirar por toque. A configuração do gamepad permite trocar o botão de tacada.
+
+**Treino** começa com a abertura de 15 bolas. **Laboratório** oferece controles de física, edição das bolas, pausa, vetores, avanço em passos, repetição e salvamento separado. **Desafio diário** usa a data UTC como seed, Classic e Expert.
+
+## Instalação
+
+Abra o jogo online e aguarde o carregamento. Em navegadores compatíveis, escolha instalar ou adicionar à tela de início. A versão web requer WebGL 2. O progresso fica no armazenamento local desse navegador. Limpar os dados do site apaga as partidas. Começar uma campanha substitui a anterior. O treino é independente.
+
+## Desenvolvimento
+
+Use Node 22 e npm.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+A saída em dist é estática, usa caminhos relativos e inclui um service worker. O workflow de Pages testa e compila cada push em main. Para testar o build com toque emulado, instale Playwright para Python e execute os comandos abaixo.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/mobile.py
+```
+
+## Projeto
+
+- [Regras](GAME_DESIGN.md) e [economia](BALANCING.md)
+- [Física](PHYSICS.md) e [arquitetura](ARCHITECTURE.md)
+- [Progresso](PROGRESS.md), [próximos testes](ROADMAP.md) e [versões](CHANGELOG.md)
+
+A ilustração de abertura e os dois atlas de relíquias foram gerados para o projeto. Modelos, materiais, trilha e efeitos sonoros são construídos em tempo de execução. Fontes Barlow Condensed e Space Grotesk via Fontsource. Renderização com Three.js.

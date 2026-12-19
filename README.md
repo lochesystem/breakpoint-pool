@@ -4,9 +4,17 @@
 
 ![Arte de abertura de Breakpoint](public/club.webp)
 
-Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
+Sinuca 3D para jogar sozinho ou em dupla no mesmo aparelho. No roguelike, tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
+
+## Clássico • Bola 8
+
+Escolha **Clássico** e jogue contra o computador ou com outra pessoa no mesmo aparelho. Você dá a saída. As regras da casa atribuem lisas e listradas pela primeira bola encaçapada sem falta, inclusive na saída. Encaçape seu grupo e depois a 8 em uma tacada separada. A 8 antecipada ou acompanhada de falta dá a vitória ao rival.
+
+Uma falta passa a vez e permite reposicionar a branca. Toque em um ponto livre do pano. Consulte **Regras** durante o jogo. O duelo fica salvo em **Clássico → Continuar**, separado da campanha.
 
 ## Campeonatos e combos
+
+As bolas começam agrupadas em cada mesa. A saída automática usa o código da partida e o número da mesa. Ela preserva todas as bolas e não gasta tacadas. **Pular** leva à mesma posição final. A partida salva volta direto à mesa já aberta.
 
 A campanha começa no Boteco com 600 pontos e chega a 240.000 no chefe de Lendas na rota normal sem penalidades. Em **Pausa → Campeonatos**, confira as metas. A média por tacada é recalculada depois de cada jogada.
 
@@ -22,7 +30,7 @@ Ao vencer a mesa 24, você já é campeão. A oitava escolha só aparece em **Co
 
 ## Primeira partida
 
-Escolha **Nova partida**, **Classic** e **Começar**. Segure em qualquer área livre da tela e deslize para a esquerda ou direita. O taco gira enquanto o dedo estiver fora do centro. Aproxime o dedo do ponto inicial para ajustar devagar e solte para manter o ângulo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.
+Escolha **Roguelike**, o taco **Classic** e **Começar**. Aguarde a saída automática ou toque em **Pular**. Segure em qualquer área livre da tela e deslize para a esquerda ou direita. O taco gira enquanto o dedo estiver fora do centro. Aproxime o dedo do ponto inicial para ajustar devagar e solte para manter o ângulo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.
 
 Na visão aérea, a linha branca acompanha a trajetória da branca até o primeiro contato. O anel marca onde a branca toca a próxima bola. A fileira abaixo do placar acompanha as bolas que restam na mesa. Cada espaço vazio corresponde a uma bola encaçapada.
 
@@ -74,6 +82,7 @@ A saída em dist é estática, usa caminhos relativos e inclui um service worker
 python -m pip install playwright
 python -m playwright install chromium
 python tests/mobile.py
+python tests/pool_mobile.py
 python tests/hud.py
 python tests/style_mobile.py
 python tests/camera_mobile.py

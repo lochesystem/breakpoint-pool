@@ -1,3 +1,13 @@
+import {
+  opening,
+  match,
+  legal,
+  fullRack,
+  plan,
+  resolve,
+  placeWhite,
+  type Match,
+} from "./pool";
 import { PocketCamera } from "./cinema";
 import { turnRate, dialAngle } from "./controls";
 import {
@@ -244,10 +254,222 @@ function applyPrefs() {
   put("prefs", cfg);
 }
 applyPrefs();
+let classic: Match | null = null;
+let bot: { angle: number; power: number; time: number; from: number } | null =
+  null;
+let intro: {
+  data: NonNullable<ReturnType<typeof opening>>;
+  display: Run["B"];
+  time: number;
+  simulation: World | null;
+} | null = null;
+function beginBreak() {
+  const data = opening(g, r.bumper);
+  if (!data) return;
+  // The save always contains the playable result, even if the user exits mid-break.
+  g.B = data.end;
+  intro = { data, display: structuredClone(g.B), time: 0, simulation: null };
+  a = data.a;
+}
+function finishBreak() {
+  intro = null;
+  say(t("Sua vez", "Your turn"), 850);
+  view.key = "";
+  aimFirst();
+  refresh();
+}
+function animateBreak(d: number) {
+  if (!intro) return;
+  const s = intro,
+    { rack, a, force } = s.data;
+  s.time += d;
+  if (!s.simulation && s.time >= 0.72) {
+    strike(rack[0], a, force, 0, 0);
+    audio.cueStrike(force, rack[0].x);
+    if (view.fx) view.burst(rack[0].x, rack[0].y, 0xffd677, 10);
+    s.simulation = new World(rack, s.data.r, (e) => {
+      let b = rack[e.i];
+      if (e.f > 0.32) audio.hit(e.f * 0.62, b.x, e.kind === "rail");
+      if (view.fx && e.f > 1.8) view.burst(b.x, b.y, 0xffd677, 4);
+    });
+  }
+  if (s.simulation) {
+    const elapsed = s.time - 0.72;
+    const target = elapsed + Math.max(0, elapsed - 0.52) ** 2 * 1.75;
+    while (s.simulation.t < target)
+      if (!s.simulation.step()) {
+        finishBreak();
+        return;
+      }
+  }
+  const p =
+    Math.min(1, s.time / 0.52) *
+    Math.min(1, Math.max(0, (0.72 - s.time) / 0.14));
+  view.charge = p;
+  view.fx = cfg.trails && !cfg.eco && !reducedMotion.matches;
+  view.cueId = g.cue;
+  view.venue = Math.floor(g.level / 3);
+  view.contactX = view.contactY = 0;
+  view.interpolation = 1;
+  view.closeUp = null;
+  view.showVectors = false;
+  // Show the equipped materials without triggering their powers before turn one.
+  rack.forEach((b, i) =>
+    Object.assign(s.display[i], b, { m: g.B[i].m, enchant: g.B[i].enchant }),
+  );
+  view.draw(s.display, r, a, false, d, s.simulation ? null : cueTravel(p * 85));
+}
+function classicMenu() {
+  const saved = get<{ m: Match; g: Run } | null>("classic", null);
+  panel(
+    t("Clássico", "Classic"),
+    '<div class="eightLogo">8</div><p>' +
+      t(
+        "Encaçape as lisas ou as listradas e deixe a 8 por último. Sem metas ou limite de tacadas.",
+        "Pocket your solids or stripes and sink the 8 last. No targets or shot limit.",
+      ) +
+      "</p>" +
+      (saved
+        ? btn(
+            t("Continuar", "Continue") +
+              " · " +
+              (saved.m.cpu ? "CPU" : t("Dupla", "Local")),
+            "continuePool",
+            "primary",
+          )
+        : "") +
+      btn(
+        t("Contra o computador", "Play CPU"),
+        "cpuPool",
+        saved ? "" : "primary",
+      ) +
+      btn(
+        t("2 jogadores neste aparelho", "2 players on this device"),
+        "localPool",
+      ) +
+      (saved
+        ? "<small>" +
+          t(
+            "Um novo duelo substitui apenas o clássico salvo.",
+            "A new match replaces only your classic save.",
+          ) +
+          "</small>"
+        : "") +
+      back("menu"),
+    t("BOLA 8", "8-BALL"),
+  );
+}
+function playerName(m: Match, p = m.player) {
+  return m.cpu
+    ? p
+      ? "CPU"
+      : t("Você", "You")
+    : t("Jogador ", "Player ") + (p + 1);
+}
+function group(m: Match) {
+  return m.solids < 0
+    ? t("Mesa aberta", "Open table")
+    : legal(m, g.B)[0]?.n === 8
+      ? t("Bola 8", "8 ball")
+      : m.player === m.solids
+        ? t("Lisas", "Solids")
+        : t("Listradas", "Stripes");
+}
+function classicRules() {
+  panel(
+    t("Bola 8", "8-ball"),
+    "<p>" +
+      t(
+        "A primeira bola válida define os grupos, inclusive na saída. Encaçapou uma sua sem falta, joga de novo. Encaçape a 8 em outra tacada depois de limpar seu grupo.",
+        "The first legal pot assigns groups, including on the break. Pot yours to shoot again. Once your group is clear, pot the 8 in a separate shot.",
+      ) +
+      "</p><p>" +
+      t(
+        "Falta se a branca cair, errar o primeiro contato ou se nenhuma bola cair nem tocar a tabela após o contato. O rival posiciona a branca. Encaçapar a 8 antes da hora ou com falta perde o jogo.",
+        "Scratch, wrong first contact or no pot or rail after contact gives ball in hand. An early 8 or a foul on the potted 8 loses.",
+      ) +
+      "</p>" +
+      btn(t("Voltar à mesa", "Back to table"), "close", "primary"),
+    t("REGRAS DA CASA", "HOUSE RULES"),
+  );
+}
+function botTurn() {
+  return !!classic?.cpu && classic.player === 1;
+}
+function nextTurn(m: Match) {
+  bot = null;
+  placing = -1;
+  top = side = 0;
+  power = 52;
+  view.key = "";
+  fine = 0;
+  if (m.hand) {
+    if (botTurn()) {
+      placeWhite(g.B);
+      m.hand = false;
+    } else {
+      g.B[0].out = true;
+      placing = 0;
+    }
+  }
+  if (botTurn()) bot = { ...plan(m, g.B), time: 0, from: a };
+  else if (!m.turn) a = 0;
+  else if (placing < 0) aimFirst();
+  refresh();
+  save();
+}
+function finishPool(m: Match) {
+  resolve(m, before!.B, events);
+  const reason: Record<string, string> = {
+    scratch: t("Branca na caçapa", "Scratch"),
+    wrong: t("Bola errada", "Wrong ball"),
+    miss: t("Sem contato", "No contact"),
+    rail: t("Faltou tabela", "No rail"),
+    early: t("8 antecipada", "Early 8"),
+  };
+  if (m.winner !== -1) {
+    say();
+    put("classic", null);
+    panel(
+      playerName(m, m.winner) + t(" venceu!", " won!"),
+      '<div class="eightLogo">8</div><p>' +
+        (reason[m.reason] || t("Bola 8 encaçapada!", "8 ball pocketed!")) +
+        "</p>" +
+        row(
+          btn(
+            t("Revanche", "Rematch"),
+            m.cpu ? "cpuPool" : "localPool",
+            "primary",
+          ),
+          btn("Menu", "menu"),
+        ),
+      t("FIM DO DUELO", "MATCH OVER"),
+    );
+    return;
+  }
+  nextTurn(m);
+  say(
+    (reason[m.reason] ? reason[m.reason] + " · " : "") +
+      playerName(m) +
+      " · " +
+      group(m),
+    1550,
+  );
+}
+
 function save() {
+  if (classic) {
+    if (active && !world && !wind && classic.winner < 0)
+      put("classic", { g, m: classic });
+    return;
+  }
   if (active && !lab && !world && !wind && placing < 0) put("game", g);
 }
 function menu() {
+  classic = null;
+  intro = null;
+  bot = null;
+  audio.roll(0);
   stopDial();
   director = null;
   endStroke();
@@ -284,14 +506,17 @@ function menu() {
         )
       : "") +
     btn(
-      t("Nova partida", "New run") + " <span>↗</span>",
+      t("Roguelike", "Roguelike") + " <span>↗</span>",
       "new",
       get("game", null) ? "ghost" : "primary",
     ) +
-    btn(
-      t("Desafio diário", "Daily challenge") + " <span>★</span>",
-      "daily",
-      "ghost",
+    row(
+      btn(
+        '<b class="miniEight">8</b> ' + t("Clássico", "Classic"),
+        "classic",
+        "ghost",
+      ),
+      btn("★ " + t("Diário", "Daily"), "daily", "ghost"),
     ) +
     row(
       btn("◎ " + t("Treino", "Practice"), "practice", "ghost"),
@@ -437,13 +662,9 @@ function enter(load = false) {
   settled = false;
   stopDial();
   if (!load) setup(g);
-  if (practice) {
-    g.B = [make(-0.64, 0)];
-    let order = [1, 9, 2, 10, 8, 3, 4, 11, 5, 12, 6, 13, 7, 14, 15];
-    for (let j = 0; j < 5; j++)
-      for (let k = 0; k <= j; k++)
-        g.B.push(make(0.47 + j * 0.0501, (k - j / 2) * 0.0576, order.shift()!));
-  }
+  if (practice || (classic && !load)) g.B = fullRack();
+  intro = null;
+  bot = null;
   active = true;
   world = null;
   wind = 0;
@@ -467,6 +688,11 @@ function enter(load = false) {
   if (lab) aimFirst();
   else a = g.B[0].x < 0 ? 0 : Math.PI;
   if (practice) power = 97;
+  if (classic) {
+    nextTurn(classic);
+    return;
+  }
+  if (!load && !lab) beginBreak();
   refresh();
   save();
   if (pendingRule(g)) rulePanel();
@@ -508,7 +734,7 @@ function enter(load = false) {
     say(t("Use LAB para editar a mesa.", "Open LAB to edit the table."));
 }
 function aimFirst() {
-  let b = g.B.find((x, i) => i && !x.out);
+  const b = classic ? legal(classic, g.B)[0] : g.B.find((x, i) => i && !x.out);
   if (b) a = Math.atan2(b.y - g.B[0].y, b.x - g.B[0].x);
 }
 function resetCam() {
@@ -639,8 +865,8 @@ function help() {
         .join("") +
       "</div><p>" +
       t(
-        "Consulte seus bônus em Itens. Bateu a meta? Toque em Concluir para visitar a loja.",
-        "Open Gear to review bonuses and use items. Reach the goal and tap Finish to shop.",
+        "A saída é automática e não gasta tacadas. Bateu a meta? Toque em Concluir para visitar a loja.",
+        "The automatic break costs no shots. Reach the goal and tap Finish to shop.",
       ) +
       "</p>" +
       scoreGuide(active ? g.level : 0) +
@@ -719,14 +945,81 @@ function refresh() {
       !!(world || wind || placing >= 0),
     ) +
     btn(icon(cameraIcon) + t("Câmera", "Camera"), "camera");
+  if (classic) {
+    const m = classic;
+    const left = legal(m, g.B);
+    const pts = hud.querySelector(".points")!;
+    pts.innerHTML =
+      "<div><strong>" +
+      playerName(m) +
+      '</strong></div><div class="ballStrip">' +
+      g.B.slice(1)
+        .map((b, i) =>
+          left.includes(b)
+            ? '<i data-slot="' +
+              (i + 1) +
+              '" class="' +
+              (b.n > 8 ? "striped" : "") +
+              '" style="--pigment:' +
+              ballColor(b) +
+              '"></i>'
+            : "",
+        )
+        .join("") +
+      "</div>";
+    pts.removeAttribute("aria-label");
+    hud.querySelector(".turns")!.innerHTML =
+      "<strong>" + left.length + "</strong>" + t("Alvos", "Targets");
+    hud.querySelector(".context")!.innerHTML =
+      '<span class="stage">' +
+      group(m) +
+      '</span><span class="need">' +
+      (m.hand
+        ? t("Branca na mão", "Ball in hand")
+        : !m.turn
+          ? t("Saída", "Break")
+          : t("Tacada ", "Shot ") + (m.turn + 1)) +
+      '</span><small id="fps"></small>';
+    hud.querySelector('[data-act="bag"]')!.outerHTML = btn(
+      "❔" + t("Regras", "Rules"),
+      "poolRules",
+    );
+  }
   hud.querySelector(".context")!.append(toast);
   toast.setAttribute("role", "status");
+  if (intro) {
+    hud.querySelector<HTMLButtonElement>('[data-act="bag"]')!.disabled = true;
+    controls.innerHTML = row(
+      '<span class="modeHint">' +
+        t("Saída automática", "Auto break") +
+        "</span>",
+      btn(t("Pular", "Skip"), "skipBreak"),
+    );
+    return;
+  }
+  if (bot) {
+    controls.innerHTML = row(
+      '<span class="modeHint">' + t("CPU mirando…", "CPU aiming…") + "</span>",
+    );
+    return;
+  }
+  if (classic && placing === 0) {
+    controls.innerHTML = row(
+      '<span class="modeHint">' +
+        t(
+          "Toque no pano para posicionar a branca",
+          "Tap the felt to place the cue ball",
+        ) +
+        "</span>",
+    );
+    return;
+  }
   if (world || wind) {
     controls.innerHTML = row(
       '<span class="live">' +
-        cues[g.cue][0] +
-        " · " +
-        desc(cues[g.cue]) +
+        (classic
+          ? playerName(classic)
+          : cues[g.cue][0] + " · " + desc(cues[g.cue])) +
         "</span>",
       btn(t("Devagar", "Slow") + " ½×", "slow", slow ? "primary" : ""),
       lab ? btn(paused ? "▶" : "Ⅱ", "freeze") + btn("▷|", "step") : "",
@@ -784,6 +1077,26 @@ function refresh() {
       : "");
 }
 function pause() {
+  if (classic) {
+    panel(
+      t("Clássico", "Classic"),
+      "<p>" +
+        playerName(classic) +
+        " · " +
+        group(classic) +
+        "</p>" +
+        row(
+          btn(t("Continuar", "Resume"), "close", "primary"),
+          btn(t("Regras", "Rules"), "poolRules"),
+          btn(t("Ajustes", "Settings"), "settings"),
+          btn(t("Câmera inicial", "Reset view"), "reset"),
+          btn(t("Tela cheia", "Fullscreen"), "full"),
+          btn("Menu", "menu"),
+        ),
+      t("BOLA 8", "8-BALL"),
+    );
+    return;
+  }
   panel(
     lab ? "LAB" : league(g.level) + " · " + roundName(g.level),
     (!lab ? standings() : "") +
@@ -1494,7 +1807,7 @@ function shoot() {
   refresh();
 }
 function impact() {
-  if (!lab) {
+  if (!lab && !classic) {
     g.shots--;
     spendScope(g);
   }
@@ -1551,6 +1864,10 @@ function finish() {
   world = null;
   skip = false;
   audio.heat = 0;
+  if (classic) {
+    finishPool(classic);
+    return;
+  }
   const lastPoints = g.score;
   let result = tally(g, events, power, cfg.en);
   const { n, points, base, mult, penalty, cash: income, labels } = result;
@@ -1891,6 +2208,32 @@ function dispatch(id: string) {
     case "loadout":
       loadout = i;
       newRun();
+      break;
+    case "classic":
+      classicMenu();
+      break;
+    case "poolRules":
+      classicRules();
+      break;
+    case "skipBreak":
+      if (intro) finishBreak();
+      break;
+    case "continuePool": {
+      const saved = get<{ g: Run; m: Match } | null>("classic", null);
+      if (saved) {
+        practice = lab = false;
+        classic = saved.m;
+        g = saved.g;
+        enter(true);
+      }
+      break;
+    }
+    case "cpuPool":
+    case "localPool":
+      practice = lab = false;
+      classic = match(id === "cpuPool");
+      g = fresh(1);
+      enter();
       break;
     case "practice":
       practice = lab = true;
@@ -2437,8 +2780,13 @@ function aim(e: PointerEvent) {
   if (placing >= 0) {
     if (free(g.B, p.x, p.z) && (!r.bumper || Math.hypot(p.x, p.z) > 0.085)) {
       let b = g.B[placing];
-      b.x = p.x;
-      b.y = p.z;
+      b.x = b.prevX = p.x;
+      b.y = b.prevY = p.z;
+      if (classic) {
+        classic.hand = false;
+        g.B[0] = make(p.x, p.z);
+        aimFirst();
+      }
       placing = -1;
       fingers.clear();
       close();
@@ -2448,7 +2796,8 @@ function aim(e: PointerEvent) {
   let b = g.B[0];
   a = rearAim(b, p.x, p.z, a);
 }
-const ready = () => !stroke && active && !modal.innerHTML && !world && !wind;
+const ready = () =>
+  !intro && !bot && !stroke && active && !modal.innerHTML && !world && !wind;
 document.addEventListener("pointerdown", (e) => {
   if (!ready()) return;
   let o = e.target as HTMLElement;
@@ -2645,6 +2994,28 @@ function loop(now: number) {
   pad(d);
   charge();
   if (!active || modal.innerHTML) return;
+  if (intro) {
+    animateBreak(d);
+    return;
+  }
+  if (bot) {
+    bot.time += d;
+    const f = Math.min(1, bot.time / 0.82);
+    a =
+      bot.from +
+      Math.atan2(
+        Math.sin(bot.angle - bot.from),
+        Math.cos(bot.angle - bot.from),
+      ) *
+        f *
+        f *
+        (3 - 2 * f);
+    if (bot.time >= 1.4) {
+      power = bot.power;
+      bot = null;
+      shoot();
+    }
+  }
   if (thumb && ready()) {
     a += turnRate(thumb.dx, cfg.aim) * d;
     paintDial();
@@ -2717,6 +3088,7 @@ function loop(now: number) {
   if (
     !world &&
     !wind &&
+    !bot &&
     !view.sparks.children.length &&
     view.key &&
     lastScene === state &&
@@ -2732,7 +3104,7 @@ function loop(now: number) {
       slowFrames = 0;
     }
   }
-  if ((ready() || stroke) && placing < 0)
+  if ((ready() || stroke || bot) && placing < 0)
     view.guide(
       g.B,
       r,
@@ -2759,7 +3131,11 @@ function loop(now: number) {
     );
   view.cueId = g.cue;
   view.venue = Math.floor(g.level / 3);
-  view.charge = stroke || wind ? power / 100 : 0;
+  view.charge = bot
+    ? (Math.max(0, (bot.time - 0.9) * 2) * bot.power) / 100
+    : stroke || wind
+      ? power / 100
+      : 0;
   view.fx = cfg.trails && !cfg.eco && !reducedMotion.matches;
   view.showVectors = lab && vectors;
   view.closeUp = director?.shot ?? null;
@@ -2768,13 +3144,13 @@ function loop(now: number) {
     g.B,
     r,
     a,
-    (ready() || !!stroke) && placing < 0,
+    (ready() || !!stroke || !!bot) && placing < 0,
     time,
     world || placing >= 0
       ? null
       : wind
         ? cueTravel(power) * (1 - (1 - wind / releaseTime) ** 2)
-        : cueTravel(stroke ? power : 0),
+        : cueTravel(bot ? view.charge * 100 : stroke ? power : 0),
   );
   frames++;
   if (now - fpsTime >= 700) {

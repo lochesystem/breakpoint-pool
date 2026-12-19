@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.17.0 • 19 de dezembro de 2026
+
+- Clássico de bola 8 contra a CPU ou em dupla local, com faltas, branca na mão e salvamento independente.
+- Saída automática em cada mesa da campanha e do desafio diário. A animação pode ser pulada sem alterar a distribuição das bolas.
+
 ## 0.16.0 • 19 de dezembro de 2026
 
 - Trilha original de jazz-funk com piano elétrico, baixo, metais, percussão e variações para o menu, as mesas, a loja e os chefes.

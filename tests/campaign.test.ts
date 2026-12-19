@@ -1,3 +1,4 @@
+import { opening } from "../src/pool";
 import { chooseRule, rerollPrice, offerPrice, powerScale } from "../src/house";
 import { it, expect } from "vitest";
 import {
@@ -52,6 +53,7 @@ function campaign(seed: number, buy = true, items = false) {
   for (let i = 0; i < 24; i++) {
     g.level = i;
     setup(g);
+    g.B = opening(g, config(g).bumper)!.end;
     while (g.shots && g.score < g.goal) {
       if (g.items[0]) {
         g.boost = true;

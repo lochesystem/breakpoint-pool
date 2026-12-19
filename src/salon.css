@@ -287,10 +287,9 @@ button:active:enabled {
   #hud:has(.ballStrip) {
     --hud-gap: 10px;
     grid-template-rows: 72px;
-    grid-template-columns: 72px minmax(180px, 1fr) minmax(
-        230px,
-        1.3fr
-      ) 100px 72px 72px;
+    grid-template-columns:
+      72px minmax(180px, 1fr) minmax(230px, 1.3fr)
+      100px 72px 72px;
   }
   #hud button {
     height: 62px;
@@ -1832,4 +1831,60 @@ button:active:enabled {
 }
 #controls .row button:active {
   background: linear-gradient(#467490, #284c68);
+}
+.eightLogo,
+#home .miniEight {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #141525;
+  background:
+    radial-gradient(circle, #fff6df 0 34%, transparent 36%),
+    radial-gradient(
+      circle at 30% 22%,
+      #8b94ab,
+      #1c2035 33%,
+      #040815 69%,
+      #313957
+    );
+  box-shadow:
+    0 3px 6px #020510a8,
+    inset 0 0 0 1px #c7e7ff41;
+  width: 68px;
+  height: 68px;
+  font: bold 29px/1 "Space Grotesk";
+}
+#home .miniEight {
+  width: 25px;
+  height: 25px;
+  font-size: 11px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+#hud [data-act="poolRules"] {
+  grid-area: gear;
+}
+#controls .row span.modeHint {
+  display: block;
+  max-width: 100%;
+  padding: 10px 12px;
+  font-size: 13px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+#controls [data-act="skipBreak"] {
+  grid-column: span 2;
+  min-width: 80px;
+}
+@media (min-aspect-ratio: 37/20) and (min-width: 720px) {
+  #controls .row span.modeHint {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 359px) {
+  #hud:has([data-act="poolRules"]) .points strong {
+    font-size: 12px;
+  }
 }

@@ -7,7 +7,8 @@
 | src/view.ts | Cena Three.js, malhas, texturas procedurais, câmeras, mira, partículas e vetores |
 | src/club.ts | Paletas, revestimentos de taco, reflexos da resina e malha de rastros |
 | src/cinema.ts | Previsão de caçapas em uma cópia da simulação e controle do tempo |
-| src/audio.ts | Sequenciador e síntese estéreo com Web Audio |
+| src/audio.ts | Efeitos de jogo e controle do áudio |
+| src/band.ts | Instrumentos sintetizados em buffers, arranjos por fase e mixagem estéreo com Web Audio |
 | src/main.ts | Fluxo de jogo, menus, persistência, entradas e relógio |
 | src/icons.ts, src/style.css e src/ui.css | Símbolos SVG, controles e painéis |
 | src/hud.css e src/salon.css | Placar, áreas de toque e estilos da sala de jogo |

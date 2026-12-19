@@ -1509,7 +1509,7 @@ function impact() {
       parseInt(cueColors[g.cue].slice(1), 16),
       Math.ceil(power / 12),
     );
-  audio.hit(force(), g.B[0].x);
+  audio.cueStrike(force(), g.B[0].x);
   if (cfg.vibrate) navigator.vibrate?.(14);
   strike(g.B[0], a, force(), top * spin(), side * spin());
   director = cfg.cinema && (!lab || practice) ? new PocketCamera(g.B, r) : null;
@@ -1519,8 +1519,8 @@ function impact() {
     if (e.kind === "pot") {
       let n = events.filter((x) => x.kind === "pot").length;
       hud.querySelector('[data-slot="' + e.i + '"]')?.classList.add("sunk");
-      audio.pot(n, b.x);
-      audio.heat = n;
+      audio.pot(n, b.x, !b.n);
+      audio.heat = b.n ? n : 0;
       if (director?.shot?.index !== e.i)
         view.burst(b.x, b.y, b.n ? 0x63ffda : 0xff2266, 20);
       say(
@@ -2637,6 +2637,11 @@ function loop(now: number) {
   if (document.hidden || (cfg.eco && now - last < 32)) return;
   let d = Math.min(0.08, (now - last) / 1000);
   last = now;
+  if (!active) audio.room = "lobby";
+  else if (lab) audio.room = "table";
+  else if (g.phase !== "play") audio.room = "break";
+  else audio.room = r.boss >= 0 ? "boss" : "table";
+  if (!world) audio.heat = active && !lab ? g.streak : 0;
   pad(d);
   charge();
   if (!active || modal.innerHTML) return;

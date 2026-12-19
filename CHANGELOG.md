@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.16.0 • 19 de dezembro de 2026
+
+- Trilha original de jazz-funk com piano elétrico, baixo, metais, percussão e variações para o menu, as mesas, a loja e os chefes.
+- A música acompanha a série de acertos e abre espaço para a batida e as caçapas. A branca tem um som de falta próprio.
+
 ## 0.15.2 • 19 de dezembro de 2026
 
 - Mais espaço entre os botões de pausa, itens e câmera e as bordas do placar, mantendo a área de toque.

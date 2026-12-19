@@ -83,7 +83,7 @@ with sync_playwright() as p:
     button('shoot').wait_for()
     assert initial==page.locator('#hud').inner_text()
     print('Cancel and touch interruption OK',flush=True)
-    page.touchscreen.tap(224.5034,332.9143)
+    page.touchscreen.tap(228.34220,333.76815)
     shoot()
     print(page.locator('#hud').inner_text(),flush=True)
     assert button('clear').count()==0
@@ -98,11 +98,11 @@ with sync_playwright() as p:
         ball=page.evaluate("JSON.parse(localStorage.getItem('bp-game')).B[0]")
         pitch=1.405
         focal=195/tan(radians(12))
-        d=.05*sin(pitch)+.756*cos(pitch)+max((.756*sin(pitch)-.05*cos(pitch))/152.5,1.39/306)*focal
+        d=.05*sin(pitch)+.756*cos(pitch)+max((.756*sin(pitch)-.05*cos(pitch))/149.5,1.39/306)*focal
         px=(ball['x']+x)*.5
         pz=(ball['y']+z)*.5
         scale=focal/(d-.028575*sin(pitch)-pz*cos(pitch))
-        page.touchscreen.tap(422+px*scale,222.5+(pz*sin(pitch)-.028575*cos(pitch))*scale)
+        page.touchscreen.tap(422+px*scale,225.5+(pz*sin(pitch)-.028575*cos(pitch))*scale)
     rear_point(1.64349148,.213806109)
     shoot()
     print(page.locator('#hud').inner_text(),flush=True)

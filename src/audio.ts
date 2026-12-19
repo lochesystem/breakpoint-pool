@@ -1,12 +1,20 @@
-// Original step sequencer and modal synthesis. No streamed audio.
+import { Band, type Room } from "./band";
 export class Sound {
   ctx?: AudioContext;
-  music = 0.34;
+  private band?: Band;
+  private level = 0.34;
   fx = 0.7;
-  step = 0;
+  room: Room = "lobby";
   boss = -1;
   heat = 0;
-  next = 0;
+  set music(value: number) {
+    this.level = value;
+    this.band?.volume(value);
+  }
+  cueStrike(speed: number, x: number) {
+    this.band?.duck();
+    this.hit(speed, x);
+  }
   private rumble?: GainNode;
   private filter?: BiquadFilterNode;
   roll(velocity: number) {
@@ -40,7 +48,8 @@ export class Sound {
   start() {
     if (!this.ctx) {
       this.ctx = new AudioContext();
-      this.next = this.ctx.currentTime;
+      this.band = new Band(this.ctx);
+      this.band.volume(this.level);
       setInterval(() => this.tick(), 60);
     }
     if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
@@ -53,10 +62,9 @@ export class Sound {
     pan = 0,
     time = 0,
     end = freq,
-    music = false,
   ) {
     let ctx = this.ctx;
-    if (!ctx || !vol) return;
+    if (!ctx || !vol || !this.fx) return;
     let t = time || ctx.currentTime,
       o = ctx.createOscillator(),
       g = ctx.createGain(),
@@ -66,8 +74,8 @@ export class Sound {
     o.frequency.exponentialRampToValueAtTime(end, t + len);
     g.gain.setValueAtTime(0.00001, t);
     g.gain.exponentialRampToValueAtTime(
-      Math.max(0.00001, vol * (music ? this.music : this.fx)),
-      t + (music ? 0.009 : 0.001),
+      Math.max(0.00001, vol * this.fx),
+      t + 0.001,
     );
     g.gain.exponentialRampToValueAtTime(0.00001, t + len);
     p.pan.value = Math.max(-1, Math.min(1, pan));
@@ -91,66 +99,31 @@ export class Sound {
     this.tone(f * 2.33, v * 0.52, 0.029, "sine", x);
     this.tone(128, v, 0.09, "sine", x, 0, 72);
   }
-  pot(n: number, x: number) {
-    let t = this.ctx?.currentTime || 0;
+  pot(n: number, x: number, scratch: boolean) {
+    const t = this.ctx?.currentTime || 0;
+    this.band?.duck();
     this.tone(235, 0.28, 0.25, "triangle", x, 0, 56);
-    [0, 7, 12].forEach((k, i) =>
-      this.tone(
-        330 * 2 ** ((k + n * 2) / 12),
-        0.13,
-        0.55,
-        "sine",
-        x,
-        t + 0.055 * i,
-      ),
-    );
+    if (scratch) {
+      this.tone(196, 0.12, 0.39, "triangle", x, t + 0.035, 82);
+      return;
+    }
+    this.band
+      ?.reward(n)
+      .slice(0, n > 1 ? 4 : 3)
+      .forEach((note, i) =>
+        this.tone(
+          440 * 2 ** ((note - 69) / 12),
+          0.114,
+          0.64,
+          "sine",
+          x,
+          t + 0.055 * i,
+        ),
+      );
   }
   tick() {
-    let c = this.ctx;
+    const c = this.ctx;
     if (!c || c.state !== "running" || document.hidden) return;
-    if (this.next < c.currentTime) this.next = c.currentTime + 0.01;
-    while (this.next < c.currentTime + 0.16) {
-      let s = this.step++,
-        i = s % 16,
-        root =
-          [45, 41, 48, 43][Math.floor(s / 16) % 4] +
-          (this.boss < 0 ? 0 : [-2, 2, 3, -4, 1, -5, -1, 5][this.boss]);
-      let t = this.next,
-        play = (
-          k: number,
-          v: number,
-          d: number,
-          w: OscillatorType = "sine",
-          p = 0,
-        ) =>
-          this.tone(
-            440 * 2 ** ((root + k - 69) / 12),
-            v,
-            d,
-            w,
-            p,
-            t,
-            440 * 2 ** ((root + k - 69) / 12),
-            true,
-          );
-      if (i % 4 === 0 || i === 11)
-        this.tone(113, 0.26, 0.29, "sine", 0, t, 38, true);
-      if ([0, 3, 6, 10, 12, 14].includes(i))
-        play(i === 6 ? 7 : 0, 0.21, 0.45, "triangle");
-      if (!i || i === 9)
-        for (let k of [12, 19, 22, 26])
-          play(k, 0.043, 1.7, "sine", (k % 3) * 0.35 - 0.35);
-      if (i % 4 === 2)
-        this.tone(5400, 0.022, 0.046, "triangle", 0.3, t, 1700, true);
-      if ([2, 5, 11, 15].includes(i) || (this.heat && i % 2 === 1))
-        play(
-          [24, 31, 34, 36, 38, 31, 27, 22][(s + Math.floor(s / 16)) % 8],
-          0.054,
-          0.48,
-          "sine",
-          -0.24,
-        );
-      this.next += this.boss < 0 ? 0.176 : 0.149;
-    }
+    this.band?.schedule(c.currentTime + 0.18, this.room, this.boss, this.heat);
   }
 }

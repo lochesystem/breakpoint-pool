@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.20.0 • 19 de dezembro de 2026
+
+- Seis novos visuais para a bola branca nos dois modos, com prévia e troca pela pausa.
+- Os troféus já conquistados liberam quatro estampas. A escolha fica salva no navegador e aparece também no controle de efeito.
+
 ## 0.19.0 • 19 de dezembro de 2026
 
 - Oito especiais de taco no Roguelike, com carga compartilhada e um refil por campanha.

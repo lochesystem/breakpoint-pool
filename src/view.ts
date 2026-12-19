@@ -1,3 +1,4 @@
+import { paintWhite } from "./whites";
 import { crest, themes, trim, border } from "./inlays";
 import { cuePose } from "./cuePose";
 import type { CloseUp } from "./cinema";
@@ -50,23 +51,13 @@ function paint(
   map.anisotropy = 4;
   return map;
 }
-function skin(b: Ball) {
+function skin(b: Ball, white: number) {
   const { n, m } = b;
   return paint(512, 256, (c) => {
     const col = ballColor(b);
     c.fillStyle = n > 8 ? "#fff6df" : col;
     c.fillRect(0, 0, 512, 256);
-    if (!n) {
-      c.fillStyle = "#c21525";
-      for (const x of [0, 128, 256, 384, 512]) {
-        c.beginPath();
-        c.arc(x, 128, 7, 0, 2 * PI);
-        c.fill();
-      }
-      c.fillRect(0, 0, 512, 7);
-      c.fillRect(0, 249, 512, 7);
-      return;
-    }
+    if (!n) return paintWhite(c, white);
     c.fillStyle = col;
     c.fillRect(0, 62, 512, 132);
     for (let x of [128, 384]) {
@@ -175,6 +166,7 @@ export class Table {
   arrows = new T.Group();
   showVectors = false;
   cueId = 0;
+  whiteId = 0;
   lastCue = -1;
   closeUp: CloseUp | null = null;
   interpolation = 1;
@@ -976,8 +968,8 @@ export class Table {
         } else o.visible = false;
         return;
       }
-      let k = b.n + "-" + b.m;
-      if (!this.atlas.has(k)) this.atlas.set(k, resin(skin(b)));
+      let k = b.n ? b.n + "-" + b.m : "white-" + this.whiteId;
+      if (!this.atlas.has(k)) this.atlas.set(k, resin(skin(b, this.whiteId)));
       o.material = this.atlas.get(k)!;
       o.visible = true;
       o.scale.setScalar(1);

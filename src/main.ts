@@ -1,3 +1,4 @@
+import { whites, available, whiteIcon } from "./whites";
 import {
   opening,
   match,
@@ -260,6 +261,7 @@ function applyPrefs() {
   if (view) {
     view.quality = cfg.quality;
     view.felt = cfg.cloth;
+    applyWhite();
     view.customize(career.table, career.stamp);
     view.resize();
   }
@@ -1256,6 +1258,32 @@ function settings() {
 }
 const career = { ...defaults, ...get("career", {}) };
 let counts = progress(stats, career);
+const earnedCount = () =>
+  awards.filter(([, goal], i) => counts[i] === goal).length;
+let white = get("white", 0);
+if (!available(white, earnedCount())) white = 0;
+function applyWhite() {
+  if (view) {
+    view.whiteId = white;
+    view.key = "";
+  }
+  controls.style.setProperty(
+    "--whiteSkin",
+    white ? `url("${whiteIcon(white, true)}")` : "none",
+  );
+  controls.classList.toggle("customWhite", !!white);
+}
+function whiteCards(earned: number) {
+  return whites
+    .map(({ name, en, goal }, id) => {
+      const on = id === white,
+        ok = available(id, earned);
+      return `<button class="whiteChoice ${on ? "selected" : ""}" data-act="white${id}" aria-pressed="${on}" ${!ok || on ? "disabled" : ""}>
+ <img alt="" src="${whiteIcon(id)}"><b>${t(name, en)}</b>
+ <small>${on ? t("Em uso", "In use") : ok ? t("Equipar", "Equip") : earned + " / " + goal + " " + t(goal === 1 ? "troféu" : "troféus", goal === 1 ? "trophy" : "trophies")}</small></button>`;
+    })
+    .join("");
+}
 for (const slot of ["cue", "table", "stamp"] as const) {
   if (
     !awards.some(
@@ -1281,6 +1309,7 @@ function updateCareer() {
   const fresh = awards.filter(
     ([, goal], i) => next[i] === goal && counts[i] < goal,
   );
+  const previous = earnedCount();
   counts = next;
   if (!fresh.length) return;
   clearTimeout(hideAward);
@@ -1289,7 +1318,12 @@ function updateCareer() {
     "<div><small>" +
     t("Troféu conquistado", "Trophy earned") +
     "</small><b>" +
-    fresh.map((a) => a[4]).join(" · ") +
+    [
+      ...fresh.map((a) => a[4]),
+      ...whites
+        .filter((w) => w.goal > previous && w.goal <= earnedCount())
+        .map((w) => t("Branca ", "Cue ball ") + t(w.name, w.en)),
+    ].join(" · ") +
     "</b></div>";
   hideAward = window.setTimeout(() => notice.replaceChildren(), 3100);
 }
@@ -1342,44 +1376,48 @@ function preview(i: number) {
 let category = 0;
 function hall(filter = 0, scroll = 0) {
   category = filter;
-  const earned = awards.filter(([, goal], i) => counts[i] === goal).length;
+  const earned = earnedCount();
   const tabs = [
     t("Todos", "All"),
     t("Tacos", "Cues"),
     t("Mesas", "Tables"),
     t("Estampas", "Crests"),
+    t("Branca", "Cue ball"),
   ];
-  const cards = awards
-    .map(([, goal, slot, id, name, pt, en], i) => {
-      const tab = ["", "cue", "table", "stamp"].indexOf(slot);
-      if (filter && filter !== tab) return "";
-      const done = counts[i] === goal,
-        on = career[slot] === id;
-      const type = [
-        "",
-        t("Taco", "Cue"),
-        t("Mesa", "Table"),
-        t("Estampa", "Crest"),
-      ][tab];
-      const rarity =
-        id === 5
-          ? t("Lendário", "Legendary")
-          : id >= 3
-            ? t("Épico", "Epic")
-            : t("Raro", "Rare");
-      return `<article class="medal ${done ? "earned" : ""} ${on ? "worn" : ""}" style="--metal:${id === 5 ? "#ffcf68" : id >= 3 ? "#d8a6ff" : "#76e4ff"}">
+  const cards =
+    filter === 4
+      ? whiteCards(earned)
+      : awards
+          .map(([, goal, slot, id, name, pt, en], i) => {
+            const tab = ["", "cue", "table", "stamp"].indexOf(slot);
+            if (filter && filter !== tab) return "";
+            const done = counts[i] === goal,
+              on = career[slot] === id;
+            const type = [
+              "",
+              t("Taco", "Cue"),
+              t("Mesa", "Table"),
+              t("Estampa", "Crest"),
+            ][tab];
+            const rarity =
+              id === 5
+                ? t("Lendário", "Legendary")
+                : id >= 3
+                  ? t("Épico", "Epic")
+                  : t("Raro", "Rare");
+            return `<article class="medal ${done ? "earned" : ""} ${on ? "worn" : ""}" style="--metal:${id === 5 ? "#ffcf68" : id >= 3 ? "#d8a6ff" : "#76e4ff"}">
  <div class="prize">${preview(i)}</div>
  <div class="mission"><small>${type} · ${slot === "stamp" ? t("Centro", "Center") : slot === "table" && !cfg.en ? rarity.replace(/o$/, "a") : rarity}</small>
  <b>${name}</b><span>${t(pt, en)}</span></div>
  ${done ? btn(on ? t("Em uso · Tirar", "In use · Remove") : t("Equipar", "Equip"), "wear" + i, on ? "ghost" : "") : `<div class="awardMeter"><progress max="${goal}" value="${counts[i]}"></progress>${fmt(counts[i])} / ${fmt(goal)}</div>`}
  <div class="badge">${cup}</div></article>`;
-    })
-    .join("");
+          })
+          .join("");
   panel(
     t("Troféus", "Trophies"),
     `<div class="hallTop">${cup}<strong>${earned} / ${awards.length}</strong>${btn(t("Coleção", "Collection"), "archive", "ghost")}${back(active ? "pause" : "close")}</div>
  <nav>${tabs.map((x, i) => btn(x, "category" + i, i === category ? "selected" : "ghost")).join("")}</nav>
- <div class="missions"><div class="guide">${t("Libere visuais nos dois modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in both modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
+ <div class="missions ${filter === 4 ? "whiteRack" : ""}"><div class="guide">${filter === 4 ? t("Escolha a bola branca para os dois modos. Ganhe troféus para liberar novas estampas.", "Choose your cue ball for both modes. Earn trophies to unlock new designs.") : t("Libere visuais nos dois modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in both modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
     t("DESAFIOS", "CHALLENGES"),
   );
   const node = modal.querySelector(".panel")!;
@@ -2672,6 +2710,14 @@ function dispatch(id: string) {
     case "collection":
     case "category":
       hall(i);
+      break;
+    case "white":
+      if (available(i, earnedCount()) && modal.querySelector(".whiteRack")) {
+        white = i;
+        put("white", white);
+        applyWhite();
+        hall(4, modal.querySelector(".missions")!.scrollTop);
+      }
       break;
     case "wear":
       equip(career, counts, i);

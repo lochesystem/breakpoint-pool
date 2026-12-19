@@ -55,6 +55,10 @@ O progresso fica neste navegador. Resultados já registrados contam retroativame
 
 </details>
 
+### Bola branca
+
+Em **Troféus → Branca**, toque em um visual para equipá-lo no Clássico e no Roguelike. Clássica, Marfim e Mistral estão disponíveis desde o início. Sakura, Órbita, Circuito e Prismática exigem 1, 3, 6 e 12 troféus, respectivamente. Os troféus anteriores contam. A escolha fica salva neste navegador e muda apenas a aparência da bola na mesa e no controle de efeito.
+
 ## Clássico • Bola 8
 
 Escolha **Clássico** e jogue contra o computador ou com outra pessoa no mesmo aparelho. Você dá a saída. As regras da casa atribuem lisas e listradas pela primeira bola encaçapada sem falta, inclusive na saída. Encaçape seu grupo e depois a 8 em uma tacada separada. A 8 antecipada ou acompanhada de falta dá a vitória ao rival.

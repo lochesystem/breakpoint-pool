@@ -343,6 +343,7 @@ button:active:enabled {
   border-radius: 50%;
   border: 1px solid #b9d3e8;
   background:
+    var(--whiteSkin, none) center/cover,
     radial-gradient(ellipse at 29% 16%, white 0 6%, transparent 20%),
     radial-gradient(
       circle at 41% 30%,
@@ -389,6 +390,7 @@ button:active:enabled {
       #7490a33d 50% 50.5%,
       transparent 51%
     ),
+    var(--whiteSkin, none) center/cover,
     radial-gradient(
       circle at 41% 25%,
       white 24%,

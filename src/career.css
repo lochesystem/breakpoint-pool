@@ -236,3 +236,62 @@
     font-size: 12px;
   }
 }
+#controls.customWhite #spin i {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1.5px white,
+    0 0 0 3px #42091aa1;
+}
+#modal .hall .whiteRack {
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 46%), 1fr));
+}
+#modal .hall button.whiteChoice {
+  height: auto;
+  max-height: none;
+  min-height: max-content;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  color: #f7faff;
+  padding: 14px 4px;
+  border: 1px solid #516f8b;
+  background: radial-gradient(ellipse at 50% 25%, #214c77, #09182e 74%);
+  text-shadow: 0 1px 3px #0009;
+}
+#modal .whiteChoice img {
+  width: clamp(62px, 11vh, 98px);
+  filter: drop-shadow(0 6px 4px #010612a8);
+}
+#modal .whiteChoice b {
+  font: italic 900 21px/1 var(--title);
+  text-transform: uppercase;
+}
+#modal .whiteChoice small {
+  color: #ffd981;
+  font-size: 13px;
+}
+#modal .hall button.whiteChoice:disabled {
+  opacity: 1;
+  filter: none;
+}
+#modal .hall button.whiteChoice:disabled small {
+  color: #c5d9f2;
+}
+#modal .hall button.whiteChoice.selected {
+  border-color: #54ffcf;
+  box-shadow: inset 0 0 24px #36edcb34;
+  background: radial-gradient(ellipse at 50% 25%, #216773, #09182e 80%);
+}
+#modal .hall button.whiteChoice.selected small {
+  color: #60ffd7;
+}
+@media (max-width: 420px), (max-height: 460px) {
+  #modal .hall nav {
+    gap: 3px;
+  }
+  #modal .hall nav button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding: 5px 1px;
+  }
+}

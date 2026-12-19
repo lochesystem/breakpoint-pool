@@ -78,7 +78,14 @@ python tests/hud.py
 python tests/style_mobile.py
 python tests/camera_mobile.py
 python tests/house_mobile.py
+python tests/music.py
 ```
+
+## Trilha sonora
+
+Depois do primeiro toque, o navegador sintetiza os instrumentos e reutiliza os trechos de áudio. A música acompanha o jogo mesmo offline. O menu toca a 92 BPM, a mesa a 96, a loja a 88 e os chefes a 112. As mudanças de ambiente entram no próximo compasso. Em Ajustes, Música e Efeitos têm volumes independentes.
+
+O teste de música usa o Chromium para renderizar os quatro arranjos em estéreo e verificar os picos de volume, o silêncio, as séries de acertos, as oito variações de chefe e a troca de compasso.
 
 ## Projeto
 

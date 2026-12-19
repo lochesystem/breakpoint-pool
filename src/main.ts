@@ -219,6 +219,9 @@ function save() {
   if (active && !lab && !world && !wind && placing < 0) put("game", g);
 }
 function menu() {
+  endStroke();
+  surface.hidden = true;
+  document.body.classList.remove("drawing");
   active = false;
   modal.innerHTML = hud.innerHTML = controls.innerHTML = "";
   home.style.display = "flex";
@@ -913,6 +916,7 @@ let stroke: {
 } | null = null;
 const surface = document.createElement("div");
 surface.id = "stroke";
+surface.hidden = true;
 document.body.append(surface);
 
 function startStroke(source: Source) {
@@ -930,6 +934,7 @@ function startStroke(source: Source) {
     previous: power,
   };
   power = 0;
+  surface.hidden = false;
   document.body.classList.add("drawing");
   surface.innerHTML =
     '<div class="pullCue"><i></i></div><div class="strokePrompt"><div><small>' +
@@ -962,6 +967,7 @@ function endStroke(commit = false) {
   const previous = stroke.previous;
   stroke = null;
   document.body.classList.remove("drawing");
+  surface.hidden = true;
   surface.replaceChildren();
   if (commit && power > 0) shoot();
   else power = previous;
@@ -1261,8 +1267,12 @@ function full() {
 function dispatch(id: string) {
   let i = Number(id.match(/\d+$/)?.[0] || 0);
 
-  audio.start();
-  audio.tone(480, 0.038, 0.07, "sine", 0, 0, 780);
+  try {
+    audio.start();
+    audio.tone(480, 0.038, 0.07, "sine", 0, 0, 780);
+  } catch {
+    audio.ctx = undefined;
+  }
   switch (id.replace(/\d+$/, "")) {
     case "close":
       close();
@@ -2017,9 +2027,11 @@ function loop(now: number) {
     a,
     (ready() || !!stroke) && placing < 0,
     time,
-    wind
-      ? cueTravel(power) * (1 - (1 - wind / releaseTime) ** 2)
-      : cueTravel(stroke ? power : 0),
+    world || placing >= 0
+      ? null
+      : wind
+        ? cueTravel(power) * (1 - (1 - wind / releaseTime) ** 2)
+        : cueTravel(stroke ? power : 0),
   );
   frames++;
   if (now - fpsTime >= 700) {
@@ -2047,4 +2059,6 @@ document.addEventListener("visibilitychange", () => {
 menu();
 requestAnimationFrame(loop);
 if ("serviceWorker" in navigator && location.hostname !== "localhost")
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .catch(() => {});

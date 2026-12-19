@@ -37,6 +37,21 @@ with sync_playwright() as p:
         if os.getenv('SNAP_DIR'):
             page.wait_for_timeout(350)
             page.screenshot(path=f"{os.environ['SNAP_DIR']}/{key}.jpg")
+    # Test a WebView without Web Audio, an old saved run, and a short landscape window.
+    page.add_init_script("if(location.pathname.endsWith('jogar.html'))Object.defineProperty(window,'AudioContext',{value:undefined})")
+    page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.evaluate("localStorage.setItem('bp-game',JSON.stringify({seed:234}))")
+    page.reload()
+    for w,h in [(360,720),(640,280),(320,520),(844,390)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        snap('menu'+str(w))
+        for action in ['new','settings','help','collection','daily']:
+            tap(action)
+            page.locator('#modal .panel').wait_for()
+            tap('close')
+        print(w,h,'OK',flush=True)
+    page.evaluate("localStorage.removeItem('bp-game')")
+    page.goto(f'http://127.0.0.1:{server.server_port}/')
     snap('opening')
     tap('new')
     page.fill('#seed','234')

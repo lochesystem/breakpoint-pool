@@ -538,7 +538,7 @@ export class Table {
     a: number,
     ready: boolean,
     elapsed: number,
-    pull: number,
+    pull: number | null,
   ) {
     this.frame(B[0], a);
     if (this.cueId !== this.lastCue) {
@@ -650,17 +650,19 @@ export class Table {
       }
     }
     this.guides.visible = ready;
-    this.cue.visible = ready || pull > 0;
-    let b = B[0],
-      d = R + pull;
-    this.cue.position.set(
-      b.x - d * Math.cos(a) - this.contactX * 0.016 * Math.sin(a),
-      R + 0.003 + this.contactY * 0.016,
-      b.y - d * Math.sin(a) + this.contactX * 0.016 * Math.cos(a),
-    );
-    this.cue.rotation.order = "YXZ";
-    this.cue.rotation.y = -a;
-    this.cue.rotation.z = -0.075;
+    this.cue.visible = pull !== null;
+    if (pull !== null) {
+      let b = B[0],
+        d = R + pull;
+      this.cue.position.set(
+        b.x - d * Math.cos(a) - this.contactX * 0.016 * Math.sin(a),
+        R + 0.003 + this.contactY * 0.016,
+        b.y - d * Math.sin(a) + this.contactX * 0.016 * Math.cos(a),
+      );
+      this.cue.rotation.order = "YXZ";
+      this.cue.rotation.y = -a;
+      this.cue.rotation.z = -0.075;
+    }
     if (this.cinema && this.mode !== 2) {
       this.cam.zoom = 1 + this.motion * 0.045;
       this.cam.updateProjectionMatrix();

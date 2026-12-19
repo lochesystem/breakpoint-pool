@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.9.3 • 19 de dezembro de 2026
+
+- O taco desaparece no impacto e volta somente na próxima mira.
+- O menu permite rolagem em janelas pequenas e funciona mesmo sem Web Audio.
+- Código e estilos acompanham a página inicial para evitar referências antigas após uma atualização. A rota jogar.html usa o mesmo progresso local.
+
 ## 0.9.2 • 19 de dezembro de 2026
 
 - Bater trava o ângulo. Arrastar para baixo recua o taco e soltar dispara.

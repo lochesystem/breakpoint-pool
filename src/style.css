@@ -761,3 +761,55 @@ body:before {
     bottom: max(16px, env(safe-area-inset-bottom));
   }
 }
+
+/* Short landscape windows and in-app browsers with enlarged text. */
+#home {
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  padding-inline: max(5vw, env(safe-area-inset-left))
+    max(5vw, env(safe-area-inset-right));
+  align-items: flex-start;
+}
+#home::before {
+  pointer-events: none;
+}
+#home .menu {
+  margin-block: auto;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+#home button {
+  touch-action: manipulation;
+  min-height: 40px;
+  max-width: 100%;
+}
+#home .row {
+  max-width: 100%;
+}
+#stroke[hidden] {
+  display: none !important;
+  pointer-events: none;
+}
+@media (orientation: portrait) {
+  #home .menu {
+    margin-bottom: 4dvh;
+  }
+}
+@media (max-height: 375px) and (orientation: landscape) {
+  #home .menu {
+    gap: 5px;
+  }
+  #home .menu > button {
+    min-height: 34px;
+    padding: 5px 12px;
+  }
+  #home h1 {
+    font-size: min(13dvh, 10vw);
+  }
+  #home .row {
+    margin-top: 0;
+  }
+}

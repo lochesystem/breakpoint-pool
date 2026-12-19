@@ -233,7 +233,6 @@ input[type="number"] {
   width: 155px;
   user-select: text;
 }
-#hud,
 #controls {
   position: fixed;
   z-index: 2;
@@ -244,42 +243,15 @@ input[type="number"] {
   right: max(2vw, env(safe-area-inset-right));
   pointer-events: none;
 }
-#hud > *,
 #controls > * {
   pointer-events: auto;
-}
-#hud {
-  top: max(10px, env(safe-area-inset-top));
-  justify-content: space-between;
 }
 #controls {
   bottom: max(12px, env(safe-area-inset-bottom));
   justify-content: center;
 }
-#hud b {
-  font-size: clamp(17px, 2.4vw, 25px);
-  line-height: 1.1;
-}
-#hud > div {
-  text-align: center;
-}
 .big {
   font-size: 28px;
-}
-.score {
-  min-width: 18vw;
-}
-.score:after {
-  content: "";
-  display: block;
-  height: 4px;
-  background: linear-gradient(
-    to right,
-    var(--mint) var(--p),
-    #ffffff24 var(--p)
-  );
-  border-radius: 3px;
-  margin-top: 5px;
 }
 .gold {
   color: var(--gold);
@@ -351,12 +323,8 @@ input[type="number"] {
   body {
     font-size: 13px;
   }
-  #hud,
   #controls {
     gap: 6px;
-  }
-  #hud {
-    top: max(4px, env(safe-area-inset-top));
   }
   #controls {
     bottom: max(6px, env(safe-area-inset-bottom));
@@ -428,17 +396,6 @@ input[type="number"] {
   #controls {
     flex-wrap: wrap;
   }
-  #hud {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 9px;
-  }
-  #hud .big {
-    display: none;
-  }
-  #hud button {
-    padding: 7px;
-  }
   #controls button {
     padding: 6px 9px;
   }
@@ -450,35 +407,16 @@ svg {
   vertical-align: -0.18em;
   pointer-events: none;
 }
-#hud button {
-  min-width: 38px;
-  min-height: 38px;
-}
-#hud #fps:empty {
-  display: none;
-}
 #controls .row button {
   min-width: 40px;
   touch-action: none;
 }
-#hud button,
 #controls button:not(.shot, .hot, .primary) {
   background: #18152be8;
   border-color: #a6a0c63b;
 }
-#hud button:hover,
 #controls button:hover {
   border-color: var(--mint);
-}
-#hud .score {
-  min-width: 22vw;
-}
-#hud b,
-.score {
-  font-variant-numeric: tabular-nums;
-}
-#hud .gold {
-  font-weight: 700;
 }
 #spin {
   background: radial-gradient(circle at 34% 25%, white, #b3a8c9) !important;
@@ -493,30 +431,7 @@ svg {
   margin-right: 8px;
   box-shadow: 0 1px 9px #0006;
 }
-#hud button[disabled] {
-  opacity: 0.6;
-}
 @media (max-width: 520px) {
-  #hud {
-    gap: 4px;
-    justify-content: space-between;
-  }
-  #hud button {
-    min-width: 32px;
-    padding: 5px;
-  }
-  #hud small {
-    letter-spacing: 0.02em;
-    font-size: 8px;
-  }
-  #hud b {
-    font-size: 14px;
-  }
-  #hud #fps {
-    position: fixed;
-    right: 8px;
-    top: 60px;
-  }
   #controls {
     gap: 4px;
   }
@@ -529,26 +444,10 @@ svg {
   }
 }
 @media (max-width: 365px) {
-  #hud b {
-    font-size: 12px;
-  }
-  #hud button {
-    min-width: 28px;
-    padding: 4px;
-  }
   #controls .row button {
     min-width: 26px;
     padding: 5px;
   }
-}
-#hud .art {
-  height: 28px;
-  width: 28px;
-  margin: 0;
-  border-radius: 5px;
-}
-#hud button:has(.art) {
-  padding: 4px 7px;
 }
 @media (max-height: 370px) {
   .menu {
@@ -671,20 +570,7 @@ body:before {
   background: #583e1d;
   border-color: var(--gold);
 }
-#hud .score {
-  white-space: nowrap;
-}
 @media (max-width: 430px) {
-  #hud .score {
-    font-size: 11px;
-  }
-  #hud {
-    gap: 2px;
-  }
-  #hud .art {
-    width: 19px;
-    height: 19px;
-  }
   #controls .scope {
     padding: 5px;
   }

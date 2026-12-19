@@ -97,6 +97,7 @@ export class Table {
 
   yaw = 0;
   pitch = 1.28;
+  inset = 0;
   zoom = 1;
   mode = 0;
   quality = 0;
@@ -432,7 +433,7 @@ export class Table {
     c.updateMatrixWorld();
     let d = 0,
       tan = Math.tan((c.fov * PI) / 360),
-      avail = 1 - (innerHeight < 540 ? 96 : portrait ? 184 : 146) / innerHeight;
+      avail = 1 - (2 * this.inset) / innerHeight;
     for (let x of [-1.39, 1.39])
       for (let z of [-0.756, 0.756]) {
         let v = new V(x, 0.05, z).applyMatrix4(c.matrixWorldInverse);

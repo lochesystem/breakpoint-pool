@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.14.0 • 19 de dezembro de 2026
+
+- Placar compacto com progresso, tacadas e atalhos para Itens e Câmera. Avisos usam a faixa de contexto e o HUD desaparece durante o close da caçapa.
+- Enquadramento ajustado ao tamanho dos controles e às margens seguras do aparelho.
+- Testes de toque e layout em sete tamanhos com dois cenários de pontuação.
+
 ## 0.13.0 • 19 de dezembro de 2026
 
 - Controle flutuante com giro contínuo, ajuste fino e indicador de ângulo. A mira pelo taco continua disponível nos ajustes.

@@ -1,0 +1,353 @@
+/* The match strip has a fixed number of touch targets. Status shares its
+   space with transient feedback so messages never float over the felt. */
+#hud {
+  position: fixed;
+  z-index: 2;
+  top: max(6px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  max-width: 960px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 54px 48px 48px;
+  grid-template-areas: "pause points turns gear camera" "context context context context context";
+  align-items: center;
+  background: linear-gradient(120deg, #191c30, #101321 80%);
+  box-shadow:
+    0 4px 16px #0606144d,
+    inset 0 0 0 1px #ffffff15;
+  border-radius: 16px;
+  color: #f3f6ff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#hud:empty {
+  display: none;
+}
+#hud button {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 48px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #d2d8ec;
+  font:
+    700 10px/1 "Space Grotesk",
+    sans-serif;
+  box-shadow: none;
+}
+#hud button:active {
+  background: #62ffd624;
+  color: var(--mint);
+}
+#hud button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#hud [data-act="pause"] {
+  grid-area: pause;
+}
+#hud [data-act="pause"] svg {
+  stroke-width: 4;
+  color: var(--mint);
+}
+#hud [data-act="camera"] {
+  grid-area: camera;
+}
+#hud :is([data-act="bag"], [data-act="edit"]) {
+  grid-area: gear;
+}
+#hud .points {
+  grid-area: points;
+  margin-inline: 6px;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #dae0f0;
+  container-type: inline-size;
+}
+#hud .points > div:first-child {
+  font-size: clamp(11px, 8.3cqi, 16px);
+  line-height: 1.25;
+}
+#hud strong {
+  font-size: 22px;
+  line-height: 1.1;
+}
+#hud .points strong {
+  font-size: clamp(14px, 11.7cqi, 24px);
+  color: var(--mint);
+}
+#hud .meter {
+  height: 5px;
+  background: #ffffff24;
+  border-radius: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+#hud .meter:before {
+  content: "";
+  display: block;
+  width: var(--p);
+  height: 100%;
+  background: linear-gradient(90deg, #20cabc, var(--mint));
+  border-radius: inherit;
+}
+#hud .turns {
+  grid-area: turns;
+  display: grid;
+  text-align: center;
+  color: #cdd4eb;
+  border-inline: 1px solid #ffffff1c;
+  font-size: 10px;
+  font-weight: 700;
+}
+#hud .turns strong {
+  color: var(--gold);
+}
+#hud .context {
+  grid-area: context;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 28px;
+  margin: 0 10px;
+  border-top: 1px solid #ffffff18;
+  font-size: clamp(10px, 3.3vw, 12px);
+  font-weight: 700;
+  color: #c0c8e0;
+  white-space: nowrap;
+}
+#hud .gold {
+  margin-left: 5px;
+}
+#hud .need {
+  text-transform: uppercase;
+  font-size: 0.94em;
+}
+#hud em {
+  color: var(--mint);
+  font-style: normal;
+  margin-left: 4px;
+}
+#hud #fps:empty,
+#hud .context:has(#toast:not(:empty)) > :not(#toast),
+#hud .context:has(#fps:not(:empty)) .stage {
+  display: none;
+}
+#hud #toast:not(:empty) {
+  position: static;
+  transform: none;
+  animation: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: white;
+}
+#hud #toast br {
+  display: none;
+}
+#hud #toast b {
+  margin-right: 8px;
+}
+@media (min-width: 600px) {
+  #hud {
+    grid-template-columns: 56px minmax(130px, 1fr) minmax(
+        206px,
+        1.4fr
+      ) 68px 56px 56px;
+    grid-template-areas: "pause points context turns gear camera";
+  }
+  #hud .context {
+    border: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    height: 48px;
+    margin: 0 4px;
+    font-size: 12px;
+  }
+  #hud #toast:not(:empty) {
+    white-space: normal;
+    line-height: 1.25;
+    max-height: 45px;
+  }
+  #hud .points {
+    margin: 0 12px;
+  }
+}
+@media (min-width: 800px) {
+  #hud .context {
+    font-size: 14px;
+  }
+  #hud .turns,
+  #hud button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 359px) {
+  #hud .points > div:first-child {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+  #hud .points strong {
+    font-size: 16px;
+  }
+  #hud .points span {
+    font-size: 11px;
+  }
+  #hud .meter {
+    margin-top: 2px;
+    height: 4px;
+  }
+  #hud .context {
+    font-size: 10px;
+    margin: 0 6px;
+  }
+}
+#controls {
+  bottom: max(8px, env(safe-area-inset-bottom));
+  gap: 6px;
+}
+#controls .row {
+  flex-wrap: nowrap;
+}
+#controls .row button,
+#controls button.shot,
+#controls #spin {
+  min-width: 48px;
+  min-height: 48px;
+}
+#controls #spin {
+  width: 48px;
+  height: 48px;
+}
+#controls .row button {
+  padding: 4px;
+}
+#controls button.shot {
+  min-width: 92px;
+}
+#controls .live {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  #controls .live {
+    display: none;
+  }
+  #controls #spin {
+    margin-left: 0;
+  }
+  #spin span {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #11152cde;
+    border-radius: 6px;
+  }
+  #controls .row {
+    gap: 0;
+  }
+  #controls .row span {
+    display: inline;
+    padding-inline: 3px;
+  }
+  #controls button.shot {
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 360px) {
+  #controls .row span {
+    display: none;
+  }
+}
+#hud,
+#controls {
+  transition: opacity 0.18s ease;
+}
+.cinematic #hud,
+.cinematic #controls {
+  opacity: 0;
+}
+.cinematic #hud button,
+.cinematic #controls > * {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud,
+  #controls {
+    transition: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #hud {
+    top: max(3px, env(safe-area-inset-top));
+  }
+  #controls {
+    bottom: max(3px, env(safe-area-inset-bottom));
+  }
+  #controls .row {
+    padding-block: 0;
+  }
+}
+#hud .need {
+  margin-left: auto;
+}
+#controls > button {
+  min-height: 48px;
+}
+@media (min-width: 600px) {
+  #hud .need {
+    margin-left: 0;
+  }
+}
+@media (min-width: 600px) and (max-width: 719px) {
+  #hud {
+    grid-template-columns: 48px minmax(130px, 1fr) minmax(
+        210px,
+        1.55fr
+      ) 56px 48px 48px;
+  }
+  #hud .context {
+    font-size: 11px;
+  }
+  #hud .points {
+    margin: 0 5px;
+  }
+}
+@media (max-width: 380px) {
+  #controls:has(.scope) .row span {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  #controls:has(.scope) {
+    gap: 3px;
+  }
+  #controls:has(.scope) button.shot {
+    min-width: 76px;
+    padding-inline: 4px;
+  }
+}

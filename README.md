@@ -10,11 +10,11 @@ Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que mu
 
 A campanha começa no Boteco com 600 pontos e chega a 240.000 no chefe de Lendas na rota normal sem penalidades. Em **Pausa → Campeonatos**, confira as metas. A média por tacada é recalculada depois de cada jogada.
 
-Mantenha a série encaçapando bolas sem falta. Combine tabelas, bolas longas e duplas. A partir do Clube, ative duas ou mais relíquias que dão pontos, multiplicadores ou dinheiro na mesma jogada para ganhar Sintonia. Abra **Equipamento → Como pontuar** ou consulte a [tabela de pontuação](BALANCING.md).
+Mantenha a série encaçapando bolas sem falta. Combine tabelas, bolas longas e duplas. A partir do Clube, ative duas ou mais relíquias que dão pontos, multiplicadores ou dinheiro na mesma jogada para ganhar Sintonia. Abra **Itens → Como pontuar** ou consulte a [tabela de pontuação](BALANCING.md).
 
 ## Regras da Casa
 
-A cada três mesas, vencer um chefe traz três cartas antes da loja. Toque em uma carta para selecioná-la e confirme em **Aceitar e ir à loja**. Sua escolha se soma às anteriores até a partida terminar. A recompensa da mesa já vencida fica intacta. Consulte **Equipamento → Regras da Casa** durante a partida ou abra a mesma lista na loja.
+A cada três mesas, vencer um chefe traz três cartas antes da loja. Toque em uma carta para selecioná-la e confirme em **Aceitar e ir à loja**. Sua escolha se soma às anteriores até a partida terminar. A recompensa da mesa já vencida fica intacta. Consulte **Itens → Regras da Casa** durante a partida ou abra a mesma lista na loja.
 
 As 12 cartas afetam a física, a pontuação ou o dinheiro. A loja pode compensar alguns efeitos. Por exemplo, **Falta grave** aumenta a penalidade da branca para 250 pontos e a relíquia **Seguro** ainda protege contra ela.
 
@@ -28,7 +28,7 @@ A linha branca termina no primeiro contato com outra bola ou tabela.
 
 A relíquia **Telescópio** libera duas previsões por mesa. Toque em **Prever**, aperte T ou use o botão B padrão. A linha dourada mostra a trajetória da primeira bola atingida até a próxima tacada. Ajuste o ângulo livremente antes de disparar. O taco Oracle prevê os ricochetes da branca. O treino e o laboratório mantêm as duas linhas.
 
-Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra **Equipamento** para conferir a conta da última tacada, ver as relíquias e usar consumíveis. Na loja, **Ofertas** reúne melhorias permanentes para a partida. **Itens** inclui os consumíveis de uso único. Em **Vender**, cada relíquia devolve $2.
+Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra **Itens** para conferir a conta da última tacada, ver as relíquias e usar consumíveis. Na loja, **Ofertas** reúne melhorias permanentes para a partida. **Itens** inclui os consumíveis de uso único. Em **Vender**, cada relíquia devolve $2.
 
 | Ação | Toque e mouse | Teclado ou controle padrão |
 |---|---|---|

@@ -19,6 +19,7 @@ import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
 import "./style.css";
 import "./ui.css";
+import "./hud.css";
 import { icons } from "./icons";
 import { Table } from "./view";
 import { Sound } from "./audio";
@@ -103,7 +104,7 @@ const access: Record<string, string> = {
   pause: "Pausa",
   camera: "Câmera",
   full: "Tela cheia",
-  bag: "Inventário",
+  bag: "Itens e equipamento",
   left: "Esquerda",
   right: "Direita",
   undo: "Desfazer",
@@ -249,6 +250,8 @@ function menu() {
   surface.hidden = true;
   document.body.classList.remove("drawing");
   active = false;
+  document.body.append(toast);
+  document.body.classList.remove("cinematic");
   modal.innerHTML = hud.innerHTML = controls.innerHTML = "";
   home.style.display = "flex";
   say();
@@ -368,6 +371,17 @@ function enter(load = false) {
   if (!view) {
     try {
       view = new Table();
+      // Measure only on layout changes, never in the animation loop.
+      const reserve = () => {
+        if (!active) return;
+        const top = hud.getBoundingClientRect().bottom;
+        const bottom = innerHeight - controls.getBoundingClientRect().top;
+        view.inset = Math.max(top, bottom) + 9;
+      };
+      const bounds = new ResizeObserver(reserve);
+      bounds.observe(hud);
+      bounds.observe(controls);
+      window.addEventListener("resize", reserve);
       applyPrefs();
     } catch {
       panel(
@@ -576,7 +590,7 @@ function help() {
         .join("") +
       "</div><p>" +
       t(
-        "Em Equipamento, confira os bônus e use itens. Ao atingir a meta, toque em Concluir para ir à loja.",
+        "Em Itens, confira os bônus e use itens. Ao atingir a meta, toque em Concluir para ir à loja.",
         "Open Gear to review bonuses and use items. Reach the goal and tap Finish to shop.",
       ) +
       "</p>" +
@@ -601,50 +615,49 @@ function refresh() {
     ][r.boss + 1],
   );
   let progress = Math.min(100, (g.score / g.goal) * 100);
+  const remaining = g.goal - g.score;
+  const pace =
+    !lab && remaining > 0 && g.shots
+      ? fmt(averageNeeded(g.goal, g.score, g.shots)) + t("/tacada", "/shot")
+      : "";
+  const status = lab
+    ? t("Treino livre", "Free play")
+    : remaining <= 0
+      ? t("Meta batida", "Goal met")
+      : t("Faltam ", "Need ") + fmt(remaining) + " pts";
+  const label = lab ? t("Editar", "Edit") : t("Itens", "Gear");
+  const place = lab
+    ? "LAB"
+    : t("Mesa ", "Table ") + (g.level + 1) + "/" + Math.max(24, g.level + 1);
+  const icon = (path: string) =>
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+    path +
+    '"/></svg>';
+  const kit = lab
+    ? "M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"
+    : "M8 8V6a4 4 0 0 1 8 0v2M4 8h16l1 13H3zM9 12a3 3 0 0 0 6 0";
+  const cameraIcon =
+    "M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0";
   hud.innerHTML =
-    btn(t("Pausa", "Pause"), "pause", "ghost") +
-    "<div><small>" +
-    (lab ? "FREE" : r.boss >= 0 ? bosses[r.boss][0] : league(g.level)) +
-    "</small><b>" +
-    (lab ? "LAB" : g.level + 1 + " / " + Math.max(24, g.level + 1)) +
-    "</b></div>" +
-    '<div class="score" style="--p:' +
-    progress +
-    '%"><small>' +
-    (lab
-      ? t("Pontos", "Score")
-      : g.score >= g.goal
-        ? t("Meta batida", "Goal met")
-        : t("Faltam ", "Need ") +
-          fmt(g.goal - g.score) +
-          " pts" +
-          (g.shots
-            ? ' <em class="pace">· ' +
-              fmt(averageNeeded(g.goal, g.score, g.shots)) +
-              t("/tacada", "/shot") +
-              "</em>"
-            : "")) +
-    '</small><b class="mint">' +
-    fmt(g.score) +
-    "</b>" +
-    (lab ? "" : " / " + t("Meta ", "Goal ") + fmt(g.goal)) +
-    "</div>" +
-    "<div><small>" +
-    t("Tacadas", "Shots") +
-    "</small><b>" +
-    (lab ? "∞" : g.shots) +
-    "</b></div>" +
-    (lab ? "" : cash()) +
+    btn("Ⅱ" + t("Pausa", "Pause"), "pause") +
+    `<div class="points" role="group" aria-label="${t("Pontos", "Score")} ${fmt(g.score)} ${lab ? "" : t("de", "of") + " " + fmt(g.goal)}" style="--p:${progress}%">
+      <div><strong>${fmt(g.score)}</strong>${lab ? " pts" : " <span>/ " + fmt(g.goal) + "</span>"}</div>
+      <div class="meter"></div></div>
+    <div class="context">
+      <span class="stage">${place} ${lab ? "" : cash()}</span>
+      <span class="need">${status} <em>${pace}</em></span>
+      <small id="fps"></small>
+    </div>
+    <div class="turns"><strong>${lab ? "∞" : g.shots}</strong>${t("Tacadas", "Shots")}</div>` +
     btn(
-      lab
-        ? t("Editar", "Edit")
-        : `<span>${t("Equipamento", "Gear")}${g.mods.length ? " · " + g.mods.length : ""}</span><small style="color:${finishes[g.cue]}">${cues[g.cue][0]}</small>${g.house.length ? '<em class="ruleCount">' + t("Regras ", "Rules ") + g.house.length + "</em>" : ""}`,
+      icon(kit) + label,
       lab ? "edit" : "bag",
-      "ghost",
+      "",
       !!(world || wind || placing >= 0),
     ) +
-    btn(t("Câmera", "Camera"), "camera", "ghost") +
-    '<small id="fps"></small>';
+    btn(icon(cameraIcon) + t("Câmera", "Camera"), "camera");
+  hud.querySelector(".context")!.append(toast);
+  toast.setAttribute("role", "status");
   if (world || wind) {
     controls.innerHTML = row(
       '<span class="live">' +
@@ -837,6 +850,10 @@ function bag() {
   panel(
     t("Equipamento", "Gear") + " " + cash(),
     "<p>" +
+      league(g.level) +
+      " · " +
+      roundName(g.level) +
+      "<br>" +
       cues[g.cue][0] +
       " · " +
       desc(cues[g.cue]) +
@@ -955,7 +972,7 @@ function shop() {
       : storeTab === 1
         ? "<p>" +
           t(
-            "Uso único. Ative em Equipamento antes de bater.",
+            "Uso único. Ative em Itens antes de bater.",
             "Single use. Activate in Gear before shooting.",
           ) +
           "</p>" +
@@ -2476,6 +2493,7 @@ function loop(now: number) {
     side,
     view.mode,
     view.zoom,
+    view.inset,
     view.pitch,
     view.yaw,
     view.focus,
@@ -2532,6 +2550,7 @@ function loop(now: number) {
   view.cueId = g.cue;
   view.showVectors = lab && vectors;
   view.closeUp = director?.shot ?? null;
+  document.body.classList.toggle("cinematic", (view.closeUp?.mix ?? 0) > 0.08);
   view.draw(
     g.B,
     r,

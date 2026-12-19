@@ -144,8 +144,7 @@
 .choices span {
   margin-right: auto;
 }
-.choices small,
-#hud button small {
+.choices small {
   display: block;
   font-size: 10px;
   letter-spacing: 0.06em;
@@ -207,19 +206,8 @@
   border-left: 3px solid var(--mint);
   padding: 12px;
 }
-#hud {
-  border-radius: 14px;
-  background: #0d0e1fe8;
-  padding: 5px;
-  border: 1px solid #ffffff14;
-}
-#hud button,
 #controls .row button {
   background: #ffffff0b;
-}
-#hud .score {
-  flex: 1;
-  max-width: 350px;
 }
 #controls .row {
   gap: 6px;
@@ -245,9 +233,6 @@
   color: var(--mint) !important;
 }
 @media (max-height: 540px) {
-  #hud {
-    padding: 1px 5px;
-  }
   .studio,
   .market {
     padding: 12px 16px;
@@ -329,24 +314,6 @@
   }
   .market .grid {
     grid-template-columns: 1fr 1fr;
-  }
-  #hud {
-    flex-wrap: wrap;
-    justify-content: space-evenly;
-    gap: 4px;
-  }
-  #hud button {
-    font-size: 12px;
-  }
-  #hud [data-act="bag"],
-  #hud [data-act="camera"] {
-    order: 4;
-    width: 45%;
-    min-height: 31px;
-  }
-  #hud button small {
-    display: inline;
-    margin-left: 5px;
   }
   #controls {
     flex-wrap: wrap;
@@ -469,18 +436,6 @@
   }
   .studio .rack h2 {
     font-size: 30px;
-  }
-}
-#hud button small {
-  display: inline;
-  margin-left: 6px;
-}
-@media (max-width: 420px) {
-  #hud [data-act="bag"] {
-    width: 54%;
-  }
-  #hud [data-act="camera"] {
-    width: 39%;
   }
 }
 .ledger {
@@ -642,22 +597,8 @@
   .ruleCard span {
     font-size: 13px;
   }
-  #hud [data-act="bag"]:has(.ruleCount) {
-    width: 64%;
-  }
-  #hud:has(.ruleCount) [data-act="camera"] {
-    width: 31%;
-  }
-  #hud [data-act="bag"]:has(.ruleCount) small {
-    display: none;
-  }
   .draft footer button {
     font-size: 12px;
-  }
-}
-@media (max-width: 760px) and (orientation: landscape) {
-  #hud [data-act="bag"]:has(.ruleCount) small {
-    display: none;
   }
 }
 .circuit {
@@ -704,10 +645,6 @@
 .pace {
   color: var(--mint);
 }
-.pace {
-  font-style: normal;
-  white-space: nowrap;
-}
 #controls .shot:has(.streak) {
   padding-block: 4px;
 }
@@ -717,19 +654,6 @@
   color: #084840;
 }
 @media (max-width: 640px) {
-  #hud .score {
-    min-width: 128px;
-  }
-  #hud .score small {
-    letter-spacing: 0;
-    font-size: 8px;
-  }
-  #hud .score b {
-    font-size: 13px;
-  }
-  #hud .score {
-    font-size: 10px;
-  }
   .circuit > div {
     padding: 8px;
   }
@@ -746,10 +670,6 @@
   }
   .scoring {
     padding: 5px 10px;
-  }
-  #hud .score small {
-    letter-spacing: 0;
-    font-size: 10px;
   }
 }
 .scoring {
@@ -778,36 +698,6 @@
 }
 .scoring p {
   padding-top: 7px;
-}
-@media (max-width: 380px) {
-  #hud .score {
-    min-width: 0;
-  }
-  #hud .score small {
-    white-space: normal;
-  }
-  #hud .score b {
-    font-size: 12px;
-  }
-  #hud [data-act="pause"] {
-    padding: 3px;
-    font-size: 11px;
-  }
-  #hud .score {
-    font-size: 9px;
-  }
-}
-@media (max-width: 760px) and (orientation: landscape) {
-  #hud .score small {
-    white-space: normal;
-    font-size: 9px;
-  }
-  #hud .score {
-    font-size: 11px;
-  }
-  #hud .score b {
-    font-size: 15px;
-  }
 }
 #aimDial {
   position: fixed;

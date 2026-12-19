@@ -12,9 +12,9 @@ Escolha **Nova partida**, **Classic** e **Começar**. Para mirar, arraste atrás
 
 A linha branca termina no primeiro contato com outra bola ou tabela.
 
-A relíquia **Telescópio** libera duas previsões por mesa. Toque no botão de mira com o número de cargas, aperte T ou use o botão B padrão. A linha dourada mostra a trajetória da primeira bola atingida até a próxima tacada. Ajuste o ângulo livremente antes de disparar. O taco Oracle prevê os ricochetes da branca. O treino e o laboratório mantêm as duas linhas.
+A relíquia **Telescópio** libera duas previsões por mesa. Toque em **Prever**, aperte T ou use o botão B padrão. A linha dourada mostra a trajetória da primeira bola atingida até a próxima tacada. Ajuste o ângulo livremente antes de disparar. O taco Oracle prevê os ricochetes da branca. O treino e o laboratório mantêm as duas linhas.
 
-Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra o diamante no topo para conferir relíquias e usar consumíveis. O botão com o ícone de uma relíquia substitui o diamante após a primeira compra.
+Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma tacada. Uma falta pode derrubar sua pontuação abaixo da meta. Abra **Equipamento** para conferir a conta da última tacada, ver as relíquias e usar consumíveis. Na loja, **Ofertas** reúne melhorias permanentes para a partida. **Itens** inclui os consumíveis de uso único. Em **Vender**, cada relíquia devolve $2.
 
 | Ação | Toque e mouse | Teclado ou controle padrão |
 |---|---|---|
@@ -23,7 +23,7 @@ Ao bater a meta, use **Concluir** para guardar a recompensa ou arrisque mais uma
 | Potência | Distância do puxão para baixo | Tempo segurando Espaço ou o botão de tacada |
 | Efeito | Arraste o ponto na bola branca do painel | Analógico direito e L3 para zerar |
 | Tacada | Bater, puxar e soltar | Solte Espaço ou A |
-| Câmera | Ícone ao lado da tela cheia | C ou Y |
+| Câmera | Botão Câmera | C ou Y |
 | Zoom | Pinça ou roda do mouse | — |
 | Pausa | Botão no canto esquerdo | Esc ou Start |
 

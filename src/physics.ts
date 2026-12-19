@@ -77,6 +77,7 @@ export class World {
   t = 0;
   quiet = 0;
   first = -1;
+  activated = new Set<number>();
   split = false;
   teleported = false;
   constructor(
@@ -85,7 +86,7 @@ export class World {
     public emit = (e: Event) => {},
   ) {}
   step() {
-    let { balls: B, r, emit } = this,
+    let { balls: B, r, emit, activated } = this,
       has = (n: number) => r.mods.includes(n);
     this.t += dt;
     let moving = false;
@@ -102,6 +103,7 @@ export class World {
           let p = (k * (1 - d / radius) * dt) / d;
           b.vx += dx * p;
           b.vy += dy * p;
+          if (y === -H && has(4)) activated.add(4);
         }
       };
       if (this.t < 3.2 && speed(b) > 0.025) {
@@ -169,6 +171,7 @@ export class World {
         b.s *= 0.5;
         b.u *= 0.6;
         b.v *= 0.6;
+        if (has(1) && -vn > 0.08) activated.add(1);
         emit({ kind: "rail", i, j, f: -vn });
       }
       let X = Math.abs(b.x),
@@ -195,6 +198,8 @@ export class World {
             wall((b.x - x) / d, (b.y - y) / d, 0.085 - d, j);
             break;
           }
+          if (has(39) && Math.hypot(x - b.x, y - b.y) >= (x ? 0.067 : 0.062))
+            activated.add(39);
           pot = j;
           break;
         }
@@ -203,6 +208,7 @@ export class World {
         b.out = true;
         emit({ kind: "pot", i, j: pot, f });
         if (b.m === 5 || has(5)) {
+          if (has(5)) activated.add(5);
           for (let c of B)
             if (!c.out) {
               let dx = c.x - b.x,
@@ -261,6 +267,7 @@ export class World {
         if (this.first === -1 && !i) {
           this.first = j;
           if (has(6)) {
+            activated.add(6);
             let gx = b.x + nx * (R * 2 + 0.002),
               gy = b.y + ny * (R * 2 + 0.002);
             if (free(B, gx, gy)) {
@@ -270,7 +277,10 @@ export class World {
             a.vx += nx * f * 0.48;
             a.vy += ny * f * 0.48;
           }
-          if (has(13)) a.u = a.v = a.vx = a.vy = 0;
+          if (has(13)) {
+            activated.add(13);
+            a.u = a.v = a.vx = a.vy = 0;
+          }
         }
         if (f > 0.06) {
           emit({
@@ -280,7 +290,10 @@ export class World {
             f,
             stop: speed(a) < 0.12 && Math.hypot(a.u, a.v) < 0.35,
           });
-          if (this.t < 4 && (has(0) || b.m === 4)) b.mag = 0.48;
+          if (this.t < 4 && (has(0) || b.m === 4)) {
+            b.mag = 0.48;
+            if (has(0)) activated.add(0);
+          }
           if (b.m === 6) {
             a.u = a.v = a.vx = a.vy = 0;
           }
@@ -320,6 +333,7 @@ export class World {
             let cx = b.x - ny * 0.075,
               cy = b.y + nx * 0.075;
             if (free(B, cx, cy)) {
+              activated.add(7);
               this.split = true;
               B.push({ ...make(cx, cy, b.n), vx: -ny, vy: nx });
             }

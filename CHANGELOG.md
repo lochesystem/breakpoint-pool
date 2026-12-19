@@ -1,5 +1,12 @@
 # Histórico
 
+## 0.10.0 • 19 de dezembro de 2026
+
+- Prévia dos oito tacos e opções de partida separadas.
+- Comet passa para +30% de potência, Lotus para +60% de efeito e Jackpot para +$2 por bola.
+- Controles com nomes, efeitos ativos durante a tacada e detalhamento dos pontos em Equipamento.
+- Loja dividida em ofertas, itens e venda.
+
 ## 0.9.3 • 19 de dezembro de 2026
 
 - O taco desaparece no impacto e volta somente na próxima mira.

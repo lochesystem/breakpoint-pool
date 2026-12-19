@@ -4,6 +4,7 @@ import "@fontsource/barlow-condensed/latin-900-italic.css";
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
 import "./style.css";
+import "./ui.css";
 import { icons } from "./icons";
 import { Table } from "./view";
 import { Sound } from "./audio";
@@ -134,7 +135,7 @@ const card = (
     "card " + (active ? "active" : ""),
     off,
   );
-const names = ["C", "B", "A", "S", "S+", "X"];
+
 const art = (i: number) =>
   '<i class="art" style="background-image:url(./perks' +
   Math.floor(i / 20) +
@@ -149,7 +150,7 @@ const relicCard = (
   cost = "",
   on = false,
   off = false,
-) => card(relics[i], act, cost, on, art(i) + names[rarity(i)], off);
+) => card(relics[i], act, cost, on, art(i) + t("Relíquia", "Relic"), off);
 let timeout = 0;
 function say(msg = "", ms = 2200) {
   clearTimeout(timeout);
@@ -238,16 +239,20 @@ function menu() {
       "new",
       get("game", null) ? "ghost" : "primary",
     ) +
-    btn(t("Laboratório", "Lab") + " <span>◎</span>", "lab", "ghost") +
+    btn(
+      t("Desafio diário", "Daily challenge") + " <span>↗</span>",
+      "daily",
+      "ghost",
+    ) +
     row(
       btn(t("Treino", "Practice"), "practice", "ghost"),
-      btn(t("Desafio diário", "Daily challenge"), "daily", "ghost"),
+      btn(t("Laboratório", "Lab"), "lab", "ghost"),
     ) +
     row(
       btn(t("Coleção", "Collection"), "collection", "ghost"),
       btn(t("Ajustes", "Settings"), "settings", "ghost"),
-      btn("?", "help", "ghost"),
-      btn("⛶", "full", "ghost"),
+      btn(t("Ajuda", "Help"), "help", "ghost"),
+      btn(t("Tela cheia", "Fullscreen"), "full", "ghost"),
     ) +
     "</div>";
 }
@@ -256,67 +261,83 @@ function starterKit(g: Run) {
   if (g.loadout === 2) for (let i of [2, 7]) g.deck[i].m = 3;
   if (g.loadout === 3) [5, 10, 4].forEach((m, i) => (g.deck[i].m = m));
 }
+let optionsOpen = false;
+const finishes = [
+  "#d99e55",
+  "#ff6633",
+  "#75ffff",
+  "#f66eff",
+  "#ababbb",
+  "#ffca29",
+  "#6afa96",
+  "#84df36",
+];
+const specialty = () => [
+  t("Controle", "Control"),
+  t("Potência", "Power"),
+  t("Precisão", "Aim"),
+  t("Efeito", "Spin"),
+  t("Impacto", "Impact"),
+  t("Dinheiro", "Cash"),
+  t("Fôlego", "Stamina"),
+  t("Combo", "Combo"),
+];
+const advice = () => [
+  t(
+    "Comece aqui para aprender a dosar a força. Uma puxada de 50% entrega 50% de força.",
+    "Learn the basics. A 50% pull delivers 50% power.",
+  ),
+  t(
+    "Abra o grupo de bolas com força. Uma puxada de 50% bate como 65% no Classic.",
+    "Break clusters apart. A 50% pull hits like 65% with Classic.",
+  ),
+  t(
+    "Planeje rebotes. A linha mostra onde a branca vai depois de tocar a borda.",
+    "Plan banks. Follow the cue ball guide past the cushion.",
+  ),
+  t(
+    "Arraste o ponto vermelho para baixo para puxar a branca de volta após o contato.",
+    "Drag the red dot down for stronger draw after contact.",
+  ),
+  t(
+    "Atravesse grupos de bolas. A branca perde menos velocidade ao bater de frente.",
+    "Drive through clusters. The cue ball retains speed on head-on hits.",
+  ),
+  t(
+    "Com duas bolas no bolso, você ganha $4 para investir na próxima loja.",
+    "Sink two balls to earn $4 for the next shop.",
+  ),
+  t(
+    "Use a tacada extra para preparar a próxima jogada. Puxe mais nas longas.",
+    "Use your extra shot to set up the next. Pull farther on long shots.",
+  ),
+  t(
+    "Encaçape duas de uma vez para somar +1 ao multiplicador antes de dobrar o combo.",
+    "Sink two to add 1 to the multiplier before the combo doubles it.",
+  ),
+];
+function stick(i: number) {
+  return `<div class="stick" style="--tone:${finishes[i]}"><i></i></div>`;
+}
 function newRun() {
+  let locked = cue > stats.tables + 1;
+  let sets = [
+    t("Resina", "Resin"),
+    t("Metal", "Metal"),
+    t("Fortuna", "Fortune"),
+    t("Caos", "Chaos"),
+  ];
+  let content = optionsOpen
+    ? `<div class="settingsGrid"><div><h3>${t("Dificuldade", "Difficulty")}</h3>${btn(hard ? "Expert" : "Normal", "hard", hard ? "hot" : "")} <p>${t("Toque para alternar. Expert aumenta as metas em 40%.", "Tap to switch. Expert raises targets by 40%.")}</p><label>${t("Código da partida", "Run seed")} <input type="number" min="0" id="seed" value="${seed}"></label><p>${t("Repita o código para jogar a mesma sequência.", "Reuse this code for the same sequence.")}</p></div><div><h3>${t("Conjunto de bolas", "Ball set")}</h3>${sets.map((s, i) => btn(s + " · " + [t("15 bolas padrão", "15 standard balls"), t("1, 4 e 7 com +80% de massa", "1, 4, 7 gain 80% mass"), t("3 e 8 valem +$4 cada", "3 and 8 pay $4 each"), t("Plasma, cristal e ímã", "Plasma, crystal and magnet")][i] + (stats.tables < i * 3 ? " · " + t("Vença ", "Clear ") + i * 3 + t(" mesas", " tables") : ""), "loadout" + i, loadout === i ? "primary" : "", stats.tables < i * 3)).join("")}</div></div>`
+    : `<div class="rack"><article style="--tone:${finishes[cue]}"><small>0${cue + 1} / 08 &nbsp; · &nbsp; ${specialty()[cue]}</small><h2>${cues[cue][0]}</h2>${stick(cue)}<strong>${desc(cues[cue])}</strong><p>${advice()[cue]}</p></article>
+<div class="choices">${cues.map((a, i) => btn(`<em style="background:${finishes[i]}"></em><span>${a[0]}<small>${specialty()[i]}</small></span>${i > stats.tables + 1 ? '<i class="lock"></i>' : cue === i ? '<i class="check"></i>' : ""}`, "starter" + i, cue === i ? "picked" : "")).join("")}</div></div>`;
   panel(
-    t("Escolha seu taco", "Choose your cue"),
-    row(
-      '<label>Seed <input type="number" id="seed" min="0" value="' +
-        seed +
-        '"></label>',
-      btn(hard ? "Expert" : t("Normal", "Normal"), "hard", hard ? "hot" : ""),
-    ) +
-      row(
-        ...[
-          t("Resina", "Resin"),
-          t("Metal", "Metal"),
-          t("Fortuna", "Fortune"),
-          t("Caos", "Chaos"),
-        ].map((name, i) =>
-          btn(
-            name + (stats.tables < i * 3 ? " • " + i * 3 : ""),
-            "loadout" + i,
-            loadout === i ? "primary" : "",
-            stats.tables < i * 3,
-          ),
-        ),
-      ) +
-      "<p>" +
-      [
-        t("15 bolas clássicas.", "15 classic balls."),
-        t("Bolas 1, 4 e 7 de aço.", "Steel balls 1, 4 and 7."),
-        t("Bolas 3 e 8 de ouro.", "Gold balls 3 and 8."),
-        t(
-          "Plasma, cristal e ímã nas três primeiras bolas.",
-          "Plasma, crystal and magnet on the first three balls.",
-        ),
-      ][loadout] +
-      "</p>" +
-      grid(
-        cues.map((c, i) =>
-          card(
-            c,
-            "starter" + i,
-            i > stats.tables + 1
-              ? t("Vença ", "Clear ") + (i - 1) + t(" mesas", " tables")
-              : "",
-            cue === i,
-            "╱ " + (i + 1),
-            i > stats.tables + 1,
-          ),
-        ),
-      ) +
-      "<footer>" +
-      row(back(), btn(t("Começar", "Start") + " →", "start", "primary")) +
-      "</footer>" +
-      (get("game", null)
-        ? "<small>" +
-          t(
-            "Começar substitui a partida salva.",
-            "Starting replaces your saved run.",
-          ) +
-          "</small>"
-        : ""),
+    "",
+    `<header>${btn(t("Tacos", "Cues"), "config0", optionsOpen ? "" : "tabOn")}${btn(t("Opções", "Options"), "config1", optionsOpen ? "tabOn" : "")}<span>${hard ? "Expert" : "Normal"} · ${sets[loadout]}</span></header>${content}
+<footer>${back()}<span>${locked ? t("Desbloqueie com ", "Unlock with ") + (cue - 1) + t(" vitória(s)", " win(s)") : get("game", null) ? t("Substitui o jogo salvo", "Replaces saved run") : ""}</span>${btn(t("Começar", "Start") + " →", "start", "primary", locked)}</footer>`,
+    "",
   );
+  modal.firstElementChild!.classList.add("studio");
 }
 function enter(load = false) {
   if (!view) {
@@ -418,27 +439,49 @@ function resetCam() {
   orbit = false;
 }
 function help() {
+  const steps = [
+    [
+      t("Mire", "Aim"),
+      t(
+        "Arraste atrás da branca, do lado do cabo. A bola segue no sentido oposto. Ajuste nas setas de Mira fina.",
+        "Drag behind the cue ball, toward the grip. Fine tune with the arrows.",
+      ),
+    ],
+    [
+      t("Dê efeito", "Spin"),
+      t(
+        "Arraste o ponto vermelho. Em cima, a branca avança. Embaixo, recua. No centro, segue sem efeito.",
+        "Drag the red dot up to follow, down to draw or back to center for no spin.",
+      ),
+    ],
+    [
+      t("Puxe e solte", "Shoot"),
+      t(
+        "Toque em Bater para travar a mira. Puxe para baixo na mesa e solte. Volte ao início do gesto para cancelar.",
+        "Tap Shoot to lock your aim, pull down on the table and release. Drag back up to cancel.",
+      ),
+    ],
+    [
+      t("Bata a meta", "Score"),
+      t(
+        "Cada bola vale 100 + 10 vezes o número. Cada borda diferente soma 0,5 ao multiplicador. Duas bolas dobram a pontuação. Perder a branca custa 100 pontos.",
+        "Each ball scores 100 plus ten times its number. Each different rail adds 0.5 to the multiplier. Two pots double the score. A scratch costs 100 points.",
+      ),
+    ],
+  ];
   panel(
     t("A primeira tacada", "First shot"),
-    "<p>" +
+    '<div class="steps">' +
+      steps
+        .map(
+          ([title, body], i) =>
+            `<section><h3><b>0${i + 1}</b> ${title}</h3><p>${body}</p></section>`,
+        )
+        .join("") +
+      "</div><p>" +
       t(
-        "Puxe o taco por trás da branca, no sentido oposto ao alvo. A linha branca termina no primeiro contato. Com Telescópio, ative a linha dourada em até duas tacadas por mesa. Use ‹ › para ajustar o ângulo.",
-        "Drag behind the cue ball, away from your target. The line stops at contact. Telescope reveals the target path on two shots per table. Use ‹ › for fine aim.",
-      ) +
-      "</p><p>" +
-      t(
-        "Arraste o ponto vermelho na bola do painel. Acima do centro dá avanço, abaixo dá recuo e os lados mudam a saída da tabela. Toque no centro para zerar.",
-        "Drag the red dot on the cue control for follow, draw or side spin. Tap its center to reset.",
-      ) +
-      "</p><p>" +
-      t(
-        "Toque em BATER para travar a mira. Puxe para baixo em qualquer ponto da mesa e solte. Quanto mais puxar, mais forte a tacada. Volte ao início para cancelar. Some pontos até atingir a meta para abrir a loja. Cada bola vale 100 + 10 vezes o número. Tabelas e duplas multiplicam pontos. A branca custa 100 pontos.",
-        "Tap SHOOT to lock aim. Drag down anywhere on the table and release. Pull farther for a stronger shot. Return to your starting point to cancel. Reach the target to open the shop. Each ball scores 100 plus 10 times its number. Banks and doubles multiply points. A scratch costs 100 points.",
-      ) +
-      "</p><p>" +
-      t(
-        "Compre melhorias entre mesas. A cada terceira mesa há um chefe. Arraste no modo órbita e use pinça para zoom. Teclado usa setas, espaço e C.",
-        "Shop between tables. Every third table has a boss. Drag in orbit mode and pinch to zoom. Keyboard uses arrows, space and C.",
+        "Em Equipamento, confira os bônus e use itens. Ao atingir a meta, toque em Concluir para ir à loja.",
+        "Open Gear to review bonuses and use items. Reach the goal and tap Finish to shop.",
       ) +
       "</p>" +
       btn(t("Entendi", "Got it"), "close", "primary"),
@@ -462,7 +505,7 @@ function refresh() {
   );
   let progress = Math.min(100, (g.score / g.goal) * 100);
   hud.innerHTML =
-    btn("Ⅱ", "pause", "ghost") +
+    btn(t("Pausa", "Pause"), "pause", "ghost") +
     "<div><small>" +
     (lab ? "FREE" : r.boss >= 0 ? bosses[r.boss][0] : t("Mesa", "Table")) +
     "</small><b>" +
@@ -489,22 +532,24 @@ function refresh() {
     (lab ? "" : cash()) +
     btn(
       lab
-        ? "LAB"
-        : g.mods.length
-          ? art(g.mods[g.mods.length - 1]) + " " + g.mods.length
-          : "◆ 0",
+        ? t("Editar", "Edit")
+        : `<span>${t("Equipamento", "Gear")}${g.mods.length ? " · " + g.mods.length : ""}</span><small style="color:${finishes[g.cue]}">${cues[g.cue][0]}</small>`,
       lab ? "edit" : "bag",
       "ghost",
       !!(world || wind || placing >= 0),
     ) +
-    btn(["◫", "◩", "◎", "↻"][view.mode], "camera", "ghost") +
-    btn("⛶", "full", "ghost") +
+    btn(t("Câmera", "Camera"), "camera", "ghost") +
     '<small id="fps"></small>';
   if (world || wind) {
     controls.innerHTML = row(
-      btn("½×", "slow", slow ? "primary" : ""),
+      '<span class="live">' +
+        cues[g.cue][0] +
+        " · " +
+        desc(cues[g.cue]) +
+        "</span>",
+      btn(t("Devagar", "Slow") + " ½×", "slow", slow ? "primary" : ""),
       lab ? btn(paused ? "▶" : "Ⅱ", "freeze") + btn("▷|", "step") : "",
-      btn("4×", "skip", skip ? "primary" : ""),
+      btn(t("Acelerar", "Speed up") + " 4×", "skip", skip ? "primary" : ""),
     );
     return;
   }
@@ -520,8 +565,14 @@ function refresh() {
     (50 + side * 40) +
     "%;top:" +
     (50 - top * 40) +
-    '%"></i></button>' +
-    row(btn("‹", "left"), btn("›", "right")) +
+    '%"></i><span>' +
+    t("Efeito", "Spin") +
+    "</span></button>" +
+    row(
+      btn("‹", "left"),
+      "<span>" + t("Mira fina", "Aim") + "</span>",
+      btn("›", "right"),
+    ) +
     btn(
       (g.boost ? "2× " : "") + t("Bater", "Shoot"),
       "shoot",
@@ -529,10 +580,10 @@ function refresh() {
       !lab && g.shots <= 0,
     ) +
     (lab
-      ? btn("↺", "undo", "", !before)
+      ? btn(t("Desfazer", "Undo"), "undo", "", !before)
       : g.mods.includes(15)
         ? btn(
-            "◎ " + g.scope,
+            t("Prever ", "Preview ") + g.scope,
             "scope",
             g.scoped ? "scope activeScope" : "scope",
             !g.scope || g.scoped || !g.shots,
@@ -558,10 +609,11 @@ function pause() {
       lastResult +
       row(
         btn(t("Continuar", "Resume"), "close", "primary"),
+        btn(t("Tela cheia", "Fullscreen"), "full"),
         btn(t("Câmera inicial", "Reset view"), "reset"),
         btn(t("Seguir branca", "Follow cue"), "focus"),
         btn(t("Ajustes", "Settings"), "settings"),
-        btn("?", "help"),
+        btn(t("Ajuda", "Help"), "help"),
         btn("Menu", "menu", "ghost"),
       ),
   );
@@ -659,28 +711,31 @@ function bag() {
       cues[g.cue][0] +
       " · " +
       desc(cues[g.cue]) +
+      "<br>" +
+      advice()[g.cue] +
       "</p>" +
       lastResult +
       row(
         back(),
-        btn(
-          t("Desfazer", "Undo"),
-          "undo",
-          "",
-          !before || !g.mods.includes(8) || g.used,
-        ),
-        btn("+1 $4", "extra", "", g.money < 4 || !g.mods.includes(9)),
+        g.mods.includes(8)
+          ? btn(t("Desfazer", "Undo"), "undo", "", !before || g.used)
+          : "",
+        g.mods.includes(9)
+          ? btn(t("Tacada extra $4", "Extra shot $4"), "extra", "", g.money < 4)
+          : "",
         ...g.items.map((n, i) =>
-          btn(
-            consumables()[i] + " (" + n + ")",
-            "use" + i,
-            "",
-            !n ||
-              (i === 0 && g.boost) ||
-              (i === 3 && g.slick) ||
-              (i === 4 && g.portal) ||
-              (i === 5 && g.B.filter((b) => b.n && !b.out).length < 2),
-          ),
+          !n
+            ? ""
+            : btn(
+                consumables()[i] + " (" + n + ") · " + itemTips()[i],
+                "use" + i,
+                "",
+                !n ||
+                  (i === 0 && g.boost) ||
+                  (i === 3 && g.slick) ||
+                  (i === 4 && g.portal) ||
+                  (i === 5 && g.B.filter((b) => b.n && !b.out).length < 2),
+              ),
         ),
       ) +
       "<h3>" +
@@ -692,15 +747,19 @@ function bag() {
       "</h3>" +
       grid(g.mods.map((i) => relicCard(i, "noop"))) +
       "<p>" +
-      g.deck
+      (g.deck
+        .filter((b) => b.m || b.enchant)
         .map(
           (b) =>
             b.n +
             " · " +
             materials[b.m][0] +
+            " · " +
+            desc(materials[b.m]) +
             (b.enchant ? " " + enchants()[b.enchant] : ""),
         )
-        .join(" / ") +
+        .join("<br>") ||
+        t("Todas as bolas são padrão.", "All balls are standard.")) +
       "</p>" +
       back(),
   );
@@ -712,57 +771,126 @@ function price(id: number) {
       (g.mods.includes(35) ? 2 : 0),
   );
 }
+let storeTab = 0;
 function shop() {
   if (!mayAdvance(g)) return;
   g.phase = "shop";
   save();
-  let off = g.offer.map((id, i) => {
-    if (id < 0) return "";
-    let p = price(id),
-      act = "buy" + i,
-      c = "$" + p;
-    return id < 40
-      ? relicCard(id, act, c, false, g.money < p || g.mods.length >= g.slots)
-      : card(
-          id < 48 ? cues[id - 40] : materials[id - 48],
-          act,
-          c,
-          false,
-          id < 48 ? "╱" : "◉",
-          g.money < p || g.cue === id - 40,
-        );
-  });
+  const full = g.mods.length >= g.slots;
+  let off = g.offer
+    .map((id, i) => {
+      if (id < 0) return "";
+      let p = price(id),
+        relic = id < 40,
+        isCue = !relic && id < 48,
+        owned = isCue && g.cue === id - 40;
+      let caption = relic
+        ? t("Relíquia", "Relic")
+        : isCue
+          ? t("Substitui ", "Replaces ") + cues[g.cue][0]
+          : t("Aplicar a uma bola", "Apply to one ball");
+      let priceText = owned
+        ? t("Equipado", "Equipped")
+        : relic && full
+          ? t("Sem espaço", "Full")
+          : g.money < p
+            ? t("Faltam $", "Need $") + (p - g.money)
+            : t("Comprar $", "Buy $") + p;
+      return card(
+        relic ? relics[id] : isCue ? cues[id - 40] : materials[id - 48],
+        "buy" + i,
+        priceText,
+        false,
+        (relic ? art(id) : isCue ? stick(id - 40) : "◉ ") + caption,
+        g.money < p || (relic && full) || owned,
+      );
+    })
+    .filter(Boolean);
+  let shopBody =
+    storeTab === 0
+      ? grid(off) +
+        (off.length ? "" : t("Ofertas esgotadas.", "Sold out.")) +
+        row(
+          btn(
+            t("Renovar ofertas", "Refresh offers") + " · $2",
+            "reroll",
+            "",
+            g.money < 2,
+          ),
+          btn(t("Editar bolas", "Edit balls"), "deck"),
+          btn(
+            t("+1 espaço", "Add slot") + " · $9",
+            "slot",
+            "",
+            g.money < 9 || g.slots >= 8,
+          ),
+        )
+      : storeTab === 1
+        ? "<p>" +
+          t(
+            "Uso único. Ative em Equipamento antes de bater.",
+            "Single use. Activate in Gear before shooting.",
+          ) +
+          "</p>" +
+          grid(
+            consumables().map((s, i) =>
+              btn(
+                "<h3>" +
+                  s +
+                  "</h3><span>" +
+                  itemTips()[i] +
+                  "</span><b>" +
+                  t("Comprar", "Buy") +
+                  " $3 · " +
+                  t("Em mãos ", "Owned ") +
+                  g.items[i] +
+                  "</b>",
+                "item" + i,
+                "card",
+                g.money < 3,
+              ),
+            ),
+          )
+        : g.mods.length
+          ? grid(
+              g.mods.map((i) =>
+                relicCard(i, "sell" + i, t("Vender +$2", "Sell +$2")),
+              ),
+            )
+          : "<p>" +
+            t(
+              "Você ainda não tem relíquias para vender.",
+              "No relics to sell yet.",
+            ) +
+            "</p>";
   panel(
-    t("Bazar", "Shop") + " " + cash(),
-    row(
-      btn(t("Escolher mesa", "Pick table") + " →", "route", "primary"),
-      btn("↻ $2", "reroll", "", g.money < 2),
-      btn(t("Bolas", "Balls") + " " + g.deck.length, "deck"),
-      btn("+◆ $9", "slot", "", g.money < 9 || g.slots >= 8),
-    ) +
-      grid(off) +
-      row(
-        ...consumables().map((s, i) =>
-          btn(s + " $3", "item" + i, "", g.money < 3),
-        ),
-      ) +
-      "<small>" +
-      t("Vender relíquias", "Sell relics") +
-      " " +
-      g.mods.length +
-      "/" +
-      g.slots +
-      "</small>" +
-      row(...g.mods.map((i) => btn(relics[i][0] + " +$2", "sell" + i))),
+    t("Loja", "Shop") + " " + cash(),
+    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header>${shopBody}<footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
     t("Mesa ", "Table ") +
       (g.level + 1) +
-      t(" vencida • ", " cleared • ") +
+      t(" vencida · ", " cleared · ") +
       g.score +
-      " / " +
-      g.goal +
       " pts",
   );
+  modal.firstElementChild!.classList.add("market");
 }
+function itemTips() {
+  return [
+    t("Dobra os pontos da próxima tacada.", "Double next shot score."),
+    t("Ganhe uma tacada agora.", "Add one shot now."),
+    t(
+      "Coloque a branca em um ponto livre.",
+      "Place the cue ball anywhere free.",
+    ),
+    t("Menos atrito na próxima tacada.", "Less friction for one shot."),
+    t("Abre uma caçapa extra por uma tacada.", "Extra pocket for one shot."),
+    t(
+      "Troque de lugar as duas primeiras bolas restantes.",
+      "Swap the first two remaining balls.",
+    ),
+  ];
+}
+
 function deck() {
   panel(
     t("Conjunto", "Ball set") + " " + cash(),
@@ -898,12 +1026,12 @@ function force(p = power) {
   return (
     p *
     0.058 *
-    (g.cue === 1 ? 1.18 : g.cue === 6 ? 0.8 : 1) *
+    (g.cue === 1 ? 1.3 : g.cue === 6 ? 0.8 : 1) *
     (g.mods.includes(12) ? 1.3 : 1)
   );
 }
 function spin() {
-  return g.cue === 3 ? 1.35 : 1;
+  return g.cue === 3 ? 1.6 : 1;
 }
 type Source = "touch" | "keyboard" | "pad";
 let stroke: {
@@ -938,7 +1066,9 @@ function startStroke(source: Source) {
   document.body.classList.add("drawing");
   surface.innerHTML =
     '<div class="pullCue"><i></i></div><div class="strokePrompt"><div><small>' +
-    t("Mira travada", "Aim locked") +
+    cues[g.cue][0] +
+    " · " +
+    desc(cues[g.cue]) +
     '</small><strong id="strokeHint"></strong></div>' +
     btn(t("Cancelar", "Cancel"), "cancelStroke", "ghost") +
     "</div>";
@@ -1079,17 +1209,30 @@ function impact() {
       if (e.f > 1.5) view.burst(b.x, b.y, 0xffcd88, 4);
     }
   });
+  for (const id of [3, 12]) if (g.mods.includes(id)) world.activated.add(id);
   refresh();
 }
 function finish() {
+  const triggered = [...(world?.activated || [])].map((i) => relics[i][0]);
   audio.roll(0);
   world = null;
   skip = false;
   audio.heat = 0;
-  let result = tally(g, events, power);
+  let result = tally(g, events, power, cfg.en);
   let { n, points, base, mult, penalty, cash: income, labels } = result;
+  const highlights = [
+    ...labels.filter((l) =>
+      [cues[g.cue][0], ...g.mods.map((i) => relics[i][0])].some((name) =>
+        l.startsWith(name + " "),
+      ),
+    ),
+    ...triggered,
+    ...labels,
+  ];
   lastResult =
-    '<p class="breakdown">' +
+    '<p class="breakdown"><small>' +
+    t("Última tacada", "Last shot") +
+    "</small>" +
     base +
     " × " +
     Number(mult.toFixed(2)) +
@@ -1099,9 +1242,17 @@ function finish() {
     " pts</b>" +
     (income ? " • +$" + income : "") +
     "<br>" +
-    labels.join(" • ") +
+    labels.join(" · ") +
+    (triggered.length
+      ? "<br>" + t("Efeitos ativos · ", "Effects · ") + triggered.join(" · ")
+      : "") +
     "</p>";
-  say(n || penalty ? lastResult : t("Sem encaçapadas", "No pots"), 1950);
+  say(
+    n || penalty || highlights.length
+      ? `<b>${points} pts</b> ${income ? " +$" + income : ""}<br>${[...new Set(highlights)].slice(0, 2).join(" · ")}`
+      : t("Sem encaçapadas", "No pots"),
+    2400,
+  );
   if (n && points > 0) {
     let target = toast.querySelector("b"),
       start = performance.now();
@@ -1182,6 +1333,7 @@ function clear() {
   stats.tables++;
   put("stats", stats);
   g.roll = 0;
+  storeTab = 0;
   offers(g);
   say();
   if (g.level === 23) {
@@ -1304,7 +1456,16 @@ function dispatch(id: string) {
           row(back(), btn(t("Começar", "Start"), "start", "primary")),
       );
       break;
+    case "market":
+      storeTab = i;
+      shop();
+      break;
+    case "config":
+      optionsOpen = !!i;
+      newRun();
+      break;
     case "new":
+      optionsOpen = false;
       loadout = 0;
       seed = Math.floor(Math.random() * 999999);
       cue = 0;
@@ -1952,6 +2113,18 @@ function loop(now: number) {
         finish();
         break;
       }
+    }
+  }
+  if (world?.activated.size) {
+    const activeEffect = [...world.activated][world.activated.size - 1];
+    const live = controls.querySelector<HTMLElement>(".live");
+    if (live && live.dataset.effect !== String(activeEffect)) {
+      live.dataset.effect = String(activeEffect);
+      live.innerHTML =
+        art(activeEffect) +
+        relics[activeEffect][0] +
+        " · " +
+        desc(relics[activeEffect]);
     }
   }
   physicsMs = performance.now() - begin;

@@ -74,12 +74,12 @@ export const relics = [
   ["Vórtice", "Raio de captura +9 mm", "Capture radius +9 mm"],
 ];
 export const cues = [
-  ["Classic", "Equilibrado", "Balanced"],
-  ["Comet", "+18% de força", "+18% power"],
+  ["Classic", "Força e efeito padrão", "Standard power and spin"],
+  ["Comet", "+30% de força", "+30% power"],
   ["Oracle", "Mira longa com tabelas da branca", "Long cue guide with banks"],
-  ["Lotus", "+35% de efeito", "+35% spin"],
-  ["Titan", "Branca mais pesada", "Heavy cue ball"],
-  ["Jackpot", "+$1 por bola", "+$1 per pot"],
+  ["Lotus", "+60% de efeito", "+60% spin"],
+  ["Titan", "Branca com +45% de massa", "Cue ball mass +45%"],
+  ["Jackpot", "+$2 por bola", "+$2 per pot"],
   ["Zen", "+1 tacada, −20% de força", "+1 shot, −20% power"],
   ["Viper", "+0,5× por bola", "+0.5× per pot"],
 ];
@@ -244,7 +244,17 @@ export function config(g: Run) {
   }
   return r;
 }
-export function tally(g: Run, events: Event[], power: number) {
+export function tally(g: Run, events: Event[], power: number, en = false) {
+  const t = (pt: string, english: string) => (en ? english : pt);
+  const gains = new Map<string, number[]>();
+  function gain(name: string, b = 0, m = 0, c = 0) {
+    let v = gains.get(name) || [0, 0, 0];
+    gains.set(name, [v[0] + b, v[1] + m, v[2] + c]);
+    base += b;
+    mult += m;
+    cash += c;
+  }
+
   let h = (i: number) => g.mods.includes(i),
     pots = events.filter((e) => e.kind === "pot" && e.i).map((e) => g.B[e.i]),
     scratch = g.B[0].out;
@@ -257,30 +267,36 @@ export function tally(g: Run, events: Event[], power: number) {
     labels: string[] = [];
   function add(id: number, b: number, m = 0, c = 0) {
     if (h(id) && (b || m || c)) {
-      base += b;
-      mult += m;
-      cash += c;
-      labels.push(relics[id][0]);
+      gain(relics[id][0], b, m, c);
     }
   }
   for (let b of pots) {
-    base += 100 + 10 * b.n + (b.m === 8 ? 350 : 0);
-    if (b.enchant === 1) cash += 2;
-    if (b.enchant === 2) mult += 0.65;
-    if (b.enchant === 3) base += 120;
-    if (b.m === 2) mult += 2;
-    if (b.m === 3) cash += 4;
+    gain(t("Bolas", "Balls"), 100 + 10 * b.n);
+    if (b.enchant)
+      gain(
+        t("Encanto", "Enchant"),
+        b.enchant === 3 ? 120 : 0,
+        b.enchant === 2 ? 0.65 : 0,
+        b.enchant === 1 ? 2 : 0,
+      );
+    if ([2, 3, 8].includes(b.m))
+      gain(
+        materials[b.m][0],
+        b.m === 8 ? 350 : 0,
+        b.m === 2 ? 2 : 0,
+        b.m === 3 ? 4 : 0,
+      );
     if (b.n === 7) add(10, 777);
     add(11, 0, b.n % 2 ? 0 : 0.5, b.n % 2);
     add(18, 0, 0, 2);
     add(b.n > 8 ? 26 : 25, b.n > 8 ? 90 : 80);
     if (b.m) add(27, 0, 1);
     add(37, 45);
-    if (g.cue === 5) cash++;
-    if (g.cue === 7) mult += 0.5;
+    if (g.cue === 5) gain("Jackpot", 0, 0, 2);
+    if (g.cue === 7) gain("Viper", 0, 0.5);
   }
   if (!rails.length) {
-    base += 25;
+    gain(t("Direta", "Direct"), 25);
     add(31, 150);
   }
   if (
@@ -289,29 +305,23 @@ export function tally(g: Run, events: Event[], power: number) {
     events.some((e) => e.kind === "hit" && !e.i && e.stop) &&
     hits === 1
   ) {
-    base += 45;
-    labels.push("Perfect Stop");
+    gain(t("Parada perfeita", "Perfect stop"), 45);
   }
   if (n && pots.some((b) => b.n === 8) && rails.length >= 2) {
-    mult += 1;
-    labels.push("Blackout");
+    gain("Blackout", 0, 1);
   }
-  mult += new Set(rails.map((e) => e.j)).size * 0.5;
-  base += 50 * Math.min(6, Math.max(0, hits - 1));
+  if (rails.length)
+    gain(t("Tabelas", "Banks"), 0, new Set(rails.map((e) => e.j)).size * 0.5);
+  if (hits > 1) gain(t("Colisões", "Hits"), 50 * Math.min(6, hits - 1));
   if (n > 1) {
-    labels.push(
-      n === 2 ? "Double Drop" : n === 3 ? "Triple Threat" : "Avalanche",
-    );
     add(28, 0, 2);
     if (pots.slice(1).every((b, i) => b.n === pots[i].n + 1)) {
-      labels.push("Royal Run");
-      mult += 2;
+      gain(t("Sequência", "Sequence"), 0, 2);
     }
   }
-  if (rails.length >= 3) labels.push("Bank Master");
+
   if (hits >= 3) {
     add(22, 0, 1);
-    labels.push("Domino");
   }
   if (hits >= 6) add(33, 300);
   add(2, 0, 0.12 * Math.min(hits, 10));
@@ -322,22 +332,41 @@ export function tally(g: Run, events: Event[], power: number) {
   add(32, 0, 2);
   add(34, 35 * g.shots);
   if (!scratch) add(38, 0, 1);
-  mult *= 2 ** Math.min(3, Math.max(0, n - 1));
-  if (g.boost) mult *= 2;
-  if (h(17) && !g.shots) mult *= 2;
-  if (h(30) && !g.turn) mult *= 2;
-  if (h(23) && pots.some((b) => b.n === 8)) mult *= 3;
+  function factor(name: string, x: number) {
+    mult *= x;
+    labels.push(name + " ×" + x);
+  }
+  if (n > 1) factor("Combo", 2 ** Math.min(3, n - 1));
+  if (g.boost) factor(t("Dobrar", "Double"), 2);
+  if (h(17) && !g.shots) factor(relics[17][0], 2);
+  if (h(30) && !g.turn) factor(relics[30][0], 2);
+  if (h(23) && pots.some((b) => b.n === 8)) factor(relics[23][0], 3);
   if (boss(g) === 3)
-    mult *= events.some(
-      (e) =>
-        e.kind === "pot" &&
-        e.i === g.B.findIndex((b) => b.n && (!b.out || pots.includes(b))),
-    )
-      ? 3
-      : 0.5;
+    factor(
+      bosses[3][0],
+      events.some(
+        (e) =>
+          e.kind === "pot" &&
+          e.i === g.B.findIndex((b) => b.n && (!b.out || pots.includes(b))),
+      )
+        ? 3
+        : 0.5,
+    );
   if (boss(g) === 5) {
     if (g.money) g.money--;
-    else mult *= 0.8;
+    else factor(bosses[5][0], 0.8);
+  }
+  for (const [name, [b, m, c]] of gains) {
+    labels.unshift(
+      [
+        name,
+        b ? "+" + b + " pts" : "",
+        m ? "+" + Number(m.toFixed(2)) + "×" : "",
+        c ? "+$" + c : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
   }
   if (!n) {
     cash = base = 0;
@@ -345,7 +374,12 @@ export function tally(g: Run, events: Event[], power: number) {
   }
   let penalty = scratch && !h(24) ? 100 : 0;
   let points = Math.round(base * mult) - penalty;
-  if (!g.turn && points >= g.goal) labels.push("One Shot Wonder");
+  if (scratch)
+    labels.push(
+      h(24)
+        ? t("Seguro ativado", "Insured")
+        : t("Branca −100 pts", "Scratch −100 pts"),
+    );
   g.score = Math.max(0, g.score + points);
   g.best = Math.max(g.best, points);
   g.money += cash;

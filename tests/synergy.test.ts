@@ -33,3 +33,33 @@ it("resolves every pair of relics with a rotating material and boss", () => {
     }
   expect(runs).toBe(780);
 }, 30000);
+
+it("itemizes cash, base points and multipliers for a multi-pot", () => {
+  const g = fresh(1, 5);
+  g.B = [make(0, 0), make(0, 0, 2), make(0, 0, 4)];
+  g.mods = [18, 30, 37];
+  const events: Event[] = [1, 2].map((i) => ({ kind: "pot", i, j: 1, f: 1 }));
+  const r = tally(g, events, 60);
+  expect(r.cash).toBe(8);
+  expect(r.base).toBe(375);
+  expect(r.points).toBe(1500);
+  expect(r.labels).toEqual(
+    expect.arrayContaining([
+      "Jackpot +$4",
+      "Midas +$4",
+      "Centelha +90 pts",
+      "Combo ×2",
+      "Abertura ×2",
+    ]),
+  );
+  expect(tally(g, [], 60).labels).toEqual([]);
+});
+it("only reports physics perks that trigger", () => {
+  const B = [make(0, 0.25), make(0, 0.02, 7)];
+  let g = fresh(1);
+  g.mods = [13, 5];
+  const w = new World(B, config(g));
+  strike(B[0], -Math.PI / 2, 1.8, 0, 0);
+  while (w.first === -1 && w.step()) {}
+  expect([...w.activated]).toEqual([13]);
+});

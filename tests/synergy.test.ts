@@ -41,14 +41,14 @@ it("itemizes cash, base points and multipliers for a multi-pot", () => {
   const events: Event[] = [1, 2].map((i) => ({ kind: "pot", i, j: 1, f: 1 }));
   const r = tally(g, events, 60);
   expect(r.cash).toBe(8);
-  expect(r.base).toBe(375);
-  expect(r.points).toBe(1500);
+  expect(r.base).toBe(350);
+  expect(r.points).toBe(2100);
   expect(r.labels).toEqual(
     expect.arrayContaining([
       "Jackpot +$4",
       "Midas +$4",
       "Centelha +90 pts",
-      "Combo ×2",
+      "Combo ×3",
       "Abertura ×2",
     ]),
   );

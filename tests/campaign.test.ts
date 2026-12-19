@@ -46,24 +46,34 @@ function attempt(g: Run) {
   }
   return best!;
 }
-it("clears the campaign using legal cuts and store purchases", () => {
-  let g = fresh(234);
+function campaign(seed: number, buy = true, items = false) {
+  let g = fresh(seed);
+  const log: number[] = [];
   for (let i = 0; i < 24; i++) {
     g.level = i;
     setup(g);
-    while (g.shots && g.score < g.goal) g = attempt(g);
-    expect(
-      g.score,
-      "table " + (i + 1) + " / powers " + g.mods.join(","),
-    ).toBeGreaterThanOrEqual(g.goal);
+    while (g.shots && g.score < g.goal) {
+      if (g.items[0]) {
+        g.boost = true;
+        g.items[0]--;
+      }
+      g = attempt(g);
+    }
+    if (g.score < g.goal) break;
+    log.push(g.turn);
     g.money += reward(g);
     if (i % 3 === 2 && i < 23) {
       g.phase = "house";
       expect(chooseRule(g, i % 2)).toBe(true);
     }
+    if (!buy) continue;
     if (g.money >= 14 && g.slots < 8) {
       g.money -= 9;
       g.slots++;
+    }
+    if (items && i % 3 === 1 && g.money >= 3) {
+      g.money -= 3;
+      g.items[0]++;
     }
     g.roll = 0;
     for (let k = 0; k < 3; k++) {
@@ -86,4 +96,32 @@ it("clears the campaign using legal cuts and store purchases", () => {
       g.roll++;
     }
   }
+  return log;
+}
+it("clears all 24 tables using legal cuts, house rules and shop purchases", () => {
+  expect(campaign(234, true, true)).toHaveLength(24);
 }, 30000);
+if (process.env.SIMULATE)
+  it("samples campaigns with and without store upgrades", () => {
+    for (const buy of [false, true]) {
+      const logs = Array.from(
+        { length: Number(process.env.SIMULATE) },
+        (_, i) => campaign(i + 1, buy),
+      );
+      console.log(
+        JSON.stringify({
+          buy,
+          clears: logs.map((l) => l.length),
+          tables: Array.from({ length: 24 }, (_, i) => {
+            const shots = logs.map((l) => l[i]).filter(Boolean);
+            return [
+              i + 1,
+              shots.length,
+              shots.filter((x) => x === 1).length,
+              +(shots.reduce((a, b) => a + b, 0) / shots.length).toFixed(1),
+            ];
+          }),
+        }),
+      );
+    }
+  }, 180000);

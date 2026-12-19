@@ -44,11 +44,11 @@ it("limits Telescope to two chosen shots and keeps the count on reload", () => {
 it("checks the actual score at the shop and previews the next contract", () => {
   let g = fresh(1);
   setup(g);
-  expect(g.goal).toBe(330);
+  expect(g.goal).toBe(600);
   g.phase = "shop";
-  g.score = 329;
+  g.score = 599;
   expect(mayAdvance(g)).toBe(false);
-  g.score = 330;
+  g.score = 600;
   expect(mayAdvance(g)).toBe(true);
   g.level++;
   g.risk = true;

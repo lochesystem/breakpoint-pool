@@ -7,7 +7,11 @@ export const relics = [
     "Hits pull nearby balls for 0.48 s",
   ],
   ["Diamante", "Restituição nas tabelas de 96,5%", "96.5% rail restitution"],
-  ["Dominó", "+0,12× por colisão, até 10", "+0.12× per hit, up to 10"],
+  [
+    "Dominó",
+    "×2 a partir da segunda tacada seguida com encaçapada sem falta",
+    "×2 from the second consecutive clean scoring shot",
+  ],
   ["Lua", "36% menos atrito", "36% less friction"],
   [
     "Órbita",
@@ -32,41 +36,57 @@ export const relics = [
   ["Rebobinar", "Desfaça uma tacada por mesa", "Undo one shot per table"],
   ["Sangue", "Compre uma tacada por $4", "Buy an extra shot for $4"],
   ["Sete", "Bola 7 vale +777", "Ball 7 gives +777"],
-  ["Paridade", "+0,5× por par e $1 por ímpar", "+0.5× per even and $1 per odd"],
+  [
+    "Numerologia",
+    "×2 se encaçapar uma ímpar. +$1 por par",
+    "×2 for an odd pot. +$1 per even ball",
+  ],
   ["Turbo", "+30% de potência", "+30% power"],
   ["Geada", "A branca para no primeiro contato", "Stop cue at first contact"],
-  ["Ricochete", "+35 por tabela, até 10", "+35 per bank, up to 10"],
+  ["Ricochete", "×3 se uma bola cair de tabela", "×3 for a bank pot"],
   [
     "Telescópio",
     "Ative a linha dourada para 2 tacadas por mesa",
     "Activate the gold line for 2 shots per table",
   ],
   ["Maré", "+1 tacada por mesa", "+1 shot per table"],
-  ["Coragem", "Dobra na última tacada", "Double on final shot"],
+  ["Última chance", "×4 na última tacada", "×4 on your last shot"],
   ["Midas", "+$2 por bola", "+$2 per pot"],
   ["Economia", "+10 por dólar até $30", "+10 per dollar up to $30"],
   ["Precisão", "+0,8× abaixo de 45% de força", "+0.8× below 45% power"],
   ["Impacto", "+0,7× acima de 80% de força", "+0.7× above 80% power"],
-  ["Carambola", "+1× com 3 colisões", "+1× with 3 hits"],
+  [
+    "Carambola",
+    "×2 se uma colorida empurrar outra para a caçapa",
+    "×2 when a target ball pots another",
+  ],
   ["Eclipse", "Bola 8 triplica o total", "Ball 8 triples the total"],
   ["Seguro", "Ignora a penalidade da branca", "Ignore scratch penalty"],
   ["Tinta", "+80 por lisa", "+80 per solid"],
   ["Listras", "+90 por listrada", "+90 per stripe"],
   ["Estrela", "+1× por bola especial", "+1× per special ball"],
-  ["Gêmeos", "Duplas valem mais 2×", "Extra 2× on multi-pots"],
+  [
+    "Gêmeos",
+    "×2 extra com duas ou mais bolas",
+    "Extra ×2 for two or more pots",
+  ],
   [
     "Régua",
-    "+100 por metro da branca, até 5 m",
-    "+100 per cue metre up to 5 m",
+    "×2 em encaçapadas longas (1 m ou mais)",
+    "×2 on long pots (1 m or more)",
   ],
   ["Abertura", "Primeira tacada vale 2×", "First shot scores double"],
-  ["Foco", "+150 sem tabelas", "+150 with no banks"],
+  ["Foco", "+150 sem encaçapada de tabela", "+150 without a bank pot"],
   [
     "Contrato",
     "+2× mas perde uma tacada por mesa",
     "+2× but lose a shot per table",
   ],
-  ["Caos", "+300 com seis colisões", "+300 with six hits"],
+  [
+    "Moeda da sorte",
+    "25% de chance de dobrar a pontuação",
+    "25% chance to double your score",
+  ],
   ["Fôlego", "+35 por tacada restante", "+35 per shot left"],
   ["Desconto", "Loja custa $2 a menos", "Shop costs $2 less"],
   ["Reserva", "+$4 ao vencer uma mesa", "+$4 on table clear"],
@@ -154,7 +174,8 @@ export function fresh(seed: number, cue = 0, hard = false) {
     money: 6,
     score: 0,
     total: 0,
-    goal: 330,
+    goal: 600,
+    streak: 0,
     scope: 2,
     scoped: false,
     shots: 6,
@@ -227,7 +248,7 @@ export function setup(g: Run) {
   Object.assign(g, objective(g));
   g.scope = 2;
   g.scoped = false;
-  g.score = g.turn = 0;
+  g.streak = g.score = g.turn = 0;
   g.used = g.boost = g.portal = g.slick = false;
   g.phase = "play";
 }
@@ -261,8 +282,27 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
   let h = (i: number) => g.mods.includes(i),
     pots = events.filter((e) => e.kind === "pot" && e.i).map((e) => g.B[e.i]),
     scratch = g.B[0].out;
-  let rails = events.filter((e) => e.kind === "rail" && e.f > 0.08),
-    hits = events.filter((e) => e.kind === "hit").length;
+  const rails = new Set<number>(),
+    feed = new Set<number>();
+  let bank = false,
+    long = false,
+    combination = false;
+  for (const e of events) {
+    if (e.kind === "rail" && e.i && e.j < 4 && e.f > 0.08) rails.add(e.i);
+    if (e.kind === "hit" && e.f > 0.08) {
+      if (!e.i) feed.delete(e.j);
+      else {
+        feed.add(e.i);
+        feed.add(e.j);
+      }
+    }
+    if (e.kind === "pot" && e.i) {
+      bank ||= rails.has(e.i);
+      long ||= (e.range ?? 0) >= 1;
+      combination ||= feed.has(e.i);
+    }
+  }
+  const active = new Set<number>();
   let n = pots.length,
     base = 0,
     mult = 1,
@@ -270,6 +310,7 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
     labels: string[] = [];
   function add(id: number, b: number, m = 0, c = 0) {
     if (h(id) && (b || m || c)) {
+      active.add(id);
       gain(relics[id][0], b, m, c);
     }
   }
@@ -290,7 +331,7 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
         b.m === 3 ? 4 : 0,
       );
     if (b.n === 7) add(10, 777);
-    add(11, 0, b.n % 2 ? 0 : 0.5, b.n % 2);
+    if (!(b.n % 2)) add(11, 0, 0, 1);
     add(18, 0, 0, 2);
     add(b.n > 8 ? 26 : 25, b.n > 8 ? 90 : 80);
     if (b.m) add(27, 0, 1);
@@ -298,40 +339,15 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
     if (g.cue === 5) gain("Jackpot", 0, 0, 2);
     if (g.cue === 7) gain("Viper", 0, 0.5);
   }
-  if (!rails.length) {
-    gain(t("Direta", "Direct"), 25);
-    add(31, 150);
-  }
-  if (
-    n &&
-    !scratch &&
-    events.some((e) => e.kind === "hit" && !e.i && e.stop) &&
-    hits === 1
-  ) {
-    gain(t("Parada perfeita", "Perfect stop"), 45);
-  }
-  if (n && pots.some((b) => b.n === 8) && rails.length >= 2) {
-    gain("Blackout", 0, 1);
-  }
-  if (rails.length)
-    gain(t("Tabelas", "Banks"), 0, new Set(rails.map((e) => e.j)).size * 0.5);
-  if (hits > 1) gain(t("Colisões", "Hits"), 50 * Math.min(6, hits - 1));
-  if (n > 1) {
-    add(28, 0, 2);
-    if (pots.slice(1).every((b, i) => b.n === pots[i].n + 1)) {
-      gain(t("Sequência", "Sequence"), 0, 2);
-    }
-  }
-
-  if (hits >= 3) {
-    add(22, 0, 1);
-  }
-  if (hits >= 6) add(33, 300);
-  add(2, 0, 0.12 * Math.min(hits, 10));
-  add(14, 35 * Math.min(10, rails.length));
+  g.streak = n && !scratch ? g.streak + 1 : 0;
+  if (g.streak > 1)
+    gain(t("Série", "Streak") + " " + g.streak, 0, (g.streak - 1) * 0.5);
+  if (!bank) add(31, 150);
+  if (n > 1 && pots.slice(1).every((b, i) => b.n === pots[i].n + 1))
+    gain(t("Sequência", "Sequence"), 0, 2);
   add(19, 10 * Math.min(30, g.money));
   add(power < 45 ? 20 : power > 80 ? 21 : -1, 0, power < 45 ? 0.8 : 0.7);
-  add(29, Math.floor(100 * Math.min(5, g.B[0].dist)));
+
   add(32, 0, 2);
   add(34, 35 * g.shots);
   if (!scratch) add(38, 0, 1);
@@ -339,11 +355,47 @@ export function tally(g: Run, events: Event[], power: number, en = false) {
     mult *= x;
     labels.push(name + " ×" + Number(x.toFixed(4)));
   }
-  if (n > 1) factor("Combo", 2 ** Math.min(3, n - 1));
+  function trigger(id: number, when: boolean, x: number) {
+    if (n && h(id) && when) {
+      active.add(id);
+      factor(relics[id][0], x);
+    }
+  }
+  if (bank) factor(t("Tabela", "Bank"), 1.5);
+  if (long) factor(t("Longa", "Long shot"), 1.5);
+  if (n > 1) factor("Combo", n === 2 ? 3 : n === 3 ? 6 : 10);
+  if (!scratch && pots[n - 1]?.n === 8 && g.B.slice(1).every((b) => b.out))
+    factor(t("Oito final", "Last eight"), 4);
   if (g.boost) factor(t("Dobrar", "Double"), 2);
-  if (h(17) && !g.shots) factor(relics[17][0], 2);
-  if (h(30) && !g.turn) factor(relics[30][0], 2);
-  if (h(23) && pots.some((b) => b.n === 8)) factor(relics[23][0], 3);
+  trigger(2, g.streak > 1, 2);
+  trigger(
+    11,
+    pots.some((b) => b.n % 2 === 1),
+    2,
+  );
+  trigger(14, bank, 3);
+  trigger(17, !g.shots, 4);
+  trigger(22, combination, 2);
+  trigger(
+    23,
+    pots.some((b) => b.n === 8),
+    3,
+  );
+  trigger(28, n > 1, 2);
+  trigger(29, long, 2);
+  trigger(30, !g.turn, 2);
+  trigger(
+    33,
+    rng(
+      g.seed ^
+        Math.imul(g.turn + 1, 0x9e3779b1) ^
+        Math.imul(g.level + 1, 0x85ebca6b),
+    )() < 0.25,
+    2,
+  );
+  const synergy = linkFactor(g.level, active.size);
+  if (n && synergy > 1)
+    factor(t("Sintonia", "Synergy") + " (" + active.size + ")", synergy);
   if (!g.turn && g.house.includes("opener"))
     factor(house.opener[en ? 2 : 1], 0.75 ** stacks(g, "opener"));
   if (power > 80 && g.house.includes("smash"))
@@ -426,10 +478,36 @@ export function reward(g: Run) {
     (g.mods.includes(36) ? 4 : 0) +
     (g.risk ? 7 : 0) +
     (boss(g) >= 0 ? 6 : 0) +
-    Math.min(6, Math.floor((g.score - g.goal) / 200))
+    Math.min(6, Math.floor((g.score - g.goal) / Math.max(200, g.goal * 0.25)))
   );
 }
 
+export const leagues = [
+  ["Boteco", "Local bar"],
+  ["Clube", "Club"],
+  ["Regional", "Regional"],
+  ["Estadual", "State"],
+  ["Nacional", "National"],
+  ["Continental", "Continental"],
+  ["Mundial", "World"],
+  ["Lendas", "Legends"],
+];
+export const bases = [600, 1500, 3500, 7500, 15000, 30000, 60000, 120000];
+export function linkFactor(level: number, count: number) {
+  if (count < 2) return 1;
+  const stage = Math.floor(level / 3);
+  const ceiling =
+    [1, 1.3, 1.65, 2.2, 3.5, 6, 10, 17][stage] ??
+    Math.min(80, 25 + 10 * (stage - 8));
+  return (
+    Math.round(
+      100 * (1 + (ceiling - 1) * [0.4, 0.7, 1][Math.min(count, 4) - 2]),
+    ) / 100
+  );
+}
+export function averageNeeded(goal: number, score: number, shots: number) {
+  return shots > 0 ? Math.ceil(Math.max(0, goal - score) / shots) : 0;
+}
 export function objective(g: Run) {
   const shots =
     Math.max(3, 6 - Math.floor(g.level / 12)) +
@@ -437,15 +515,15 @@ export function objective(g: Run) {
     +g.mods.includes(32) +
     +(g.cue === 6) -
     +g.risk;
-  const goal =
-    Math.round(
-      ((330 + g.level * 75 + g.level * g.level * 4) *
-        (1 + 0.15 * stacks(g, "target")) *
-        (g.hard ? 1.4 : 1) *
-        (g.risk ? 1.25 : 1) *
-        (boss(g) >= 0 ? 1.18 : 1)) /
-        10,
-    ) * 10;
+  const stage = Math.floor(g.level / 3);
+  const base = bases[stage] ?? 120000 * (2 + (stage - 8) * 1.5);
+  const goal = Math.round(
+    base *
+      [1, 1.5, 2][g.level % 3] *
+      (1 + 0.15 * stacks(g, "target")) *
+      (g.hard ? 1.4 : 1) *
+      (g.risk ? 1.25 : 1),
+  );
   return { goal, shots };
 }
 export function armScope(g: Run) {

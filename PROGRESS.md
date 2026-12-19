@@ -1,4 +1,4 @@
-# Estado da versão 0.11.0
+# Estado da versão 0.12.0
 
 Os percentuais abaixo expressam a fração de verificações concluídas em cada grupo. O teste de partida usa Chromium com toque emulado. As verificações em hardware permanecem abertas.
 

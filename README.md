@@ -6,6 +6,12 @@
 
 Sinuca 3D para uma pessoa. Tente vencer 24 mesas com um conjunto de bolas que muda a cada compra. A cada três mesas, um chefe muda as condições da partida. O modo infinito começa depois da oitava vitória contra chefes.
 
+## Campeonatos e combos
+
+A campanha começa no Boteco com 600 pontos e chega a 240.000 no chefe de Lendas na rota normal sem penalidades. Em **Pausa → Campeonatos**, confira as metas. A média por tacada é recalculada depois de cada jogada.
+
+Mantenha a série encaçapando bolas sem falta. Combine tabelas, bolas longas e duplas. A partir do Clube, ative duas ou mais relíquias que dão pontos, multiplicadores ou dinheiro na mesma jogada para ganhar Sintonia. Abra **Equipamento → Como pontuar** ou consulte a [tabela de pontuação](BALANCING.md).
+
 ## Regras da Casa
 
 A cada três mesas, vencer um chefe traz três cartas antes da loja. Toque em uma carta para selecioná-la e confirme em **Aceitar e ir à loja**. Sua escolha se soma às anteriores até a partida terminar. A recompensa da mesa já vencida fica intacta. Consulte **Equipamento → Regras da Casa** durante a partida ou abra a mesma lista na loja.

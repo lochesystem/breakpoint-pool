@@ -76,7 +76,7 @@ it("combines shop fees and physics modifiers with upgrades", () => {
   expect(config(g).friction).toBeCloseTo(0.57 * 1.2);
   expect(powerScale(g)).toBe(0.85);
   expect(spinScale(g)).toBe(0.7);
-  expect(objective(g).goal).toBe(380);
+  expect(objective(g).goal).toBe(690);
 });
 it("stacks conditional score penalties, with insurance covering the extra scratch cost", () => {
   const g = fresh(1);
@@ -85,7 +85,7 @@ it("stacks conditional score penalties, with insurance covering the extra scratc
   const pot = { kind: "pot" as const, i: 1, f: 1, j: 0 };
   const first = tally(g, [pot], 81);
   expect(first.mult).toBeCloseTo(0.75 * 0.7);
-  expect(tally(g, [pot], 80).mult).toBe(1);
+  expect(tally(g, [pot], 80).mult).toBe(1.5);
   g.B[0].out = true;
   expect(tally(g, [], 40).penalty).toBe(250);
   g.B[0].out = true;

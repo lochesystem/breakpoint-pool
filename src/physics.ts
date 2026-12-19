@@ -47,6 +47,7 @@ export type Event = {
   j: number;
   f: number;
   stop?: boolean;
+  range?: number;
 };
 export const rules = () => ({
   friction: 1,
@@ -78,13 +79,16 @@ export class World {
   quiet = 0;
   first = -1;
   activated = new Set<number>();
+  private starts: { x: number; y: number }[];
   split = false;
   teleported = false;
   constructor(
     public balls: Ball[],
     public r = rules(),
     public emit = (e: Event) => {},
-  ) {}
+  ) {
+    this.starts = balls.map(({ x, y }) => ({ x, y }));
+  }
   step() {
     let { balls: B, r, emit, activated } = this,
       has = (n: number) => r.mods.includes(n);
@@ -206,7 +210,14 @@ export class World {
       }
       if (pot >= 0) {
         b.out = true;
-        emit({ kind: "pot", i, j: pot, f });
+        const start = this.starts[i];
+        emit({
+          kind: "pot",
+          i,
+          j: pot,
+          f,
+          range: start ? Math.hypot(b.x - start.x, b.y - start.y) : 0,
+        });
         if (b.m === 5 || has(5)) {
           if (has(5)) activated.add(5);
           for (let c of B)

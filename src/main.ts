@@ -32,6 +32,9 @@ import {
 import {
   boss,
   objective,
+  averageNeeded,
+  linkFactor,
+  leagues,
   armScope,
   spendScope,
   mayAdvance,
@@ -324,8 +327,8 @@ const advice = () => [
     "Use your extra shot to set up the next. Pull farther on long shots.",
   ),
   t(
-    "Encaçape duas de uma vez para somar +1 ao multiplicador antes de dobrar o combo.",
-    "Sink two to add 1 to the multiplier before the combo doubles it.",
+    "Encaçape duas de uma vez para somar +1 ao multiplicador antes de triplicar o combo.",
+    "Sink two to add 1 to the multiplier before the combo triples it.",
   ),
 ];
 function stick(i: number) {
@@ -424,13 +427,15 @@ function enter(load = false) {
           t(" tacadas", " shots") +
           " • +$6</small>" +
           btn(t("Enfrentar", "Challenge"), "close", "hot"),
-        "BOSS  /  " + (r.boss + 1),
+        league(g.level) + " / " + roundName(g.level) + " " + (r.boss + 1),
       );
     } else if (!g.level && !stats.tables) help();
+    else if (!g.level) championship();
     else
       say(
-        t("Mesa ", "Table ") +
-          (g.level + 1) +
+        league(g.level) +
+          " · " +
+          roundName(g.level) +
           " · " +
           t("Meta ", "Target ") +
           g.goal,
@@ -451,6 +456,59 @@ function resetCam() {
   view.focus = false;
   orbit = false;
 }
+const league = (level: number) =>
+  leagues[Math.floor(level / 3)]?.[cfg.en ? 1 : 0] ?? t("Infinito", "Endless");
+const roundName = (level: number) =>
+  [t("Abertura", "Opening"), t("Desafio", "Challenge"), t("Chefe", "Boss")][
+    level % 3
+  ];
+const fmt = (value: number) =>
+  value.toLocaleString(cfg.en ? "en-US" : "pt-BR", {
+    maximumFractionDigits: 5,
+  });
+function bracket(level: number) {
+  const start = level - (level % 3);
+  return `<div class="circuit">${[0, 1, 2]
+    .map((offset) => {
+      const i = start + offset;
+      const normal = objective({ ...g, level: i, risk: false }).goal;
+      return `<div class="${i === level ? "here" : i < level ? "passed" : ""}"><small>${roundName(i)}</small><strong>${fmt(normal)}</strong></div>`;
+    })
+    .join("")}</div>`;
+}
+function scoreGuide(level: number) {
+  const next = Math.max(level, 3);
+  const bonuses = [2, 3, 4]
+    .map(
+      (n) => `<b>${n}${n === 4 ? "+" : ""}</b> → ×${fmt(linkFactor(next, n))}`,
+    )
+    .join(" &nbsp; · &nbsp; ");
+  return `<details class="scoring"><summary>${t("Como pontuar", "Scoring")} · ${t("Sintonia", "Synergy")} ${level < 3 ? t("no Clube", "at Club") : t("até ×", "up to ×") + fmt(linkFactor(level, 4))}</summary>
+ <p>${t("Cada bola vale 100 + 10 vezes o número. A partir da segunda tacada seguida com encaçapada, some +0,5 ao multiplicador por acerto. Errar ou perder a branca zera a série. O botão Bater mostra o próximo bônus.", "Each pot scores 100 plus ten times its number. Each clean scoring shot after the first adds 0.5 to the multiplier. A miss or scratch resets the streak. Shoot shows your next bonus.")}</p>
+ <p>${t("De tabela ×1,5 · Longa ×1,5 (bola a pelo menos 1 m da caçapa) · Dupla ×3 · Tripla ×6 · Quatro ou mais ×10 · Bola 8 por último sem falta ×4.", "Bank ×1.5 · Long pot ×1.5 (target at least 1 m from pocket) · Double ×3 · Triple ×6 · Four or more ×10 · Clean final 8 ×4.")}</p>
+ <p>${t("A partir do Clube, Sintonia multiplica o total quando duas ou mais relíquias dão pontos, multiplicador ou dinheiro na mesma tacada. Cada uma conta uma vez.", "From Club onward, Synergy multiplies the shot when two or more relics award points, multipliers or cash together. Each counts once.")}</p>
+ <p>${league(next)} · ${bonuses}</p></details>`;
+}
+function standings() {
+  return `<details class="scoring"><summary>${t("Campeonatos · metas normais", "Leagues · standard targets")}</summary>
+  <table><thead><tr><th></th>${[0, 1, 2].map((i) => "<th>" + roundName(i) + "</th>").join("")}</tr></thead><tbody>
+  ${leagues.map((_, i) => `<tr class="${Math.floor(g.level / 3) === i ? "mint" : ""}"><th>${league(i * 3)}</th>${[0, 1, 2].map((j) => `<td>${fmt(objective({ ...g, level: i * 3 + j, risk: false }).goal)}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></details>`;
+}
+function championship() {
+  panel(
+    league(g.level) + " · " + roundName(g.level),
+    bracket(g.level) +
+      `<div class="matchGoal"><strong>${fmt(g.goal)} pts</strong><span>${g.shots} ${t("tacadas", "shots")} · ${fmt(averageNeeded(g.goal, 0, g.shots))} ${t("por tacada", "per shot")}</span></div><p>${t("Some os pontos antes de acabar suas tacadas. A média é uma referência. Uma jogada melhor compensa a próxima.", "Reach the total before you run out of shots. The average is a guide, not a minimum per shot.")}</p>` +
+      scoreGuide(g.level) +
+      btn(t("Jogar", "Play"), "close", "primary"),
+    t("Campeonato ", "League ") +
+      (1 + Math.floor(g.level / 3)) +
+      " / 8 · " +
+      t("Metas normais", "Standard targets"),
+  );
+}
+
 function help() {
   const steps = [
     [
@@ -477,13 +535,20 @@ function help() {
     [
       t("Bata a meta", "Score"),
       t(
-        "Cada bola vale 100 + 10 vezes o número. Cada borda diferente soma 0,5 ao multiplicador. Duas bolas dobram a pontuação. Perder a branca custa 100 pontos.",
-        "Each ball scores 100 plus ten times its number. Each different rail adds 0.5 to the multiplier. Two pots double the score. A scratch costs 100 points.",
+        "Cada bola vale 100 + 10 vezes o número. A bola que cai de tabela vale ×1,5 na jogada. Duas na mesma tacada dão ×3. Encaçape sem errar para manter sua série.",
+        "Each ball scores 100 plus ten times its number. Bank pots score ×1.5. Two pots in one shot score ×3. Keep potting for a streak.",
       ),
     ],
   ];
   panel(
-    t("A primeira tacada", "First shot"),
+    active && !lab
+      ? league(g.level) +
+          " · " +
+          fmt(g.goal) +
+          " pts · " +
+          g.shots +
+          t(" tacadas", " shots")
+      : t("A primeira tacada", "First shot"),
     '<div class="steps">' +
       steps
         .map(
@@ -497,6 +562,7 @@ function help() {
         "Open Gear to review bonuses and use items. Reach the goal and tap Finish to shop.",
       ) +
       "</p>" +
+      scoreGuide(active ? g.level : 0) +
       btn(t("Entendi", "Got it"), "close", "primary"),
   );
 }
@@ -520,7 +586,7 @@ function refresh() {
   hud.innerHTML =
     btn(t("Pausa", "Pause"), "pause", "ghost") +
     "<div><small>" +
-    (lab ? "FREE" : r.boss >= 0 ? bosses[r.boss][0] : t("Mesa", "Table")) +
+    (lab ? "FREE" : r.boss >= 0 ? bosses[r.boss][0] : league(g.level)) +
     "</small><b>" +
     (lab ? "LAB" : g.level + 1 + " / " + Math.max(24, g.level + 1)) +
     "</b></div>" +
@@ -531,11 +597,19 @@ function refresh() {
       ? t("Pontos", "Score")
       : g.score >= g.goal
         ? t("Meta batida", "Goal met")
-        : t("Faltam ", "Need ") + (g.goal - g.score) + " pts") +
+        : t("Faltam ", "Need ") +
+          fmt(g.goal - g.score) +
+          " pts" +
+          (g.shots
+            ? ' <em class="pace">· ' +
+              fmt(averageNeeded(g.goal, g.score, g.shots)) +
+              t("/tacada", "/shot") +
+              "</em>"
+            : "")) +
     '</small><b class="mint">' +
-    g.score +
+    fmt(g.score) +
     "</b>" +
-    (lab ? "" : " / " + t("Meta ", "Goal ") + g.goal) +
+    (lab ? "" : " / " + t("Meta ", "Goal ") + fmt(g.goal)) +
     "</div>" +
     "<div><small>" +
     t("Tacadas", "Shots") +
@@ -587,7 +661,16 @@ function refresh() {
       btn("›", "right"),
     ) +
     btn(
-      (g.boost ? "2× " : "") + t("Bater", "Shoot"),
+      (g.boost ? "2× " : "") +
+        t("Bater", "Shoot") +
+        (g.streak && !lab
+          ? '<small class="streak">' +
+            t("Série ", "Streak ") +
+            g.streak +
+            " → +" +
+            fmt(g.streak * 0.5) +
+            "×</small>"
+          : ""),
       "shoot",
       "primary shot",
       !lab && g.shots <= 0,
@@ -608,10 +691,11 @@ function refresh() {
 }
 function pause() {
   panel(
-    lab ? "LAB" : t("Pausa", "Paused"),
-    (r.boss >= 0
-      ? "<p>" + bosses[r.boss][0] + " • " + desc(bosses[r.boss]) + "</p>"
-      : "") +
+    lab ? "LAB" : league(g.level) + " · " + roundName(g.level),
+    (!lab ? standings() : "") +
+      (r.boss >= 0
+        ? "<p>" + bosses[r.boss][0] + " • " + desc(bosses[r.boss]) + "</p>"
+        : "") +
       "<p>" +
       cues[g.cue][0] +
       " · Seed " +
@@ -620,6 +704,7 @@ function pause() {
       g.total +
       " pts</p>" +
       lastResult +
+      (!lab ? scoreGuide(g.level) : "") +
       ruleList() +
       row(
         btn(t("Continuar", "Resume"), "close", "primary"),
@@ -729,6 +814,7 @@ function bag() {
       advice()[g.cue] +
       "</p>" +
       lastResult +
+      (!lab ? scoreGuide(g.level) : "") +
       ruleList() +
       row(
         back(),
@@ -876,7 +962,7 @@ function shop() {
             "</p>";
   panel(
     t("Loja", "Shop") + " " + cash(),
-    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header>${shopBody}${ruleList()}<footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
+    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header>${shopBody}${scoreGuide(g.level + 1)}${ruleList()}<footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
     t("Mesa ", "Table ") +
       (g.level + 1) +
       t(" vencida · ", " cleared · ") +
@@ -950,16 +1036,37 @@ function route() {
       m = objective(next);
     return [
       risk ? t("Alto risco", "High Stakes") : t("Normal", "Standard"),
-      "Meta " + m.goal + " pts • " + m.shots + " tacadas",
-      "Goal " + m.goal + " pts • " + m.shots + " shots",
+      "Meta " +
+        fmt(m.goal) +
+        " pts • " +
+        m.shots +
+        " tacadas · " +
+        fmt(averageNeeded(m.goal, 0, m.shots)) +
+        "/tacada",
+      "Goal " +
+        fmt(m.goal) +
+        " pts • " +
+        m.shots +
+        " shots · " +
+        fmt(averageNeeded(m.goal, 0, m.shots)) +
+        "/shot",
     ];
   };
   g.phase = "route";
   save();
+  const nextBoss = boss({ ...g, level: g.level + 1 });
   let gift = (g.seed + g.level * 7) % 5 === 0;
   panel(
-    t("Próxima mesa", "Next table") + " • " + (g.level + 2),
-    "<p>" +
+    league(g.level + 1) + " · " + roundName(g.level + 1),
+    bracket(g.level + 1) +
+      (nextBoss >= 0
+        ? '<p><strong class="gold">' +
+          bosses[nextBoss][0] +
+          "</strong> · " +
+          desc(bosses[nextBoss]) +
+          "</p>"
+        : "") +
+      "<p>" +
       (gift
         ? t(
             "Evento • A casa oferece uma bola de ouro.",
@@ -973,6 +1080,9 @@ function route() {
         card(info(true), "risk", "+$7"),
       ]) +
       back("shop"),
+    t("Mesa ", "Table ") +
+      (g.level + 2) +
+      t(" / Metas normais", " / Standard targets"),
   );
 }
 function edit() {
@@ -1232,10 +1342,22 @@ function finish() {
   skip = false;
   audio.heat = 0;
   let result = tally(g, events, power, cfg.en);
-  let { n, points, base, mult, penalty, cash: income, labels } = result;
+  const { n, points, base, mult, penalty, cash: income, labels } = result;
   const highlights = [
+    ...labels.filter(
+      (l) =>
+        l.startsWith(t("Sintonia", "Synergy")) ||
+        l.startsWith("Combo") ||
+        l.startsWith(t("Oito final", "Last eight")),
+    ),
     ...labels.filter((l) =>
       [
+        t("Sintonia", "Synergy"),
+        t("Série", "Streak"),
+        t("Tabela", "Bank"),
+        t("Longa", "Long shot"),
+        "Combo",
+        t("Oito final", "Last eight"),
         cues[g.cue][0],
         ...g.house.map(ruleName),
         ...g.mods.map((i) => relics[i][0]),
@@ -1244,27 +1366,30 @@ function finish() {
     ...triggered,
     ...labels,
   ];
+  const localize = (label: string) =>
+    cfg.en ? label : label.replace(/(\d)\.(\d)/g, "$1,$2");
+  const shownLabels = labels.map(localize);
   lastResult =
     '<p class="breakdown"><small>' +
     t("Última tacada", "Last shot") +
     "</small>" +
     base +
     " × " +
-    Number(mult.toFixed(5)) +
+    fmt(mult) +
     (penalty ? " − " + penalty : "") +
     ' = <b class="mint">' +
-    points +
+    fmt(points) +
     " pts</b>" +
     (income ? " • +$" + income : "") +
     "<br>" +
-    labels.join(" · ") +
+    shownLabels.join(" · ") +
     (triggered.length
       ? "<br>" + t("Efeitos ativos · ", "Effects · ") + triggered.join(" · ")
       : "") +
     "</p>";
   say(
     n || penalty || highlights.length
-      ? `<b>${points} pts</b> ${income ? " +$" + income : ""}<br>${[...new Set(highlights)].slice(0, 2).join(" · ")}`
+      ? `<b>${fmt(points)} pts</b> ${income ? " +$" + income : ""}<br>${[...new Set(highlights)].slice(0, 3).map(localize).join(" · ")}`
       : t("Sem encaçapadas", "No pots"),
     2400,
   );
@@ -1274,7 +1399,8 @@ function finish() {
     function count(now: number) {
       if (!target || !target.isConnected) return;
       let p = Math.min(1, (now - start) / 520);
-      target.textContent = Math.round(points * (1 - (1 - p) ** 3)) + " pts";
+      target.textContent =
+        fmt(Math.round(points * (1 - (1 - p) ** 3))) + " pts";
       if (p < 1) requestAnimationFrame(count);
     }
     requestAnimationFrame(count);
@@ -1293,13 +1419,15 @@ function finish() {
     }
     labId = g.B.findIndex((b, i) => i > 0 && !b.out);
   } else if (empty && g.shots && g.score < g.goal) {
-    let charges = g.scope;
+    let charges = g.scope,
+      streak = g.streak;
     let s = g.score,
       q = g.shots,
       u = g.turn,
       used = g.used;
     setup(g);
     g.scope = charges;
+    g.streak = streak;
     g.score = s;
     g.shots = q;
     g.turn = u;
@@ -1600,6 +1728,7 @@ function dispatch(id: string) {
       practice = false;
       g = get("game", g);
       g.house ??= [];
+      g.streak ??= 0;
       g.scope ??= 2;
       g.scoped ??= false;
       if (g.phase !== "play" && !pendingRule(g) && !mayAdvance(g))
@@ -1766,8 +1895,9 @@ function dispatch(id: string) {
         "<p>" +
           (g.total + g.score) +
           " pts • " +
-          t("Mesa ", "Table ") +
-          (g.level + 1) +
+          league(g.level) +
+          " · " +
+          roundName(g.level) +
           " • Seed " +
           g.seed +
           "</p>" +
@@ -1941,6 +2071,8 @@ function dispatch(id: string) {
     case "loadlab": {
       let data = get("lab", { g, r, power, a, top, side });
       ({ g, r, power, a, top, side } = data);
+      g.streak ??= 0;
+      g.house ??= [];
       practice = false;
       labId = 0;
       before = null;

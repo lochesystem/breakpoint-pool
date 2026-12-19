@@ -1,5 +1,12 @@
 # Histórico
 
+## 0.12.0 • 19 de dezembro de 2026
+
+- Oito campeonatos com 24 metas, média necessária por tacada e tabela de progressão na pausa.
+- Pontuação por tabela, distância, série, múltiplas bolas e bola 8 final. Colisões avulsas deixam de valer pontos.
+- Novas combinações de relíquias e bônus de Sintonia a partir do Clube.
+- Campanhas salvas mantêm a meta da mesa atual. A nova escala vale na próxima mesa.
+
 ## 0.11.0 • 19 de dezembro de 2026
 
 - Regras da Casa com três opções por chefe e 12 penalidades cumulativas.

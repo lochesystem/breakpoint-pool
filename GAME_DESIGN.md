@@ -2,7 +2,7 @@
 
 Cada mesa sorteia sem reposição de seis a treze bolas do conjunto do jogador. Um conjunto pequeno aumenta a chance de encontrar a mesma combinação de materiais. Duplicar uma bola permite ter mais de uma cópia na mesa. Remover bolas, mudar seus números e encantar são decisões que duram até o fim da campanha.
 
-Cada setor contém duas mesas e um chefe. Ao sair da loja, escolha a rota comum ou High Stakes, que troca uma tacada e uma meta maior por sete dólares adicionais. Algumas rotas oferecem uma melhoria gratuita. O avanço permanente abre novos tacos e conjuntos iniciais conforme o total de mesas vencidas. A coleção registra as relíquias compradas.
+Cada um dos oito campeonatos tem uma abertura, um desafio e um chefe. A meta começa em 600 pontos e chega a 240.000 em Lendas na rota normal sem penalidades. Ao sair da loja, escolha a rota comum ou High Stakes, que troca uma tacada e uma meta maior por sete dólares adicionais. Algumas rotas oferecem uma melhoria gratuita. O avanço permanente abre novos tacos e conjuntos iniciais conforme o total de mesas vencidas. A coleção registra as relíquias compradas.
 
 | Chefe | Mudança de regra |
 |---|---|

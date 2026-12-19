@@ -83,7 +83,7 @@ with sync_playwright() as p:
     button('shoot').wait_for()
     assert initial==page.locator('#hud').inner_text()
     print('Cancel and touch interruption OK',flush=True)
-    page.touchscreen.tap(239.889,292.494)
+    page.touchscreen.tap(224.5034,332.9143)
     shoot()
     print(page.locator('#hud').inner_text(),flush=True)
     assert button('clear').count()==0
@@ -91,11 +91,23 @@ with sync_playwright() as p:
     assert 'FALTAM 490 PTS' in page.locator('#hud').inner_text()
     assert '98/TACADA' in page.locator('#hud').inner_text()
     snap('partial')
-    page.touchscreen.tap(725.148,230.936)
+    # Move the two rear-aim touches in from the right thumb dock, along
+    # the same ray in table space. The camera is pitched with an off-axis HUD.
+    def rear_point(x,z):
+        from math import sin,cos,tan,radians
+        ball=page.evaluate("JSON.parse(localStorage.getItem('bp-game')).B[0]")
+        pitch=1.405
+        focal=195/tan(radians(12))
+        d=.05*sin(pitch)+.756*cos(pitch)+max((.756*sin(pitch)-.05*cos(pitch))/152.5,1.39/306)*focal
+        px=(ball['x']+x)*.5
+        pz=(ball['y']+z)*.5
+        scale=focal/(d-.028575*sin(pitch)-pz*cos(pitch))
+        page.touchscreen.tap(422+px*scale,222.5+(pz*sin(pitch)-.028575*cos(pitch))*scale)
+    rear_point(1.64349148,.213806109)
     shoot()
     print(page.locator('#hud').inner_text(),flush=True)
     assert 'SÉRIE 2' in button('shoot').inner_text()
-    page.touchscreen.tap(745.805,286.99)
+    rear_point(1.72210378,.523030665)
     shoot()
     snap('complete')
     assert '1.190' in page.locator('#hud').inner_text()

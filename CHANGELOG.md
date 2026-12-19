@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.15.0 • 19 de dezembro de 2026
+
+- Mesa com madeira, encaixes de latão, caçapas revestidas, bolas com reflexos e oito tacos com acabamento próprio.
+- Linha contínua e anel de contato. A previsão dourada continua vinculada ao Telescópio, ao treino e ao laboratório.
+- Puxada com indicação de força, reflexos no taco, partículas de impacto e rastros com opção de redução de movimento.
+- Placar com as bolas restantes. Controles laterais em telas largas e ampliação do ponto de efeito durante o ajuste.
+- Nova apresentação para o menu, tutorial ilustrado, loja, editor de bolas, coleção, ajustes e tela de vitória.
+- Agrupamento das peças fixas da mesa e das sombras para reduzir o trabalho de renderização.
+
 ## 0.14.1 • 19 de dezembro de 2026
 
 - A bola de efeito exibe apenas o ponto de contato e mantém o nome acessível para leitores de tela.

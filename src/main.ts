@@ -20,6 +20,9 @@ import "@fontsource/space-grotesk/latin-700.css";
 import "./style.css";
 import "./ui.css";
 import "./hud.css";
+import "./salon.css";
+import { ballColor, cueColors, wrap, feltChoices } from "./club";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 import { icons } from "./icons";
 import { Table } from "./view";
 import { Sound } from "./audio";
@@ -85,9 +88,13 @@ let cfg = get("prefs", {
   aim: 1,
   fire: 0,
   cinema: true,
+  trails: true,
+  cloth: 0,
   floating: true,
 });
 cfg.floating ??= true;
+cfg.trails ??= true;
+cfg.cloth ??= 0;
 let stats = get("stats", {
   tables: 0,
   best: 0,
@@ -177,11 +184,7 @@ function say(msg = "", ms = 2200) {
   toast.innerHTML = msg;
   if (msg) timeout = window.setTimeout(() => (toast.innerHTML = ""), ms);
 }
-function panel(
-  title: string,
-  content: string,
-  tag = "BREAKPOINT  /  ROGUE POOL",
-) {
+function panel(title: string, content: string, tag = "BREAKPOINT") {
   stopDial();
   fingers.clear();
   fine = 0;
@@ -235,6 +238,7 @@ function applyPrefs() {
   audio.fx = cfg.fx / 100;
   if (view) {
     view.quality = cfg.quality;
+    view.felt = cfg.cloth;
     view.resize();
   }
   put("prefs", cfg);
@@ -257,10 +261,27 @@ function menu() {
   say();
   audio.boss = -1;
   audio.heat = 0;
+  const saved = get<Run | null>("game", null);
+  const resumeText =
+    saved && Number.isInteger(saved.level)
+      ? "<small>" +
+        league(saved.level) +
+        " · " +
+        t("Mesa ", "Table ") +
+        (saved.level + 1) +
+        "</small>"
+      : "";
   home.innerHTML =
-    '<div class="menu"><div class="tag">+ &nbsp; ROGUE POOL &nbsp; / &nbsp; VOL. 01</div><h1>BREAK<i>POINT</i></h1>' +
+    '<div class="menu"><div class="brand"><b>8</b><span>ROGUE POOL</span></div><h1>BREAK<i>POINT</i></h1>' +
     (get("game", null)
-      ? btn(t("Continuar", "Continue") + " <span>›</span>", "resume", "primary")
+      ? btn(
+          "<div>" +
+            t("Continuar", "Continue") +
+            resumeText +
+            "</div> <span>▶</span>",
+          "resume",
+          "primary",
+        )
       : "") +
     btn(
       t("Nova partida", "New run") + " <span>↗</span>",
@@ -268,19 +289,19 @@ function menu() {
       get("game", null) ? "ghost" : "primary",
     ) +
     btn(
-      t("Desafio diário", "Daily challenge") + " <span>↗</span>",
+      t("Desafio diário", "Daily challenge") + " <span>★</span>",
       "daily",
       "ghost",
     ) +
     row(
-      btn(t("Treino", "Practice"), "practice", "ghost"),
-      btn(t("Laboratório", "Lab"), "lab", "ghost"),
+      btn("◎ " + t("Treino", "Practice"), "practice", "ghost"),
+      btn("◫ " + t("Laboratório", "Lab"), "lab", "ghost"),
     ) +
     row(
-      btn(t("Coleção", "Collection"), "collection", "ghost"),
-      btn(t("Ajustes", "Settings"), "settings", "ghost"),
-      btn(t("Ajuda", "Help"), "help", "ghost"),
-      btn(t("Tela cheia", "Fullscreen"), "full", "ghost"),
+      btn("◆ " + t("Coleção", "Collection"), "collection", "ghost"),
+      btn("⚙ " + t("Ajustes", "Settings"), "settings", "ghost"),
+      btn("❔ " + t("Ajuda", "Help"), "help", "ghost"),
+      btn("⛶ " + t("Tela cheia", "Fullscreen"), "full", "ghost"),
     ) +
     "</div>";
 }
@@ -344,8 +365,10 @@ const advice = () => [
     "Sink two to add 1 to the multiplier before the combo triples it.",
   ),
 ];
+const swatches = new Map<number, string>();
 function stick(i: number) {
-  return `<div class="stick" style="--tone:${finishes[i]}"><i></i></div>`;
+  if (!swatches.has(i)) swatches.set(i, wrap(i).toDataURL("image/webp", 0.94));
+  return `<div class="stick" style="--tone:${finishes[i]};--wrap:url('${swatches.get(i)}')"><i></i></div>`;
 }
 function newRun() {
   let locked = cue > stats.tables + 1;
@@ -372,11 +395,24 @@ function enter(load = false) {
     try {
       view = new Table();
       // Measure only on layout changes, never in the animation loop.
+      let priorSize = "";
       const reserve = () => {
+        const size = innerWidth + "/" + innerHeight;
+        if ((world || wind || stroke) && priorSize === size) return;
+        priorSize = size;
         if (!active) return;
         const top = hud.getBoundingClientRect().bottom;
-        const bottom = innerHeight - controls.getBoundingClientRect().top;
-        view.inset = Math.max(top, bottom) + 9;
+        const dock = controls.getBoundingClientRect();
+        const bottom = innerHeight - dock.top;
+        const sides =
+          getComputedStyle(controls).getPropertyValue("--sideDock").trim() ===
+          "1";
+        const edge = sides ? innerHeight - dock.bottom : bottom;
+        view.centerShift = (top - edge) / 2;
+        view.inset = (top + edge) / 2 + 9;
+        view.sideSpace = sides
+          ? Math.max(dock.left, innerWidth - dock.right) + 107
+          : 0;
       };
       const bounds = new ResizeObserver(reserve);
       bounds.observe(hud);
@@ -477,7 +513,7 @@ function aimFirst() {
 }
 function resetCam() {
   view.mode = 0;
-  view.pitch = 1.26;
+  view.pitch = 1.405;
   view.yaw = 0;
   view.zoom = 1;
   view.focus = false;
@@ -536,13 +572,26 @@ function championship() {
   );
 }
 
+function lesson(index: number) {
+  const diagram = [
+    '<path d="M5 45 31 28" stroke="#e6a04f" stroke-width="5"/><circle cx="36" cy="25" r="6" fill="#fff"/><path d="m42 22 18-12"/><circle cx="64" cy="7" r="5"/><circle cx="74" cy="6" r="5" fill="#ffe163"/>',
+    '<circle cx="40" cy="24" r="19" fill="#e8f3ff"/><circle cx="40" cy="24" r="15" stroke="#9cabc0"/><circle cx="46" cy="16" r="5" fill="#fd3439" stroke="none"/>',
+    '<path d="M32 6v24m-8-8 8 8 8-8" stroke="#ffda78" stroke-width="3"/><path d="M55 41V25a4 4 0 0 0-8 0v7l-3-2q-5-1-3 4l6 9h8" fill="#b0e6ff"/>',
+    '<circle cx="40" cy="24" r="20" stroke="#ffd069"/><circle cx="40" cy="24" r="16" fill="#06172d"/><circle cx="40" cy="24" r="10" fill="#fff"/><text x="40" y="29" text-anchor="middle" fill="#081831" stroke="none" font-size="14" font-weight="bold">8</text>',
+  ];
+  return (
+    '<svg class="lesson" viewBox="0 0 80 48" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
+    diagram[index] +
+    "</svg>"
+  );
+}
 function help() {
   const steps = [
     [
       t("Mire", "Aim"),
       cfg.floating
         ? t(
-            "Toque em qualquer espaço livre e deslize para os lados. Perto do centro, o taco gira devagar. Solte para fixar a mira.",
+            "Segure em qualquer lugar livre. Deslize para os lados e solte para travar a mira.",
             "Touch any free space and slide sideways. Stay near the center for precision. Release to lock aim.",
           )
         : t(
@@ -553,21 +602,21 @@ function help() {
     [
       t("Dê efeito", "Spin"),
       t(
-        "Arraste o ponto vermelho. Em cima, a branca avança. Embaixo, recua. No centro, segue sem efeito.",
+        "Arraste o ponto vermelho para cima para avançar com a branca ou para baixo para recuar.",
         "Drag the red dot up to follow, down to draw or back to center for no spin.",
       ),
     ],
     [
       t("Puxe e solte", "Shoot"),
       t(
-        "Toque em Bater para travar a mira. Puxe para baixo na mesa e solte. Volte ao início do gesto para cancelar.",
+        "Toque em Bater, puxe para baixo e solte. Volte ao início do gesto para cancelar.",
         "Tap Shoot to lock your aim, pull down on the table and release. Drag back up to cancel.",
       ),
     ],
     [
       t("Bata a meta", "Score"),
       t(
-        "Cada bola vale 100 + 10 vezes o número. A bola que cai de tabela vale ×1,5 na jogada. Duas na mesma tacada dão ×3. Encaçape sem errar para manter sua série.",
+        "Cada bola vale 100 + 10 vezes o número. Duas na mesma tacada dão ×3.",
         "Each ball scores 100 plus ten times its number. Bank pots score ×1.5. Two pots in one shot score ×3. Keep potting for a streak.",
       ),
     ],
@@ -585,17 +634,30 @@ function help() {
       steps
         .map(
           ([title, body], i) =>
-            `<section><h3><b>0${i + 1}</b> ${title}</h3><p>${body}</p></section>`,
+            `<section>${lesson(i)}<h3>${title}</h3><p>${body}</p></section>`,
         )
         .join("") +
       "</div><p>" +
       t(
-        "Em Itens, confira os bônus e use itens. Ao atingir a meta, toque em Concluir para ir à loja.",
+        "Consulte seus bônus em Itens. Bateu a meta? Toque em Concluir para visitar a loja.",
         "Open Gear to review bonuses and use items. Reach the goal and tap Finish to shop.",
       ) +
       "</p>" +
       scoreGuide(active ? g.level : 0) +
       btn(t("Entendi", "Got it"), "close", "primary"),
+  );
+}
+function ballStrip() {
+  const list = g.B.slice(1);
+  return (
+    '<div class="ballStrip" aria-hidden="true">' +
+    list
+      .map(
+        (ball, i) =>
+          `<i data-slot="${i + 1}" class="${ball.n > 8 ? "striped " : ""}${ball.out ? "sunk" : ""}" style="--pigment:${ballColor(ball)}"></i>`,
+      )
+      .join("") +
+    "</div>"
   );
 }
 function refresh() {
@@ -638,11 +700,12 @@ function refresh() {
     : "M8 8V6a4 4 0 0 1 8 0v2M4 8h16l1 13H3zM9 12a3 3 0 0 0 6 0";
   const cameraIcon =
     "M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0";
+  document.body.style.setProperty("--cue", cueColors[g.cue]);
   hud.innerHTML =
     btn("Ⅱ" + t("Pausa", "Pause"), "pause") +
     `<div class="points" role="group" aria-label="${t("Pontos", "Score")} ${fmt(g.score)} ${lab ? "" : t("de", "of") + " " + fmt(g.goal)}" style="--p:${progress}%">
       <div><strong>${fmt(g.score)}</strong>${lab ? " pts" : " <span>/ " + fmt(g.goal) + "</span>"}</div>
-      <div class="meter"></div></div>
+      <div class="meter"></div>${ballStrip()}</div>
     <div class="context">
       <span class="stage">${place} ${lab ? "" : cash()}</span>
       <span class="need">${status} <em>${pace}</em></span>
@@ -679,7 +742,9 @@ function refresh() {
     return;
   }
   controls.innerHTML =
-    '<button id="spin" aria-label="' + t("Efeito", "Spin") + '"><i style="left:' +
+    '<button id="spin" aria-label="' +
+    t("Efeito", "Spin") +
+    '"><i style="left:' +
     (50 + side * 40) +
     "%;top:" +
     (50 - top * 40) +
@@ -745,6 +810,7 @@ function pause() {
         btn("Menu", "menu", "ghost"),
       ),
   );
+  modal.firstElementChild!.classList.add("pausedMenu");
 }
 function settings() {
   let slider = (name: string, id: string, v: number, max = 100) =>
@@ -757,58 +823,106 @@ function settings() {
     '" min="0" max="' +
     max +
     '"></label>';
+  const slot = modal.querySelector(".preferences")?.scrollTop || 0;
+  const colors = cfg.en
+    ? ["Circuit", "Blue", "Green", "Wine", "Caramel"]
+    : ["Circuito", "Azul", "Verde", "Vinho", "Caramelo"];
+  const option = (title: string, value: string, key: string) =>
+    btn("<span>" + title + "</span><b>" + value + "</b>", key, "setting");
+  const toggle = (title: string, on: boolean, key: string) =>
+    btn(
+      "<span>" + title + "</span><i aria-hidden='true'></i>",
+      key,
+      "setting switch" + (on ? " enabled" : ""),
+    );
   panel(
     t("Ajustes", "Settings"),
-    slider(t("Música", "Music"), "music", cfg.music) +
+    '<div class="options"><section><h3>' +
+      t("Som e controle", "Sound and input") +
+      "</h3>" +
+      slider(t("Música", "Music"), "music", cfg.music) +
       slider(t("Efeitos", "Sounds"), "fx", cfg.fx) +
       slider(t("Sensibilidade", "Sensitivity"), "sens", cfg.aim * 50) +
-      row(
-        btn(cfg.en ? "English" : "Português", "lang"),
-        btn(
-          t("Gráficos ", "Quality ") + ["Auto", "1", "2", "3"][cfg.quality],
-          "quality",
-        ),
-        btn(cfg.eco ? "30 FPS" : "60+ FPS", "eco"),
-        btn("FPS / ms", "fps", cfg.fps ? "primary" : ""),
-        btn(
-          t("Vibração", "Vibration"),
-          "vibrate",
-          cfg.vibrate ? "primary" : "",
-        ),
-        btn(
-          cfg.floating
-            ? t("Mira flutuante", "Floating aim")
-            : t("Mira pelo taco", "Rear aim"),
-          "floating",
-          cfg.floating ? "primary" : "",
-        ),
-        btn(
-          t("Câmera da caçapa", "Pocket camera") +
-            (cfg.cinema ? " · ON" : " · OFF"),
-          "cinema",
-          cfg.cinema ? "primary" : "",
-        ),
-        btn(t("Botão de tacada ", "Shoot button ") + cfg.fire, "bind"),
+      option(
+        t("Idioma", "Language"),
+        cfg.en ? "English" : "Português",
+        "lang",
       ) +
-      back(),
+      option(
+        t("Mira", "Aim"),
+        cfg.floating ? t("Flutuante", "Floating") : t("Pelo taco", "Rear"),
+        "floating",
+      ) +
+      toggle(t("Vibração", "Vibration"), cfg.vibrate, "vibrate") +
+      option(
+        t("Tacada no controle", "Controller shot"),
+        t("Botão ", "Button ") + cfg.fire,
+        "bind",
+      ) +
+      "</section><section><h3>" +
+      t("Mesa e imagem", "Table and display") +
+      "</h3>" +
+      option(
+        t("Pano", "Felt"),
+        '<i class="sample" style="--felt:#' +
+          feltChoices[cfg.cloth].toString(16).padStart(6, "0") +
+          '"></i>' +
+          colors[cfg.cloth],
+        "cloth",
+      ) +
+      toggle(t("Câmera da caçapa", "Pocket camera"), cfg.cinema, "cinema") +
+      toggle(t("Rastros e luz", "Trails and light"), cfg.trails, "trails") +
+      (cfg.eco || reducedMotion.matches
+        ? "<p>" +
+          t(
+            "Rastros desativados em 30 FPS ou com movimento reduzido.",
+            "Trails are off at 30 FPS or with reduced motion.",
+          ) +
+          "</p>"
+        : "") +
+      option(
+        t("Gráficos", "Graphics"),
+        (cfg.en
+          ? ["Auto", "Low", "Medium", "High"]
+          : ["Auto", "Baixo", "Médio", "Alto"])[cfg.quality],
+        "quality",
+      ) +
+      option(
+        t("Quadros", "Frame rate"),
+        cfg.eco ? "30 FPS" : "60+ FPS",
+        "eco",
+      ) +
+      toggle(t("Mostrar FPS", "Show FPS"), cfg.fps, "fps") +
+      "</section></div><footer>" +
+      back() +
+      "</footer>",
   );
+  const box = modal.firstElementChild!;
+  box.classList.add("preferences");
+  box
+    .querySelectorAll(".switch")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.classList.contains("enabled"))),
+    );
+  box.scrollTop = slot;
 }
 function collection() {
   panel(
     t("Coleção", "Collection"),
-    "<p>" +
-      stats.tables +
-      t(" mesas • ", " tables • ") +
-      stats.pots +
-      t(" bolas • Recorde ", " pots • Best ") +
-      stats.best +
-      " • " +
-      stats.won +
-      t(" vitórias", " wins") +
-      " • " +
-      stats.runs +
-      t(" partidas encerradas", " completed runs") +
-      "</p>" +
+    '<div class="stats">' +
+      [
+        [t("Mesas", "Tables"), stats.tables],
+        [t("Bolas", "Pots"), stats.pots],
+        [t("Recorde", "Best"), stats.best],
+        [t("Vitórias", "Wins"), stats.won],
+        [t("Partidas", "Runs"), stats.runs],
+      ]
+        .map(
+          ([k, v]) =>
+            "<div><b>" + fmt(Number(v)) + "</b><small>" + k + "</small></div>",
+        )
+        .join("") +
+      "</div>" +
       row(
         ...[1, 8, 24, 50].map((i) =>
           btn(
@@ -818,17 +932,23 @@ function collection() {
           ),
         ),
       ) +
-      "<p>" +
-      stats.history.join(" · ") +
-      "</p>" +
-      back() +
+      (stats.history.length
+        ? '<details class="scoring"><summary>' +
+          t("Histórico", "History") +
+          "</summary><p>" +
+          stats.history.join("<br>") +
+          "</p></details>"
+        : "") +
       "<h3>" +
+      t("Relíquias ", "Relics ") +
       stats.seen.length +
       " / 40</h3>" +
       grid(
         relics.map((_, i) => relicCard(i, "noop", "", stats.seen.includes(i))),
       ) +
-      back(),
+      "<footer>" +
+      back() +
+      "</footer>",
   );
 }
 function consumables() {
@@ -847,22 +967,12 @@ function enchants() {
 function bag() {
   panel(
     t("Equipamento", "Gear") + " " + cash(),
-    "<p>" +
-      league(g.level) +
-      " · " +
-      roundName(g.level) +
-      "<br>" +
-      cues[g.cue][0] +
-      " · " +
-      desc(cues[g.cue]) +
-      "<br>" +
-      advice()[g.cue] +
-      "</p>" +
+    `<div class="equipped"><div><small>${league(g.level)} · ${roundName(g.level)}</small><h3>${cues[g.cue][0]}</h3><p>${desc(cues[g.cue])}</p></div>${stick(g.cue)}</div>
+    <details class="scoring"><summary>${t("Como usar o taco", "Cue tip")}</summary><p>${advice()[g.cue]}</p></details>` +
       lastResult +
       (!lab ? scoreGuide(g.level) : "") +
       ruleList() +
       row(
-        back(),
         g.mods.includes(8)
           ? btn(t("Desfazer", "Undo"), "undo", "", !before || g.used)
           : "",
@@ -891,7 +1001,14 @@ function bag() {
       "/" +
       g.slots +
       "</h3>" +
-      grid(g.mods.map((i) => relicCard(i, "noop"))) +
+      (g.mods.length
+        ? grid(g.mods.map((i) => relicCard(i, "noop")))
+        : "<p>" +
+          t(
+            "Compre relíquias na loja ao vencer uma mesa.",
+            "Win a table to buy relics at the shop.",
+          ) +
+          "</p>") +
       "<p>" +
       (g.deck
         .filter((b) => b.m || b.enchant)
@@ -906,9 +1023,13 @@ function bag() {
         )
         .join("<br>") ||
         t("Todas as bolas são padrão.", "All balls are standard.")) +
-      "</p>" +
-      back(),
+      "</p><footer>" +
+      back() +
+      "</footer>",
   );
+}
+function marble(n: number, m: number) {
+  return `<i class="marble${n > 8 ? " striped" : ""}" style="--pigment:${ballColor({ n: n || 1, m })}">${n ? "<em>" + n + "</em>" : ""}</i>`;
 }
 function price(id: number) {
   return offerPrice(g, id < 40 ? 4 + rarity(id) : id < 48 ? 6 : 4);
@@ -943,7 +1064,8 @@ function shop() {
         "buy" + i,
         priceText,
         false,
-        (relic ? art(id) : isCue ? stick(id - 40) : "◉ ") + caption,
+        (relic ? art(id) : isCue ? stick(id - 40) : marble(0, id - 48)) +
+          caption,
         g.money < p || (relic && full) || owned,
       );
     })
@@ -1007,7 +1129,7 @@ function shop() {
             "</p>";
   panel(
     t("Loja", "Shop") + " " + cash(),
-    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header>${shopBody}${scoreGuide(g.level + 1)}${ruleList()}<footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
+    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header><div class="shelf">${shopBody}${scoreGuide(g.level + 1)}${ruleList()}</div><footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
     t("Mesa ", "Table ") +
       (g.level + 1) +
       t(" vencida · ", " cleared · ") +
@@ -1033,21 +1155,39 @@ function itemTips() {
   ];
 }
 
+function tray(applying = false) {
+  return (
+    '<div class="tray">' +
+    g.deck
+      .map((b, i) =>
+        btn(
+          marble(b.n, b.m) +
+            "<span>" +
+            materials[b.m][0] +
+            (b.enchant ? " ✧" : "") +
+            "</span>",
+          (applying ? "apply" : "ball") + i,
+          !applying && selected === i ? "chosen" : "",
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function deck() {
+  const b = g.deck[selected];
   panel(
     t("Conjunto", "Ball set") + " " + cash(),
-    back("shop") +
-      grid(
-        g.deck.map((b, i) =>
-          card(
-            materials[b.m],
-            "ball" + i,
-            enchants()[b.enchant || 0],
-            selected === i,
-            "◉ " + b.n,
-          ),
-        ),
-      ) +
+    '<div class="bench">' +
+      tray() +
+      '<div class="tools"><div class="specimen"><div>' +
+      marble(b.n, b.m) +
+      "</div><div><h3>" +
+      materials[b.m][0] +
+      "</h3><p>" +
+      desc(materials[b.m]) +
+      (b.enchant ? " · " + enchants()[b.enchant] : "") +
+      "</p></div></div>" +
       row(
         btn(
           t("Duplicar", "Clone") + " $2",
@@ -1061,19 +1201,30 @@ function deck() {
           "",
           !g.money || g.deck.length <= 6,
         ),
-        btn("N +1 $1", "number", "", !g.money),
+        btn(
+          t("Número ", "Number ") + ((b.n % 15) + 1) + " · $1",
+          "number",
+          "",
+          !g.money,
+        ),
         btn(
           t("Encantar", "Enchant") +
             " " +
             enchants()[((g.deck[selected].enchant || 0) % 3) + 1] +
-            " $3",
+            " · $3",
           "enchant",
           "",
           g.money < 3,
         ),
-      ),
+      ) +
+      "</div></div><footer>" +
+      back("shop") +
+      "</footer>",
+    t("Selecione uma bola", "Select a ball"),
   );
+  modal.firstElementChild!.classList.add("workbench");
 }
+
 function route() {
   if (!mayAdvance(g)) return;
   const info = (risk: boolean) => {
@@ -1121,8 +1272,8 @@ function route() {
       "</p>" +
       ruleList() +
       grid([
-        card(info(false), "normal", "", true),
-        card(info(true), "risk", "+$7"),
+        card(info(false), "normal", "", false, "◎"),
+        card(info(true), "risk", t("Prêmio +$7", "Reward +$7"), false, "★"),
       ]) +
       back("shop"),
     t("Mesa ", "Table ") +
@@ -1234,7 +1385,7 @@ function startStroke(source: Source) {
   surface.hidden = false;
   document.body.classList.add("drawing");
   surface.innerHTML =
-    '<div class="pullCue"><i></i></div><div class="strokePrompt"><div><small>' +
+    '<div class="forceTrack" aria-hidden="true"><i></i></div><div class="pullCue"><i></i></div><div class="strokePrompt"><div><small>' +
     cues[g.cue][0] +
     " · " +
     desc(cues[g.cue]) +
@@ -1245,6 +1396,7 @@ function startStroke(source: Source) {
 }
 function paintStroke() {
   if (!stroke) return;
+  surface.style.setProperty("--power", power + "%");
   const hint = el("strokeHint");
   const label =
     power === 100
@@ -1350,6 +1502,13 @@ function impact() {
   paused = skip = false;
   acc = 0;
   settled = false;
+  if (view.fx)
+    view.burst(
+      g.B[0].x,
+      g.B[0].y,
+      parseInt(cueColors[g.cue].slice(1), 16),
+      Math.ceil(power / 12),
+    );
   audio.hit(force(), g.B[0].x);
   if (cfg.vibrate) navigator.vibrate?.(14);
   strike(g.B[0], a, force(), top * spin(), side * spin());
@@ -1359,6 +1518,7 @@ function impact() {
     let b = g.B[e.i];
     if (e.kind === "pot") {
       let n = events.filter((x) => x.kind === "pot").length;
+      hud.querySelector('[data-slot="' + e.i + '"]')?.classList.add("sunk");
       audio.pot(n, b.x);
       audio.heat = n;
       if (director?.shot?.index !== e.i)
@@ -1391,6 +1551,7 @@ function finish() {
   world = null;
   skip = false;
   audio.heat = 0;
+  const lastPoints = g.score;
   let result = tally(g, events, power, cfg.en);
   const { n, points, base, mult, penalty, cash: income, labels } = result;
   const highlights = [
@@ -1491,6 +1652,16 @@ function finish() {
   r.locked = config(g).locked;
   view.key = "";
   refresh();
+  if (!lab && lastPoints !== g.score && !reducedMotion.matches) {
+    const meter = hud.querySelector<HTMLElement>(".meter")!;
+    meter.style.setProperty(
+      "--from",
+      Math.min(100, (100 * lastPoints) / g.goal) + "%",
+    );
+    meter.classList.add("earned");
+    if (g.score >= g.goal && lastPoints < g.goal)
+      hud.querySelector("[data-act=clear]")?.classList.add("reward");
+  }
   save();
   if (!lab && (!g.shots || (empty && g.score >= g.goal))) endCheck();
 }
@@ -1613,13 +1784,18 @@ function clear() {
 }
 function victory() {
   panel(
-    t("Campeão", "Champion") + " • " + g.total,
-    t("24 mesas vencidas!", "24 tables cleared!") +
+    t("Campeão", "Champion"),
+    '<div class="laurel"><b>8</b></div><strong>' +
+      fmt(g.total) +
+      " pts</strong><p>" +
+      t("24 mesas vencidas!", "24 tables cleared!") +
+      "</p>" +
       row(
         btn(t("Continuar no infinito", "Play endless"), "endless", "primary"),
         btn("Menu", "end"),
       ),
   );
+  modal.firstElementChild!.classList.add("champion");
 }
 function record() {
   stats.runs++;
@@ -1664,7 +1840,7 @@ function camera() {
   let m = (view.mode + 1) % 4;
   resetCam();
   view.mode = m;
-  view.pitch = [1.26, 0.79, 0.31, 1][m];
+  view.pitch = [1.405, 0.79, 0.31, 1][m];
   orbit = m === 3;
   refresh();
   say(
@@ -1829,6 +2005,11 @@ function dispatch(id: string) {
     case "settings":
       settings();
       break;
+    case "cloth":
+      cfg.cloth = (cfg.cloth + 1) % feltChoices.length;
+      applyPrefs();
+      settings();
+      break;
     case "quality":
       cfg.quality = (cfg.quality + 1) % 4;
       applyPrefs();
@@ -1839,8 +2020,10 @@ function dispatch(id: string) {
     case "fps":
     case "vibrate":
     case "floating":
+    case "trails":
     case "cinema": {
-      let key = id as "en" | "eco" | "fps" | "vibrate" | "cinema" | "floating";
+      let key = id as
+        "en" | "eco" | "fps" | "vibrate" | "cinema" | "floating" | "trails";
       if (id === "lang") key = "en";
       cfg[key] = !cfg[key];
       applyPrefs();
@@ -1989,13 +2172,16 @@ function dispatch(id: string) {
         shopIndex = i;
         panel(
           materials[id - 48][0] + " $" + p,
-          back("shop") +
-            grid(
-              g.deck.map((b, j) =>
-                card(materials[b.m], "apply" + j, "", false, "◉ " + b.n),
-              ),
-            ),
+          "<p>" +
+            desc(materials[id - 48]) +
+            "</p>" +
+            tray(true) +
+            "<footer>" +
+            back("shop") +
+            "</footer>",
+          t("Toque na bola para aplicar", "Tap a ball to apply"),
         );
+        modal.firstElementChild!.classList.add("workbench");
         return;
       }
       g.money -= p;
@@ -2238,6 +2424,8 @@ function spinMove(e: PointerEvent) {
   side = x / d;
   top = y / d;
   if (Math.hypot(side, top) < 0.13) side = top = 0;
+  el("spin").style.setProperty("--sx", 50 + side * 40 + "%");
+  el("spin").style.setProperty("--sy", 50 - top * 40 + "%");
   el("spin").firstElementChild!.setAttribute(
     "style",
     "left:" + (50 + side * 40) + "%;top:" + (50 - top * 40) + "%",
@@ -2265,6 +2453,8 @@ document.addEventListener("pointerdown", (e) => {
   if (!ready()) return;
   let o = e.target as HTMLElement;
   if (o.closest("#spin")) {
+    el("spin").classList.add("adjusting");
+    el("spin").setPointerCapture(e.pointerId);
     spinId = e.pointerId;
     spinMove(e);
     return;
@@ -2330,6 +2520,7 @@ for (let type of ["pointercancel", "pointerup"])
     if (thumb?.id === (e as PointerEvent).pointerId) stopDial();
     fingers.delete((e as PointerEvent).pointerId);
     fine = 0;
+    el("spin")?.classList.remove("adjusting");
     spinId = -1;
   });
 for (const event of ["blur", "resize", "pagehide"])
@@ -2337,6 +2528,7 @@ for (const event of ["blur", "resize", "pagehide"])
     stopDial();
     fingers.clear();
     fine = 0;
+    el("spin")?.classList.remove("adjusting");
     spinId = -1;
   });
 function zoom(k: number) {
@@ -2413,6 +2605,8 @@ function pad(d: number) {
       let length = Math.max(1, Math.hypot(p.axes[2], p.axes[3]));
       side = p.axes[2] / length;
       top = -p.axes[3] / length;
+      el("spin").style.setProperty("--sx", 50 + side * 40 + "%");
+      el("spin").style.setProperty("--sy", 50 - top * 40 + "%");
       el("spin").firstElementChild!.setAttribute(
         "style",
         "left:" + (50 + side * 40) + "%;top:" + (50 - top * 40) + "%",
@@ -2477,8 +2671,18 @@ function loop(now: number) {
       live.innerHTML =
         art(activeEffect) +
         relics[activeEffect][0] +
-        " · " +
-        desc(relics[activeEffect]);
+        '<span class="triggerTip"> · ' +
+        desc(relics[activeEffect]) +
+        "</span>";
+      const slot = hud.querySelector<HTMLElement>(".context")!;
+      let notice = slot.querySelector<HTMLElement>(".notice");
+      if (!notice) {
+        notice = document.createElement("span");
+        notice.className = "notice";
+        slot.append(notice);
+      }
+      notice.innerHTML = art(activeEffect) + relics[activeEffect][0];
+      notice.setAttribute("role", "status");
     }
   }
   physicsMs = performance.now() - begin;
@@ -2492,6 +2696,9 @@ function loop(now: number) {
     view.mode,
     view.zoom,
     view.inset,
+    view.centerShift,
+    view.sideSpace,
+    view.felt,
     view.pitch,
     view.yaw,
     view.focus,
@@ -2546,6 +2753,9 @@ function loop(now: number) {
         : 0,
     );
   view.cueId = g.cue;
+  view.venue = Math.floor(g.level / 3);
+  view.charge = stroke || wind ? power / 100 : 0;
+  view.fx = cfg.trails && !cfg.eco && !reducedMotion.matches;
   view.showVectors = lab && vectors;
   view.closeUp = director?.shot ?? null;
   document.body.classList.toggle("cinematic", (view.closeUp?.mix ?? 0) > 0.08);

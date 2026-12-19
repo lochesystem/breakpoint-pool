@@ -24,7 +24,11 @@ Ao vencer a mesa 24, você já é campeão. A oitava escolha só aparece em **Co
 
 Escolha **Nova partida**, **Classic** e **Começar**. Segure em qualquer área livre da tela e deslize para a esquerda ou direita. O taco gira enquanto o dedo estiver fora do centro. Aproxime o dedo do ponto inicial para ajustar devagar e solte para manter o ângulo. Toque em **Bater** para travar a mira. Comece na metade de cima da mesa, arraste para baixo e solte. Quanto mais longe puxar, mais força. Volte ao ponto inicial antes de soltar ou toque em **Cancelar** para sair sem gastar a tacada.
 
-A linha branca termina no primeiro contato com outra bola ou tabela.
+Na visão aérea, a linha branca acompanha a trajetória da branca até o primeiro contato. O anel marca onde a branca toca a próxima bola. A fileira abaixo do placar acompanha as bolas que restam na mesa. Cada espaço vazio corresponde a uma bola encaçapada.
+
+Em telas largas, use o polegar esquerdo para ajustar o efeito e o direito para a mira fina e a tacada. No celular em pé, os controles ficam embaixo. Segure a bola branca do painel para ver uma ampliação do ponto de contato. O indicador de força aparece ao puxar o taco e acompanha o gesto.
+
+Em **Ajustes → Mesa e imagem**, toque em **Pano** para alternar entre Circuito, Azul, Verde, Vinho e Caramelo. Circuito acompanha os campeonatos e chefes. A opção **Rastros e luz** controla os efeitos das bolas e do taco. A economia de energia em 30 FPS e a preferência de movimento reduzido do sistema desativam esses efeitos.
 
 A relíquia **Telescópio** libera duas previsões por mesa. Toque em **Prever**, aperte T ou use o botão B padrão. A linha dourada mostra a trajetória da primeira bola atingida até a próxima tacada. Ajuste o ângulo livremente antes de disparar. O taco Oracle prevê os ricochetes da branca. O treino e o laboratório mantêm as duas linhas.
 
@@ -70,6 +74,10 @@ A saída em dist é estática, usa caminhos relativos e inclui um service worker
 python -m pip install playwright
 python -m playwright install chromium
 python tests/mobile.py
+python tests/hud.py
+python tests/style_mobile.py
+python tests/camera_mobile.py
+python tests/house_mobile.py
 ```
 
 ## Projeto

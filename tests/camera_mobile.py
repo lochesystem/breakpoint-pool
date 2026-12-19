@@ -62,7 +62,7 @@ with sync_playwright() as p:
     act('start')
     act('close')
     tick()
-    page.touchscreen.tap(239.889,292.494)
+    page.touchscreen.tap(224.5034,332.9143)
     act('shoot')
     touch('touchStart',275,110)
     touch('touchMove',275,197)

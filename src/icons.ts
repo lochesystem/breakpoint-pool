@@ -1,5 +1,7 @@
 // Inline symbols keep the same silhouette even on phones without a symbol font.
 const paths: Record<string, string> = {
+  "⚙": "M9 3h6l.6 2.5 2 1.2 2.4-.6 2 4-1.9 1.9v1.1l1.6 1.9-2.2 3.6-2.4-.6-1.9 1-.6 2H9l-.6-2.2-2-1.1-2.2.6L2 15l1.8-2v-1.8L2 9.5 4.2 6l2.4.7 1.8-1.1zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  "❔": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.2Q12 12 12 14M12 17v.1",
   Ⅱ: "M8 5v14M16 5v14",
   "◫": "M2 5h20v14H2zM12 5v14",
   "◩": "M2 19l4-14h12l4 14zM2 19L18 5",
@@ -23,7 +25,7 @@ const paths: Record<string, string> = {
 };
 export function icons(s: string) {
   return s.replace(
-    /[Ⅱ◫◩◎↻↺⛶◆↗→▶▷◉╱○★✧∞‹›]/g,
+    /[⚙❔Ⅱ◫◩◎↻↺⛶◆↗→▶▷◉╱○★✧∞‹›]/g,
     (m) =>
       '<svg width="1.12em" height="1.12em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
       paths[m] +

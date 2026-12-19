@@ -1,4 +1,4 @@
-# Estado da versão 0.14.1
+# Estado da versão 0.15.0
 
 Os percentuais abaixo expressam a fração de verificações concluídas em cada grupo. O teste de partida usa Chromium com toque emulado. As verificações em hardware permanecem abertas.
 
@@ -15,4 +15,6 @@ Os percentuais abaixo expressam a fração de verificações concluídas em cada
 | 9. Arte e som | 2/3 · 67% | Abertura e sprites conferidos. Falta escuta em alto-falantes de celular |
 | 10. Distribuição | 2/5 · 40% | Deploy e recarga offline local. Faltam Android, iOS e medição de desempenho em aparelho real |
 
-Use npm test para a suíte de lógica. O teste de navegador em tests/mobile.py é separado e requer Playwright. O laboratório utiliza uma aproximação de física de bilhar em plano com visualização 3D.
+Use npm test para a suíte de lógica. Os testes de navegador listados no README requerem Playwright. O laboratório utiliza uma aproximação de física de bilhar em plano com visualização 3D.
+
+Em Chromium com WebGL emulado a 844 × 390, a cena de treino com 16 bolas em repouso passou de 138 a 43 chamadas de desenho por quadro após agrupar a geometria fixa e as sombras. A medição conta chamadas à API WebGL. A taxa de quadros em Android e iOS ainda precisa de validação física.

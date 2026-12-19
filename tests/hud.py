@@ -30,7 +30,7 @@ with sync_playwright() as p:
         }""",dict(level=level,score=score,goal=goal,shots=shots))
         page.reload()
         tap('resume')
-        for w,h in [(360,800),(393,873),(320,568),(375,667),(600,320),(844,390),(1280,720)]:
+        for w,h in [(360,800),(393,873),(320,568),(375,667),(600,320),(720,360),(800,360),(844,390),(960,432),(1280,720)]:
             page.set_viewport_size(dict(width=w,height=h))
             page.wait_for_timeout(550)
             if os.getenv('SNAP_DIR'):
@@ -48,12 +48,15 @@ with sync_playwright() as p:
                 }
                 return out
             }""")
+            if w>=720 and w/h>=1.85:
+                assert page.locator('#spin').bounding_box()['x']<w*.19
+                assert button('shoot').bounding_box()['x']>w*.78
             print(w,level,bad,flush=True)
             errors.extend(bad)
         tap('camera')
         assert page.locator('#hud #toast').inner_text()
         tap('bag')
-        assert 'Oracle' in page.locator('#modal').inner_text()
+        assert 'Oracle' in page.locator('#modal .equipped h3').text_content()
         tap('close')
     assert not errors,errors
     browser.close()

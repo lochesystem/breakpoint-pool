@@ -31,6 +31,8 @@ public class MainActivity extends BridgeActivity {
 
         // Draw the scene edge to edge. Only interactive elements need cutout clearance.
         if (getBridge() == null) return;
+        // The local Twin Tails ident plays before the first tap.
+        getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
             updateCutout(getBridge().getWebView(), insets);

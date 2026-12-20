@@ -49,6 +49,7 @@ import "./salon.css";
 import "./career.css";
 import "./special.css";
 import "./outcome.css";
+import { showStudio, skipStudio } from "./studio";
 import { specials, activate, refill, refillPrice } from "./special";
 import {
   defaults,
@@ -3529,7 +3530,9 @@ function pad(d: number) {
   }
   let buttons = p.buttons.map((b) => b.pressed),
     hit = (i: number) => buttons[i] && !lastPad[i];
-  if (stroke) {
+  if (document.getElementById("studioIntro")) {
+    if (hit(0) || hit(9) || hit(1)) skipStudio();
+  } else if (stroke) {
     if (stroke.source === "pad") {
       if (hit(9)) endStroke();
       else if (!buttons[cfg.fire]) {
@@ -3793,6 +3796,7 @@ document.addEventListener("visibilitychange", () => {
 if (nativeAndroid) {
   document.documentElement.classList.add("android");
   void App.addListener("backButton", () => {
+    if (skipStudio()) return;
     if (inOrbit || (active && !modal.childElementCount)) {
       window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
       return;
@@ -3810,6 +3814,7 @@ if (nativeAndroid) {
       void audio.ctx?.resume();
       return;
     }
+    skipStudio();
     void audio.ctx?.suspend();
     stopDial();
     endStroke();
@@ -3822,6 +3827,8 @@ if (
   new URLSearchParams(location.search).get("preview") === "founder"
 )
   founderPreview();
+else if (!reducedMotion.matches && !location.pathname.endsWith("/jogar.html"))
+  showStudio(cfg.en, cfg.fx);
 requestAnimationFrame(loop);
 if (
   !nativeAndroid &&

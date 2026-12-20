@@ -1,0 +1,54 @@
+#studioIntro[open] {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  padding: 0;
+  overflow: hidden;
+  background: #fcf4c2;
+  transition: opacity 220ms ease-out;
+}
+#studioIntro::backdrop {
+  background: transparent;
+}
+#studioIntro.leaving {
+  opacity: 0;
+}
+#studioIntro video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(158vw, 177.77vh);
+  height: auto;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 50% 50%, black 79%, transparent 100%);
+}
+#studioIntro button {
+  position: absolute;
+  bottom: calc(12px + var(--safe-bottom));
+  border: 1px solid #43261740;
+  box-shadow: none;
+  background: #fff8d580;
+  color: #482d1c;
+  border-radius: 22px;
+  min-height: 44px;
+  padding: 8px 18px;
+  font:
+    700 15px/1.2 "Space Grotesk",
+    sans-serif;
+  text-shadow: none;
+}
+#studioIntro button[hidden] {
+  display: none;
+}
+#studioIntro .skipIntro {
+  right: calc(14px + var(--safe-right));
+}
+#studioIntro .introSound {
+  left: calc(14px + var(--safe-left));
+}

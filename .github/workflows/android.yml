@@ -64,7 +64,7 @@ jobs:
           "$tools/aapt" dump badging "$apk" > badging.txt
           grep "package: name='com.lochesystem.breakpointpool.debug'" badging.txt
           grep "targetSdkVersion:'36'" badging.txt
-          for asset in index.html club.webp perks0.webp perks1.webp; do
+          for asset in index.html club.webp twin-tails.mp4 twin-tails.webm perks0.webp perks1.webp; do
             unzip -p "$apk" "assets/public/$asset" | cmp - "dist/$asset"
           done
           cd output

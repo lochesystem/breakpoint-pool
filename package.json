@@ -1,6 +1,6 @@
 {
   "name": "breakpoint-pool",
-  "version": "0.21.5",
+  "version": "0.21.6",
   "description": "",
   "scripts": {
     "test": "vitest run",

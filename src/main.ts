@@ -1,3 +1,4 @@
+import { rescues, replenish } from "./outcome";
 import {
   betaBuild,
   hasFounder,
@@ -47,6 +48,7 @@ import "./hud.css";
 import "./salon.css";
 import "./career.css";
 import "./special.css";
+import "./outcome.css";
 import { specials, activate, refill, refillPrice } from "./special";
 import {
   defaults,
@@ -463,20 +465,22 @@ function finishPool(m: Match) {
   if (m.winner !== -1) {
     say();
     put("classic", null);
-    panel(
-      playerName(m, m.winner) + t(" venceu!", " won!"),
-      '<div class="eightLogo">8</div><p>' +
+    const lost = m.cpu && m.winner !== 0;
+    resultPanel(
+      lost ? "loss" : "win",
+      '<div class="eightLogo">8</div><strong>' +
+        playerName(m, m.winner) +
+        t(" venceu!", " won!") +
+        "</strong><p>" +
         (reason[m.reason] || t("Bola 8 encaçapada!", "8 ball pocketed!")) +
         "</p>" +
-        row(
-          btn(
-            t("Revanche", "Rematch"),
-            m.cpu ? "cpuPool" : "localPool",
-            "primary",
-          ),
-          btn("Menu", "menu"),
-        ),
-      t("FIM DO DUELO", "MATCH OVER"),
+        btn(
+          lost ? t("Tentar novamente", "Try again") : t("Revanche", "Rematch"),
+          m.cpu ? "cpuPool" : "localPool",
+          "primary",
+        ) +
+        btn(t("Sair para o menu", "Exit to menu"), "menu", "ghost"),
+      t("Clássico", "Classic"),
     );
     return;
   }
@@ -496,7 +500,11 @@ function save() {
       put("classic", { g, m: classic });
     return;
   }
-  if (active && !lab && !world && !wind && placing < 0) put("game", g);
+  if (active && !lab && !world && !wind && placing < 0 && g.phase !== "lost")
+    put(
+      "game",
+      rescues(g, before).includes("undo") ? { ...g, rewind: before } : g,
+    );
 }
 function menu() {
   picking = false;
@@ -718,7 +726,9 @@ function enter(load = false) {
   labId = 1;
   fine = 0;
   fingers.clear();
-  before = null;
+  const savedRun = g as Run & { rewind?: Run };
+  before = load && !classic ? (savedRun.rewind ?? null) : null;
+  delete savedRun.rewind;
   lastResult = "";
   orbit = slow = paused = false;
   placing = -1;
@@ -2295,21 +2305,7 @@ function finish() {
       g.score = score;
     }
     labId = g.B.findIndex((b, i) => i > 0 && !b.out);
-  } else if (empty && g.shots && g.score < g.goal) {
-    let charges = g.scope,
-      streak = g.streak;
-    let s = g.score,
-      q = g.shots,
-      u = g.turn,
-      used = g.used;
-    setup(g);
-    g.scope = charges;
-    g.streak = streak;
-    g.score = s;
-    g.shots = q;
-    g.turn = u;
-    g.used = used;
-  }
+  } else if (empty) replenish(g);
   if (!lab) {
     g.portal = g.slick = false;
     r = config(g);
@@ -2329,32 +2325,144 @@ function finish() {
       hud.querySelector("[data-act=clear]")?.classList.add("reward");
   }
   save();
-  if (!lab && (!g.shots || (empty && g.score >= g.goal))) endCheck();
+  if (
+    !lab &&
+    (!g.shots || (g.score >= g.goal && (empty || lastPoints < g.goal)))
+  )
+    endCheck();
 }
-function endCheck() {
+function resultPanel(
+  kind: "win" | "loss" | "rescue",
+  body: string,
+  tag: string,
+) {
+  say();
+  const win = kind === "win",
+    loss = kind === "loss";
+  panel(
+    win
+      ? t("Vitória!", "Victory!")
+      : loss
+        ? t("Derrota", "Defeat")
+        : t("Última chance", "Last chance"),
+    body,
+    tag,
+  );
+  modal.firstElementChild!.classList.add("outcome", kind);
+  if (audio.ctx && (win || loss)) {
+    const now = audio.ctx.currentTime;
+    (win ? [392, 494, 587, 784] : [330, 294, 220]).forEach((hz, i) =>
+      audio.tone(hz, 0.09, 0.31, "triangle", 0, now + i * 0.095),
+    );
+  }
+}
+function endCheck(giveUp = false) {
+  if (lab || classic || g.phase !== "play") return;
+  const tag =
+    t("Mesa ", "Table ") +
+    (g.level + 1) +
+    " · " +
+    (boss(g) >= 0 ? bosses[boss(g)][0] : league(g.level));
+  const score = `<div class="tableScore"><b>${fmt(g.score)} pts</b><span>${t("Meta", "Goal")} ${fmt(g.goal)}</span></div>`;
+  const details = lastResult
+    ? `<details class="shotReport"><summary>${t("Ver última tacada", "View last shot")}</summary>${lastResult}</details>`
+    : "";
   if (g.score >= g.goal) {
-    panel(
-      t("Meta atingida", "Goal reached"),
-      lastResult +
-        btn(t("Receber", "Collect") + " $" + reward(g), "clear", "primary"),
+    // Keep only one collect action in the focus order.
+    controls.querySelector('[data-act="clear"]')?.remove();
+    const more = g.shots > 0 && g.B.some((b) => b.n && !b.out);
+    resultPanel(
+      "win",
+      '<div class="laurel"><b>8</b></div>' +
+        score +
+        "<strong>" +
+        (boss(g) >= 0
+          ? t("Chefe derrotado!", "Boss defeated!")
+          : g.score === g.goal
+            ? t("Meta atingida!", "Goal reached!")
+            : t("Acima da meta · ", "Over goal · ") +
+              fmt(g.score - g.goal) +
+              " pts") +
+        "</strong>" +
+        btn(
+          t("Receber +$", "Collect +$") + reward(g) + " →",
+          "clear",
+          "primary",
+        ) +
+        (more
+          ? btn(
+              t("Arriscar mais", "Keep playing") +
+                " · " +
+                g.shots +
+                " " +
+                (g.shots === 1 ? t("tacada", "shot") : t("tacadas", "shots")),
+              "close",
+              "ghost",
+            )
+          : "") +
+        details,
+      tag,
     );
     return;
   }
-  panel(
-    t("Última chance", "Last chance"),
-    lastResult +
-      row(
-        btn(t("Equipamento", "Gear"), "bag", "", !mayRescue()),
-        btn(t("Encerrar", "End run"), "lose", "hot"),
-      ),
-  );
-}
-function mayRescue() {
-  return (
-    (g.cue === 6 && g.special === "ready") ||
-    g.items[1] ||
-    (g.mods.includes(9) && g.money >= 4) ||
-    (g.mods.includes(8) && before && !g.used)
+  if (g.shots > 0) return;
+  const actions = rescues(g, before);
+  const gap = fmt(g.goal - g.score) + " pts";
+  if (!giveUp && actions.length) {
+    const labels = {
+      use1: [
+        g.items[1] === 1
+          ? t("Usar item", "Use item")
+          : t("Usar 1 de ", "Use 1 of ") + g.items[1],
+        t("+1 tacada", "+1 shot"),
+      ],
+      special: [
+        t("Segundo fôlego", "Second wind"),
+        t("+2 tacadas", "+2 shots"),
+      ],
+      undo: [t("Rebobinar", "Rewind"), t("Refazer a tacada", "Retake shot")],
+      extra: [
+        t("Pagar $4", "Pay $4") + " · " + t("Saldo $", "Balance $") + g.money,
+        t("+1 tacada", "+1 shot"),
+      ],
+    };
+    resultPanel(
+      "rescue",
+      score +
+        "<strong>" +
+        t("Faltam ", "Still needed · ") +
+        gap +
+        "</strong>" +
+        '<div class="lifelines">' +
+        actions
+          .map((action) => {
+            const [label, effect] = labels[action];
+            return btn(`<span>${label}</span><b>${effect}</b>`, action);
+          })
+          .join("") +
+        "</div>" +
+        btn(t("Encerrar partida", "End run"), "lose", "ghost") +
+        details,
+      tag,
+    );
+    return;
+  }
+  record();
+  g.phase = "lost";
+  resultPanel(
+    "loss",
+    score +
+      "<strong>" +
+      t("Faltaram ", "Short by ") +
+      gap +
+      "</strong><p>" +
+      t("Total da partida · ", "Run total · ") +
+      fmt(g.total + g.score) +
+      " pts</p>" +
+      btn(t("Tentar novamente", "Try again"), "retry", "primary") +
+      btn(t("Sair para o menu", "Exit to menu"), "menu", "ghost") +
+      details,
+    tag,
   );
 }
 let ruleIndex = -1;
@@ -2454,7 +2562,7 @@ function clear() {
 }
 function victory() {
   panel(
-    t("Campeão", "Champion"),
+    t("Vitória final!", "Final victory!"),
     '<div class="laurel"><b>8</b></div><strong>' +
       fmt(g.total) +
       " pts</strong><p>" +
@@ -2485,6 +2593,10 @@ function record() {
 function close() {
   modal.innerHTML = "";
   if (!active) return;
+  if (!lab && !classic && g.phase === "play" && replenish(g)) {
+    r = config(g);
+    aimFirst();
+  }
   view.key = "";
   refresh();
   save();
@@ -2964,23 +3076,7 @@ function dispatch(id: string) {
       clear();
       break;
     case "lose":
-      record();
-      panel(
-        t("Fim de partida", "Run over"),
-        "<p>" +
-          (g.total + g.score) +
-          " pts • " +
-          league(g.level) +
-          " · " +
-          roundName(g.level) +
-          " • Seed " +
-          g.seed +
-          "</p>" +
-          row(
-            btn(t("Repetir", "Retry"), "retry", "primary"),
-            btn("Menu", "menu"),
-          ),
-      );
+      endCheck(true);
       break;
     case "retry": {
       let prev = g;

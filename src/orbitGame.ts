@@ -396,8 +396,8 @@ export function openOrbit({
         (final
           ? t("Missão cumprida", "Mission complete")
           : won
-            ? t("Mesa limpa!", "Cleared!")
-            : t("Fim de jogo", "Game over")) +
+            ? t("Vitória!", "Victory!")
+            : t("Derrota", "Defeat")) +
         "</h3><strong>" +
         f.score +
         " PTS</strong><p>" +
@@ -412,7 +412,7 @@ export function openOrbit({
               won ? "go" : "retry",
               won
                 ? t("Próxima fase", "Next stage")
-                : t("Tentar de novo", "Retry"),
+                : t("Tentar novamente", "Try again"),
               "launch",
             )) +
         '<div class="spaceRow">' +

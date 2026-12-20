@@ -256,15 +256,15 @@ export class Table {
     cloth.map = paint(2048, 1024, (c) => {
       let g = c.createRadialGradient(1024, 512, 100, 1024, 512, 1140);
       g.addColorStop(0, "#ffffff");
-      g.addColorStop(0.53, "#e0eaf1");
-      g.addColorStop(1, "#8996b1");
+      g.addColorStop(0.53, "#dfeae4");
+      g.addColorStop(1, "#74818c");
       c.fillStyle = g;
       c.fillRect(0, 0, 2048, 1024);
       for (let i = 0; i < 285000; i++) {
         c.fillStyle = i % 2 ? "#ffffff1f" : "#00000021";
         c.fillRect(Math.random() * 2048, Math.random() * 1024, 1, 1.3);
       }
-      c.fillStyle = "#ffffff21";
+      c.fillStyle = "#ffffff38";
       c.fillRect(512, 0, 2, 1024);
       for (let x of [512, 1536]) {
         c.beginPath();
@@ -272,7 +272,7 @@ export class Table {
         c.fill();
       }
       // Pool-room spots, head string, makers mark and the cushion contact shadow.
-      c.strokeStyle = "#fff4db38";
+      c.strokeStyle = "#fff4db48";
       c.lineWidth = 2;
       c.beginPath();
       c.arc(512, 512, 186, PI / 2, PI * 1.5);
@@ -333,9 +333,9 @@ export class Table {
       const grain = c.createLinearGradient(0, 0, 0, 128);
       for (const [t, col] of [
         [0, "#381515"],
-        [0.18, "#9c4523"],
-        [0.55, "#652719"],
-        [0.9, "#a1512d"],
+        [0.18, "#873729"],
+        [0.55, "#44162a"],
+        [0.9, "#8f3e23"],
         [1, "#301312"],
       ] as const)
         grain.addColorStop(t, col);
@@ -355,6 +355,14 @@ export class Table {
           );
         c.stroke();
       }
+      c.fillStyle = "#f1bd75";
+      for (const y of [9, 115]) c.fillRect(0, y, 1024, 4);
+      for (const x of [50, 974]) {
+        c.save();
+        c.translate(x, 64);
+        c.fill(new Path2D("M-45 0L-10 -8L0 -31L10 -8L45 0L10 8L0 31L-10 8Z"));
+        c.restore();
+      }
     });
     wood.color.set(0xffffff);
     const walnut = wood.map;
@@ -365,7 +373,8 @@ export class Table {
     );
     edge.rotation.x = -PI / 2;
     edge.position.y = 0.00023;
-    edge.visible = false;
+    edge.material.map = paint(2048, 1024, (c) => border(c, 0));
+    edge.material.needsUpdate = true;
     scene.add(edge);
     this.customize = (id, mark) => {
       if (this.theme !== id) {
@@ -374,9 +383,9 @@ export class Table {
         brass.color.set(themes[id][2]);
         neon.color.set(themes[id][3]);
         edge.material.map?.dispose();
-        edge.material.map = id ? paint(2048, 1024, (c) => border(c, id)) : null;
+        edge.material.map = paint(2048, 1024, (c) => border(c, id));
         edge.material.needsUpdate = true;
-        edge.visible = !!id;
+
         this.theme = id;
       }
       if (emblem !== mark) {

@@ -34,9 +34,9 @@ export const feltColors = [
 ];
 export const feltChoices = [0, 0x2282c9, 0x138365, 0x983a54, 0xa06932];
 const venues = [
+  0x0c896f,
   feltColors[0],
-  0x138365,
-  0x2166ab,
+  0x71488b,
   0x127782,
   0x385ba5,
   0x853351,

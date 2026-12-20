@@ -24,13 +24,19 @@ export function crest(c: Pen, id: number, ink = "#08193344") {
   } else if (id === 0) {
     circle(79);
     circle(91);
-    for (const side of [-1, 1]) {
+    // Two silhouettes flank the centered eight, like an old club seal.
+    shape(
+      "M-191 -55 L-159 -36 Q-145 -42 -130 -36 L-99 -55 L-103 -6 Q-91 32 -145 53 Q-198 35 -187 -6Z M-179 -10 Q-158 -9 -152 6 Q-175 8 -179 -10Z M-111 -10 Q-132 -9 -138 6 Q-115 8 -111 -10Z M-153 17H-137L-145 26Z",
+    );
+    shape(
+      "M109 -14 Q115 -53 157 -44 Q180 -42 190 -22 L202 18 Q195 38 179 29 L163 -12 Q172 28 151 45 L120 47 L123 27 Q100 27 96 13 L94 0 L109 -3Z M116 -15 Q122 -26 133 -17 Q128 -5 116 -15Z M95 3H108L100 12Z",
+    );
+    for (const x of [-145, 145]) {
       c.save();
-      c.scale(side, 1);
-      for (let j = 0; j < 3; j++) {
-        shape(`M103 -25 H${195 - 25 * j} L103 -14Z`);
-        c.translate(0, 19);
-      }
+      c.translate(x, 0);
+      shape(
+        "M0 -99 L5 -83L22 -78L5 -74L0 -58L-5 -74L-22 -78L-5 -83Z M0 60L5 72L33 76L5 80L0 91L-5 80L-33 76L-5 72Z",
+      );
       c.restore();
     }
     // Both lobes span exactly 56 units from the origin. No font metrics or shear.
@@ -122,12 +128,26 @@ export function trim(c: Pen, id: number) {
 export function border(c: Pen, id: number) {
   c.save();
   c.strokeStyle = themes[id][2];
-  c.globalAlpha = 0.52;
+  c.globalAlpha = id ? 0.52 : 0.37;
   for (const a of [1, -1])
     for (const b of [1, -1]) {
       c.save();
       c.translate(a === 1 ? 0 : 2048, b === 1 ? 0 : 1024);
       c.scale(a, b);
+      if (!id) {
+        c.lineWidth = 3;
+        c.stroke(
+          new Path2D("M36 442 V166 L166 36 H913 M49 300 V185 L185 49 H650"),
+        );
+        c.fillStyle = themes[0][2];
+        c.fill(
+          new Path2D(
+            "M103 103L146 91L120 120L91 146Z M111 145L147 110L135 135Z M182 48L221 64L187 58L153 79Z M48 182L64 221L58 187L79 153Z M639 49L665 42L690 49L665 56Z M49 291L56 310L49 328L42 310Z",
+          ),
+        );
+        c.restore();
+        continue;
+      }
       c.lineWidth = 3;
       c.stroke(new Path2D("M40 461V160 L160 40 H916 M51 389V170 L170 51 H851"));
       c.translate(99, 99);

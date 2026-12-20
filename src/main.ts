@@ -51,6 +51,7 @@ import "./special.css";
 import "./outcome.css";
 import "@fontsource/lilita-one/latin-400.css";
 import "./parlor.css";
+import "./match.css";
 import { art, printFace, printInfo, pairing } from "./prints";
 import { showStudio, skipStudio } from "./studio";
 import { specials, activate, refill, refillPrice } from "./special";
@@ -641,6 +642,7 @@ function enter(load = false) {
   if (!view) {
     try {
       view = new Table();
+      view.gl.domElement.classList.add("bed");
       // Measure only on layout changes, never in the animation loop.
       let priorSize = "";
       const reserve = () => {
@@ -655,6 +657,14 @@ function enter(load = false) {
           getComputedStyle(controls).getPropertyValue("--sideDock").trim() ===
           "1";
         const edge = sides ? innerHeight - dock.bottom : bottom;
+        // Mask the off-table handle behind the scoreboard and thumb controls.
+        const canvas = view.gl.domElement;
+        canvas.style.setProperty("--railTop", Math.max(0, top - 6) + "px");
+        canvas.style.setProperty("--railBase", Math.max(0, edge - 4) + "px");
+        canvas.style.setProperty(
+          "--railSide",
+          sides ? Math.max(0, dock.left + 93) + "px" : "0px",
+        );
         view.centerShift = (top - edge) / 2;
         view.inset = (top + edge) / 2 + 9;
         view.sideSpace = sides
@@ -952,6 +962,8 @@ function refresh() {
   const cameraIcon =
     "M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0";
   document.body.style.setProperty("--cue", cueColors[visualCue()]);
+  hud.classList.toggle("lastShot", !lab && !classic && g.shots === 1);
+  hud.classList.toggle("cleared", !lab && !classic && remaining <= 0);
   hud.innerHTML =
     btn("Ⅱ" + t("Pausa", "Pause"), "pause") +
     `<div class="points" role="group" aria-label="${t("Pontos", "Score")} ${fmt(g.score)} ${lab ? "" : t("de", "of") + " " + fmt(g.goal)}" style="--p:${progress}%">

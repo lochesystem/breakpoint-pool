@@ -1,0 +1,260 @@
+/* Printed score rail and chalk tray. Sizes and touch zones live in hud.css. */
+body:has(#hud:not(:empty)):before {
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 38%, #080915bd 98%),
+    radial-gradient(#ffdf9b16 1px, transparent 1.35px) 0 0/5px 5px,
+    repeating-linear-gradient(45deg, #f08a610c 0 2px, transparent 2px 18px),
+    repeating-linear-gradient(-45deg, #f08a610c 0 2px, transparent 2px 18px),
+    radial-gradient(ellipse at top, #5a2734, #261b2b 68%, #15182a);
+}
+body:not(.cinematic) canvas.bed {
+  clip-path: inset(
+    var(--railTop, 0px) var(--railSide, 0px) var(--railBase, 0px)
+  );
+}
+#hud,
+#controls,
+#stroke {
+  --keycap: inset 0 2px #fff5, inset 0 -4px #34132742, 0 2px #090e1c;
+  --slate:
+    radial-gradient(#090e2130 0.95px, transparent 1.25px) 0 0/5px 5px,
+    linear-gradient(157deg, #204849, #142a34 60%, #101b2c);
+}
+#hud,
+.drawing #stroke .strokePrompt {
+  border-radius: 11px;
+  background: var(--slate);
+  box-shadow:
+    inset 0 0 0 1.5px #edbf77,
+    inset 0 0 0 4px #101521,
+    0 0 0 2px #080c19,
+    0 4px #070815,
+    0 7px 14px #09041277;
+}
+#hud button,
+#controls .row button,
+#controls button:not(.shot, .hot, .primary, #spin),
+#stroke .strokePrompt button {
+  border-radius: 9px;
+  border: 2px solid #101322;
+  background: var(--bone);
+  color: #1e1725;
+  box-shadow: var(--keycap);
+  font: 400 11px/1 var(--paint);
+  text-shadow: none;
+}
+#hud button {
+  gap: 2px;
+  padding-bottom: 2px;
+}
+#hud button svg {
+  filter: none;
+  stroke-width: 2.25;
+}
+#hud button[data-act="pause"] {
+  background: #ff8966;
+}
+#hud button[data-act="pause"] svg,
+#hud button[data-act="bag"] svg {
+  color: inherit;
+}
+#hud button[data-act="pause"] svg {
+  stroke-width: 4.6;
+}
+#hud button:is([data-act="bag"], [data-act="poolRules"], [data-act="edit"]) {
+  background: var(--pool);
+}
+#hud button:is(.hasBolt, .armedBolt):before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #271829;
+  box-shadow: 0 0 0 1px #ffcd64;
+}
+#hud button:is(.hasBolt, .armedBolt):after {
+  right: 2px;
+  top: -3px;
+  background: #ffce4f;
+}
+#hud button.armedBolt,
+#controls button.activeScope {
+  background: #ffcb48;
+  outline: 2px solid var(--pool);
+}
+#hud .points strong,
+#hud .turns strong {
+  font-family: var(--paint);
+  font-weight: 400;
+  font-style: normal;
+  text-shadow:
+    0 2px #85371f,
+    0 3px #0a111d;
+}
+#hud .points span {
+  color: #e6dcca;
+}
+#hud .turns {
+  color: #201829;
+  border: none;
+  position: relative;
+  isolation: isolate;
+  font: 400 11px/1.1 var(--paint);
+}
+#hud .turns:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5px 0 -7px;
+  background:
+    repeating-linear-gradient(-55deg, #ff991c22 0 3px, transparent 3px 6px),
+    #ffcb4f;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
+}
+#hud .turns strong {
+  color: inherit;
+  font-size: 25px;
+  text-shadow: 0 1px #ffe9a4;
+}
+#hud.lastShot .turns:before {
+  background: #fb6342;
+}
+#hud.lastShot .turns strong {
+  color: white;
+  text-shadow: 0 2px #832328;
+}
+#hud.cleared .turns:before {
+  background: var(--pool);
+}
+#hud .meter {
+  background: #0a111e;
+  box-shadow:
+    0 1px #8ebaa65c,
+    0 0 0 1px #0a131f;
+  height: 6px;
+}
+#hud .meter:before {
+  background:
+    repeating-linear-gradient(-60deg, transparent 0 6px, #0b737c50 6px 9px),
+    var(--pool);
+  box-shadow: inset 0 1px #fff8;
+  border-radius: 1px;
+}
+#hud.cleared .meter:before {
+  background: var(--gold);
+}
+#hud .context {
+  color: var(--bone);
+  border-top-color: #ddb97260;
+}
+#hud .need em {
+  color: var(--pool);
+}
+#hud .stage {
+  font-family: var(--paint);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+#hud .ballStrip i.sunk {
+  background: #0a1322;
+  box-shadow: 0 1px #e9cc8244;
+}
+#hud .ballStrip i.sunk:before {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 22%;
+  margin: 38% auto 0;
+  border: solid var(--pool);
+  border-width: 0 0 1.5px 1.5px;
+  transform: rotate(-45deg);
+}
+#hud .ballStrip i:not(.sunk) {
+  box-shadow:
+    0 1px 1px #010a1c,
+    0 0 0 0.75px #fff0cc88;
+}
+#controls .row {
+  background: var(--slate);
+  box-shadow:
+    inset 0 0 0 1px #e3b874,
+    0 0 0 2px #081120,
+    0 3px #0a0e19;
+  border-radius: 10px;
+}
+#controls .row span {
+  color: var(--bone);
+}
+#controls .row button,
+#controls button:not(.shot, .hot, .primary, #spin),
+#stroke .strokePrompt button {
+  font-size: 14px;
+}
+#controls button[data-act="scope"]:not(.activeScope) {
+  background: #cfaaff;
+}
+#controls .row button svg {
+  stroke-width: 3;
+}
+#controls #spin {
+  border-color: #fff3d9;
+  box-shadow:
+    0 0 0 2px #101523,
+    0 0 0 3px #efc578,
+    0 4px 6px #0b0915;
+}
+#controls .shot.primary,
+#controls button.primary {
+  background:
+    repeating-linear-gradient(-62deg, #fa8c2826 0 3px, transparent 3px 7px),
+    #ffcc49;
+  border: 2px solid #161122;
+  border-radius: 10px;
+  color: #271726;
+  text-shadow: 0 1px #ffea9c;
+  font: 400 22px/0.95 var(--paint);
+  letter-spacing: -0.025em;
+  padding-inline: 9px;
+  box-shadow:
+    inset 0 -5px #e57627,
+    inset 0 3px #ffeb97,
+    0 2px #090e1b;
+}
+#controls .shot .streak {
+  color: #592418;
+  font-family: "Space Grotesk";
+  letter-spacing: 0;
+}
+#controls button.primary:not(.shot) {
+  font-size: 17px;
+}
+#hud button:enabled:active,
+#controls button:enabled:not(#spin):active {
+  box-shadow: inset 0 3px #34132742;
+  transform: translateY(2px);
+}
+#stroke .strokePrompt strong {
+  font-family: var(--paint);
+  font-weight: 400;
+  color: var(--bone);
+}
+#stroke .forceTrack {
+  background: #100c18;
+  box-shadow: 0 0 0 1px #ffe2aa80;
+}
+@media (max-width: 359px) {
+  #hud .turns,
+  #hud button {
+    font-size: 10px;
+  }
+  #hud .stage {
+    letter-spacing: 0;
+  }
+  #controls .shot.primary {
+    font-size: 19px;
+    padding-inline: 3px;
+  }
+}

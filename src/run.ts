@@ -7,7 +7,11 @@ export const relics = [
     "Colisões atraem bolas por 0,48 s",
     "Hits pull nearby balls for 0.48 s",
   ],
-  ["Diamante", "Restituição nas tabelas de 96,5%", "96.5% rail restitution"],
+  [
+    "Diamante",
+    "As bolas mantêm 96,5% da velocidade de rebote na tabela",
+    "Rail bounces retain 96.5% of normal speed",
+  ],
   [
     "Dominó",
     "×2 a partir da segunda tacada seguida com encaçapada sem falta",

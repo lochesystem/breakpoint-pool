@@ -49,6 +49,9 @@ import "./salon.css";
 import "./career.css";
 import "./special.css";
 import "./outcome.css";
+import "@fontsource/lilita-one/latin-400.css";
+import "./parlor.css";
+import { art, printFace, printInfo, pairing } from "./prints";
 import { showStudio, skipStudio } from "./studio";
 import { specials, activate, refill, refillPrice } from "./special";
 import {
@@ -203,21 +206,21 @@ const card = (
     off,
   );
 
-const art = (i: number) =>
-  '<i class="art" style="background-image:url(./perks' +
-  Math.floor(i / 20) +
-  ".webp);background-position:" +
-  (i % 5) * 25 +
-  "% " +
-  (Math.floor((i % 20) / 5) * 100) / 3 +
-  '%"></i>';
-const relicCard = (
-  i: number,
-  act: string,
-  cost = "",
-  on = false,
-  off = false,
-) => card(relics[i], act, cost, on, art(i) + t("Relíquia", "Relic"), off);
+function relicCard(i: number, act: string, cost = "", on = false, off = false) {
+  const { tone, number, name } = printInfo(i, cfg.en);
+  const mate = pairing(i, cfg.en).mate;
+  const combo = act.startsWith("buy") && g.mods.includes(mate);
+  return btn(
+    `<div class="printStock" style="--foil:${tone}">
+ <div class="illustration">${art(i)}</div>
+ <div class="printCopy"><small>№ ${number} · ${name}</small><h3>${relics[i][0]}</h3><span>${desc(relics[i])}</span>
+ ${combo ? "<em>" + t("Dupla com ", "Pairs with ") + relics[mate][0] + "</em>" : ""}</div>
+ ${cost ? '<div class="tagPrice">' + cost + "</div>" : ""}</div>`,
+    act,
+    "printOffer" + (on ? " active" : ""),
+    off,
+  );
+}
 let timeout = 0;
 function say(msg = "", ms = 2200) {
   clearTimeout(timeout);
@@ -536,52 +539,17 @@ function menu() {
         (saved.level + 1) +
         "</small>"
       : "";
-  home.innerHTML =
-    '<div class="menu"><div class="brand">' +
-    (showBadge
-      ? insignia + "<span>BETA TESTER</span>"
-      : "<b>8</b><span>ROGUE POOL</span>") +
-    "</div><h1>BREAK<i>POINT</i></h1>" +
-    (get("game", null)
-      ? btn(
-          "<div>" +
-            t("Continuar", "Continue") +
-            resumeText +
-            "</div> <span>▶</span>",
-          "resume",
-          "primary",
-        )
-      : "") +
-    btn(
-      t("Roguelike", "Roguelike") + " <span>↗</span>",
-      "new",
-      get("game", null) ? "ghost" : "primary",
-    ) +
-    row(
-      btn(
-        '<b class="miniEight">8</b> ' + t("Clássico", "Classic"),
-        "classic",
-        "ghost",
-      ),
-      btn(
-        '<svg aria-hidden="true" viewBox="0 0 36 36" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="18" cy="18" r="10.5" fill="#845fc3"/><path d="M9 14C0 15 0 20 9 21Q18 23 27 21C36 20 36 15 27 14"/><path d="M13 14Q14 12 17 11" stroke="#fff6ca"/></svg> ' +
-          t("Órbita", "Orbit"),
-        "orbit",
-        "ghost",
-      ),
-    ) +
-    row(
-      btn("★ " + t("Diário", "Daily"), "daily", "ghost"),
-      btn("◎ " + t("Treino", "Practice"), "practice", "ghost"),
-      btn("◫ " + t("Laboratório", "Lab"), "lab", "ghost"),
-    ) +
-    row(
-      trophyButton(),
-      btn("⚙ " + t("Ajustes", "Settings"), "settings", "ghost"),
-      btn("❔ " + t("Ajuda", "Help"), "help", "ghost"),
-      btn("⛶ " + t("Tela cheia", "Fullscreen"), "full", "ghost"),
-    ) +
-    "</div>";
+  home.innerHTML = `<div class="mural" aria-hidden="true"></div><div class="menu">
+    <div class="brand">${showBadge ? insignia + "<span>BETA TESTER</span>" : "<b>8</b><span>TWIN TAILS</span>"}</div>
+    <h1>BREAK<i>POINT</i></h1>
+    <div class="subtitle">ROGUE POOL</div>
+    ${saved ? btn("<div>" + t("Continuar", "Continue") + resumeText + "</div> <span>▶</span>", "resume", "primary") : ""}
+    ${btn("<div>" + (saved ? t("Nova campanha", "New run") : "Roguelike") + (!saved ? "<small>" + t("24 mesas · 8 chefes", "24 tables · 8 bosses") + "</small>" : "") + "</div><span>▶</span>", "new", saved ? "ghost" : "primary")}
+    ${row(btn('<b class="miniEight">8</b>' + t("Clássico", "Classic"), "classic", "ghost"), btn('<svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="15" ry="4" transform="rotate(-25 16 16)"/></svg>' + t("Órbita", "Orbit"), "orbit", "ghost"))}
+    ${row(btn("★ " + t("Diário", "Daily"), "daily", "ghost"), btn("◎ " + t("Treino", "Practice"), "practice", "ghost"), btn("◫ Lab", "lab", "ghost"))}
+    ${row(btn(cup + t("Troféus", "Trophies") + "<b>" + earnedCount() + "/" + awards.length + "</b>", "collection", "ghost"), btn('<span class="hand">' + [10, 0, 23].map((id) => art(id)).join("") + "</span>" + t("Relíquias", "Relics") + "<b>" + stats.seen.length + "/40</b>", "album", "ghost"))}
+    ${row(btn("⚙ " + t("Ajustes", "Settings"), "settings", "ghost"), btn("❔ " + t("Ajuda", "Help"), "help", "ghost"), btn("⛶ " + t("Tela cheia", "Fullscreen"), "full", "ghost"))}
+    </div>`;
 }
 function starterKit(g: Run) {
   if (g.loadout === 1) for (let i of [0, 3, 6]) g.deck[i].m = 1;
@@ -1488,7 +1456,7 @@ function hall(filter = 0, scroll = 0) {
           .join("");
   panel(
     t("Troféus", "Trophies"),
-    `<div class="hallTop">${cup}<strong>${earned} / ${awards.length}</strong>${btn(t("Coleção", "Collection"), "archive", "ghost")}${back(active ? "pause" : "close")}</div>
+    `<div class="hallTop">${cup}<strong>${earned} / ${awards.length}</strong>${btn(t("Carreira", "Career"), "archive", "ghost")}${back(active ? "pause" : "close")}</div>
  <nav>${tabs.map((x, i) => btn(x, "category" + i, i === category ? "selected" : "ghost")).join("")}</nav>
  <div class="missions ${filter === 4 ? "whiteRack" : ""}">${founder && filter <= 1 ? founderCard() : ""}<div class="guide">${filter === 4 ? t("Escolha a bola branca para todos os modos.", "Choose your cue ball for all modes.") : t("Libere visuais nos três modos. Tacos mudam o rastro da branca e preservam os atributos.", "Unlock looks in all three modes. Cues change the trail and keep your stats.")}</div>${cards}</div>`,
     t("DESAFIOS", "CHALLENGES"),
@@ -1498,9 +1466,41 @@ function hall(filter = 0, scroll = 0) {
   node.querySelector(".missions")!.scrollTop = scroll;
 }
 
-function collection() {
+let fromHall = false,
+  albumY = 0;
+function collection(scroll = 0) {
   panel(
-    t("Coleção", "Collection"),
+    t("Relíquias", "Relics"),
+    `
+  <div class="albumHead"><strong>${t("Relíquias", "Relics")} · ${stats.seen.length}/40</strong>${back(fromHall ? "archive" : "close")}</div>
+  <div class="albumBody">
+  <p>${t("Toque numa carta para ver o efeito e a dupla sugerida. Compre na loja para marcar a descoberta.", "Tap a card for its effect and a suggested pair. Buy it in the shop to mark it discovered.")}</p>
+  <div class="printGrid">${relics.map((_, i) => btn(printFace(i, cfg.en) + "<small>" + (stats.seen.includes(i) ? t("✓ Descoberta", "✓ Found") : t("A descobrir", "Unseen")) + "</small>", "inspect" + i, "printTile" + (stats.seen.includes(i) ? " found" : ""))).join("")}</div>
+  </div>`,
+    "",
+  );
+  modal.firstElementChild!.classList.add("album");
+  modal.querySelector(".albumBody")!.scrollTop = scroll;
+}
+function inspectPrint(i: number) {
+  const { mate, tip } = pairing(i, cfg.en);
+  panel(
+    relics[i][0],
+    `<div class="spotlight">${printFace(i, cfg.en)}<section><h3>${relics[i][0]}</h3><p>${desc(relics[i])}</p><small>${t("Dupla sugerida", "Suggested pair")}</small>${btn(art(mate) + relics[mate][0] + " ›", "inspect" + mate, "pairLink")}<p>${tip}</p></section></div>
+ <footer>${btn("‹", "inspect" + ((i + 39) % 40))}${back("allPrints")}${btn("›", "inspect" + ((i + 1) % 40))}</footer>`,
+    t("Relíquia", "Relic") + " · " + (i + 1) + " / 40",
+  );
+  modal.firstElementChild!.classList.add("printDetail");
+  modal
+    .querySelector("footer button:first-child")!
+    .setAttribute("aria-label", t("Carta anterior", "Previous card"));
+  modal
+    .querySelector("footer button:last-child")!
+    .setAttribute("aria-label", t("Próxima carta", "Next card"));
+}
+function records() {
+  panel(
+    t("Carreira", "Career"),
     '<div class="stats">' +
       [
         [t("Mesas", "Tables"), stats.tables],
@@ -1522,12 +1522,9 @@ function collection() {
           stats.history.join("<br>") +
           "</p></details>"
         : "") +
-      "<h3>" +
-      t("Relíquias ", "Relics ") +
-      stats.seen.length +
-      " / 40</h3>" +
-      grid(
-        relics.map((_, i) => relicCard(i, "noop", "", stats.seen.includes(i))),
+      btn(
+        t("Ver relíquias", "View relics") + " · " + stats.seen.length + "/40",
+        "careerAlbum",
       ) +
       "<footer>" +
       back("collection") +
@@ -1691,11 +1688,9 @@ function shop() {
         relic = id < 40,
         isCue = !relic && id < 48,
         owned = isCue && g.cue === id - 40;
-      let caption = relic
-        ? t("Relíquia", "Relic")
-        : isCue
-          ? t("Substitui ", "Replaces ") + cues[g.cue][0]
-          : t("Aplicar a uma bola", "Apply to one ball");
+      let caption = isCue
+        ? t("Substitui ", "Replaces ") + cues[g.cue][0]
+        : t("Aplicar a uma bola", "Apply to one ball");
       let priceText = owned
         ? t("Equipado", "Equipped")
         : relic && full
@@ -1703,28 +1698,27 @@ function shop() {
           : g.money < p
             ? t("Faltam $", "Need $") + (p - g.money)
             : t("Comprar $", "Buy $") + p;
+      if (relic)
+        return relicCard(id, "buy" + i, priceText, false, full || g.money < p);
       return card(
-        relic
-          ? relics[id]
-          : isCue
-            ? [
-                cues[id - 40][0],
-                ...[1, 2].map(
-                  (k) =>
-                    cues[id - 40][k] +
-                    " · " +
-                    titleOf(id - 40) +
-                    " — " +
-                    specials[id - 40][k],
-                ),
-              ]
-            : materials[id - 48],
+        isCue
+          ? [
+              cues[id - 40][0],
+              ...[1, 2].map(
+                (k) =>
+                  cues[id - 40][k] +
+                  " · " +
+                  titleOf(id - 40) +
+                  " — " +
+                  specials[id - 40][k],
+              ),
+            ]
+          : materials[id - 48],
         "buy" + i,
         priceText,
         false,
-        (relic ? art(id) : isCue ? stick(id - 40) : marble(0, id - 48)) +
-          caption,
-        g.money < p || (relic && full) || owned,
+        (isCue ? stick(id - 40) : marble(0, id - 48)) + caption,
+        g.money < p || owned,
       );
     })
     .filter(Boolean);
@@ -2952,6 +2946,18 @@ function dispatch(id: string) {
       hall(category, modal.querySelector(".missions")!.scrollTop);
       break;
     case "archive":
+      records();
+      break;
+    case "inspect":
+      albumY = modal.querySelector(".albumBody")?.scrollTop ?? albumY;
+      inspectPrint(i);
+      break;
+    case "allPrints":
+      collection(albumY);
+      break;
+    case "album":
+    case "careerAlbum":
+      fromHall = id === "careerAlbum";
       collection();
       break;
     case "settings":

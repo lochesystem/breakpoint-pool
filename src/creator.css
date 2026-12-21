@@ -656,7 +656,7 @@
 }
 #creator .postcard {
   position: static;
-  width: min(100%, 49dvh);
+  width: min(100%, 39dvh);
   height: auto;
   margin: auto;
   display: block;

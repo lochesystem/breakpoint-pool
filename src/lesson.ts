@@ -1,3 +1,4 @@
+import type { Projection } from "./tapAim";
 import "./lesson.css";
 import { paintPortrait, type Profile } from "./portrait";
 import { make, R } from "./physics";
@@ -36,6 +37,10 @@ export function lessonTour(
     '<div class="tip"><canvas></canvas><div aria-live="polite"><b></b><p></p></div><button class="next"></button></div><button class="skip">' +
     t("Pular ×", "Skip ×") +
     "</button>";
+  const ring = document.createElement("i");
+  ring.className = "tapRing";
+  ring.setAttribute("aria-hidden", "true");
+  root.append(ring);
   document.body.append(root);
   if (profile)
     void paintPortrait(root.querySelector("canvas")!, profile, true).catch(() =>
@@ -61,7 +66,7 @@ export function lessonTour(
     next.onclick = fn;
   }
   const start = () => {
-    lastAngle = targetAngle - 0.27;
+    lastAngle = targetAngle + Math.PI - 0.52;
     show(
       "goal",
       t("Primeira tacada", "First shot"),
@@ -70,50 +75,60 @@ export function lessonTour(
         "Here the goal is 600 points in 5 shots. Let's start with the 3 ball.",
       ),
       t("Mirar", "Aim"),
-      aim,
+      () =>
+        show(
+          "tap",
+          t("Vire o taco", "Turn the cue"),
+          t(
+            "Toque na bola 3, dentro do círculo. Se o caminho estiver livre, o taco vira direto para ela.",
+            "Tap the circled 3 ball. If the path is clear, the cue turns toward it.",
+          ),
+        ),
     );
   };
-  function aim() {
-    show(
-      "aim",
-      t("Mire na 3", "Aim at the 3"),
-      floating
-        ? t(
-            "Arraste devagar para a direita e segure. Solte quando a mira encaixar.",
-            "Drag slowly to the right and hold. Release when the aim locks.",
-          )
-        : t(
-            "Toque atrás da branca e gire o taco até alinhar com a 3.",
-            "Touch behind the cue ball and rotate the cue toward the 3.",
-          ),
-      t("Alinhar", "Line up"),
-      lock,
+  function fineHint(left: boolean) {
+    root.dataset.direction = left ? "left" : "right";
+    const arrow = left ? "‹" : "›";
+    root.querySelector("p")!.textContent = t(
+      "Toque aos poucos na seta " +
+        arrow +
+        " destacada. Ajuste até a bola apontar para a caçapa do canto.",
+      "Tap the highlighted " +
+        arrow +
+        " arrow until the ball lines up with the corner pocket.",
     );
   }
   function lock() {
-    if (second) {
-      armed();
-      return;
-    }
     align();
     show(
       "ready",
-      t("Na mira!", "Lined up!"),
-      t(
-        "Toque em Bater. Depois puxe para baixo sobre a mesa e solte.",
-        "Tap Shoot. Then drag down on the table and release.",
-      ),
+      second ? t("Tudo ou nada", "All or nothing") : t("Na mira!", "Lined up!"),
+      second
+        ? t(
+            "Especial ativo! Toque em Bater e encaçape a 6 com força média.",
+            "Power armed! Tap Shoot and pot the 6 at medium power.",
+          )
+        : t(
+            "Toque em Bater. Depois puxe para baixo sobre a mesa e solte.",
+            "Tap Shoot. Then drag down on the table and release.",
+          ),
     );
   }
   function armed() {
-    align();
+    lastAngle = targetAngle - 0.65;
+    root.dataset.direction = "drag";
     show(
-      "ready",
-      t("Tudo ou nada", "All or nothing"),
-      t(
-        "Especial ativo! Toque em Bater e encaçape a 6 com força média.",
-        "Power armed! Tap Shoot and pot the 6 at medium power.",
-      ),
+      "aim",
+      t("Agora, gire à mão", "Now turn by hand"),
+      floating
+        ? t(
+            "Arraste para a direita no pano e segure até mirar na 6. Quanto mais longe do início, mais rápido o taco gira.",
+            "Drag right on the felt and hold until you aim at the 6. Drag farther to turn faster.",
+          )
+        : t(
+            "Toque atrás da branca e arraste a ponta de trás do taco até mirar na 6.",
+            "Touch behind the cue ball and drag the butt of the cue until you aim at the 6.",
+          ),
     );
   }
   start();
@@ -122,15 +137,33 @@ export function lessonTour(
     get step() {
       return step;
     },
-    update(angle: number) {
-      if (step !== "aim") return;
-      const old = lastAngle;
+    tapped(angle: number) {
+      lastAngle = angle;
+      show("aim", t("Ajuste o corte", "Fine-tune the cut"), "");
+      fineHint(true);
+    },
+    update(angle: number, ball: Projection | null) {
+      if (step === "tap" && ball) {
+        ring.style.left = ball.x + "px";
+        ring.style.top = ball.y + "px";
+        ring.style.width = Math.max(38, ball.radius * 3.8) + "px";
+      }
+      if (step !== "aim" || angle === lastAngle) return;
+      const error = (v: number) =>
+        Math.atan2(Math.sin(v - targetAngle), Math.cos(v - targetAngle));
+      const delta = error(angle),
+        old = error(lastAngle);
       lastAngle = angle;
       if (
-        Math.abs(angle - targetAngle) < 0.016 ||
-        (old < targetAngle && angle > targetAngle && angle - old < 0.2)
+        Math.abs(delta) < 0.0019 ||
+        (delta * old <= 0 && Math.abs(delta - old) < 0.25)
       )
         lock();
+      else if (
+        root.dataset.direction !== "drag" &&
+        root.dataset.direction !== (delta > 0 ? "left" : "right")
+      )
+        fineHint(delta > 0);
     },
     launch() {
       show("roll", "", "");

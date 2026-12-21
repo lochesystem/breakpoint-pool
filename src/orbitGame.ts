@@ -1,3 +1,4 @@
+import { pickBall, ballTap, directAngle } from "./tapAim";
 import {
   review,
   reviewFrame,
@@ -16,7 +17,7 @@ import {
 } from "./orbit";
 import { OrbitView, planet } from "./orbitView";
 import { chip } from "./orbitSound";
-import { World, strike, dt, rearAim } from "./physics";
+import { World, strike, dt, rearAim, R } from "./physics";
 import { pullPower, pullDistance } from "./stroke";
 import { turnRate } from "./controls";
 import type { Sound } from "./audio";
@@ -155,7 +156,9 @@ export function openOrbit({
     }
     c.globalAlpha = 1;
   }
+  let tapping: ReturnType<typeof ballTap> | undefined;
   function reset() {
+    tapping = undefined;
     drag = undefined;
     padHeld = false;
     rate = held = release = power = 0;
@@ -542,6 +545,8 @@ export function openOrbit({
   };
   function move(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (tapping?.valid(e)) return;
+    tapping = undefined;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
     if (drag.kind === "pull") {
@@ -553,7 +558,7 @@ export function openOrbit({
     } else if (drag.kind === "aim") {
       if (cfg.floating) {
         rate = turnRate(dx, cfg.aim);
-        el(".dial").style.setProperty(
+        elOptional(".dial")?.style.setProperty(
           "--shift",
           Math.max(-42, Math.min(42, dx)) + "px",
         );
@@ -599,6 +604,26 @@ export function openOrbit({
     e.preventDefault();
     root.setPointerCapture(e.pointerId);
     drag = { kind, id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (kind === "aim") {
+      const rect = box.getBoundingClientRect(),
+        k = view!.scale * 100,
+        land = view!.land;
+      const index = pickBall(
+        f.balls,
+        e.clientX,
+        e.clientY,
+        (b) => ({
+          x: rect.left + rect.width / 2 + k * (land ? -b.y : b.x),
+          y: rect.top + rect.height / 2 + k * (land ? b.x : b.y),
+          radius: k * R,
+        }),
+        e.pointerType !== "mouse",
+      );
+      if (index > 0) {
+        tapping = ballTap(e, index);
+        return;
+      }
+    }
     if (kind === "aim" && cfg.floating) {
       const dial = document.createElement("div");
       dial.className = "dial";
@@ -615,6 +640,13 @@ export function openOrbit({
   root.onpointermove = move;
   root.onpointerup = (e) => {
     if (drag?.id !== e.pointerId) return;
+    if (tapping?.valid(e)) {
+      const target = directAngle(f.balls, s.rule, tapping.index);
+      reset();
+      if (target !== null) angle = target;
+      status(target === null ? t("Caminho bloqueado", "Path blocked") : "");
+      return;
+    }
     move(e);
     if (drag.kind === "pull" && power) shoot();
     else reset();

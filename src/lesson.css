@@ -129,4 +129,56 @@ body:has(#modal:not(:empty)) #lessonTour .tip {
 #lessonTour[data-step="won"] .skip {
   display: none;
 }
-body[data-lesson=won] #controls,body[data-lesson=miss] #controls,body[data-lesson=score] #controls{visibility:hidden}
+body[data-lesson="won"] #controls,
+body[data-lesson="miss"] #controls,
+body[data-lesson="score"] #controls {
+  visibility: hidden;
+}
+#lessonTour .tapRing {
+  display: none;
+  position: absolute;
+  aspect-ratio: 1;
+  border: 2px solid #ffdf78;
+  box-shadow:
+    0 0 0 3px #28152a70,
+    inset 0 0 0 2px #28152a66;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#lessonTour[data-step="tap"] .tapRing {
+  display: block;
+}
+#lessonTour .tapRing:before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  border: 2px solid #ffecae;
+  border-radius: 50%;
+  animation: tapPulse 1.4s ease-out infinite;
+}
+@keyframes tapPulse {
+  from {
+    transform: scale(0.75);
+  }
+  to {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+body[data-lesson="aim"]:has(#lessonTour[data-direction="left"])
+  #controls
+  [data-act="left"],
+body[data-lesson="aim"]:has(#lessonTour[data-direction="right"])
+  #controls
+  [data-act="right"] {
+  outline: 2px solid #ffdb70;
+  background: #ffdb70;
+  color: #121b33;
+  box-shadow: 0 0 12px #ffdb7066;
+}
+@media (prefers-reduced-motion: reduce) {
+  #lessonTour .tapRing:before {
+    animation: none;
+  }
+}

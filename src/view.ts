@@ -657,6 +657,19 @@ export class Table {
     this.stamp.rotation.z = h > w ? PI / 2 : 0;
     this.key = "";
   }
+  ballScreen(b: Ball) {
+    const point = new V(b.x, R, b.y).applyMatrix4(this.cam.matrixWorldInverse);
+    if (point.z >= -this.cam.near) return null;
+    const radius =
+      (innerHeight * 0.5 * R * this.cam.projectionMatrix.elements[5]) /
+      -point.z;
+    point.applyMatrix4(this.cam.projectionMatrix);
+    return {
+      x: (point.x + 1) * innerWidth * 0.5,
+      y: (1 - point.y) * innerHeight * 0.5,
+      radius,
+    };
+  }
   point(x: number, y: number) {
     let ray = new T.Raycaster();
     ray.setFromCamera(

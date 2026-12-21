@@ -1,3 +1,5 @@
+import { portraitLock } from "./portraitLock";
+import { pickBall, ballTap, directAngle } from "./tapAim";
 import { lessonTour, rackLesson, targetAngle } from "./lesson";
 import {
   review,
@@ -615,7 +617,7 @@ function startLesson(fromSettings: boolean) {
       g.B = rackLesson();
     }
     r = config(g);
-    a = targetAngle - 0.27;
+    a = targetAngle + Math.PI - 0.52;
     side = top = 0;
     if (view) {
       view.key = "";
@@ -646,7 +648,7 @@ function startLesson(fromSettings: boolean) {
       g.B[1].n = 6;
       second = structuredClone(g);
       reset();
-      a = targetAngle;
+      a = targetAngle - 0.65;
     },
     () => {
       if (recording) watchShot(recording);
@@ -661,7 +663,7 @@ function startLesson(fromSettings: boolean) {
     lesson = undefined;
     return;
   }
-  a = targetAngle - 0.27;
+  a = targetAngle + Math.PI - 0.52;
 }
 function save() {
   if (lesson) return;
@@ -1040,12 +1042,12 @@ function help() {
       t("Mire", "Aim"),
       cfg.floating
         ? t(
-            "Deslize para os lados. Perto do centro, o taco gira devagar. Solte para parar.",
-            "Touch any free space and slide sideways. Stay near the center for precision. Release to lock aim.",
+            "Toque numa bola com caminho livre para mirar. Arraste no pano para girar e use as setas para ajustar o corte.",
+            "Tap a ball with a clear path to aim. Drag on the felt to turn and use the arrows to fine-tune.",
           )
         : t(
-            "Arraste atrás da branca, do lado do cabo. A bola segue no sentido oposto. Ajuste nas setas de Mira fina.",
-            "Drag behind the cue ball, toward the grip. Fine tune with the arrows.",
+            "Toque numa bola livre ou arraste atrás da branca, do lado do cabo. Ajuste nas setas de Mira fina.",
+            "Tap a clear ball or drag behind the cue ball. Fine tune with the arrows.",
           ),
     ],
     [
@@ -3662,6 +3664,18 @@ function openDial(e: PointerEvent) {
   dial.style.top = Math.max(25, Math.min(innerHeight - 25, y)) + "px";
   dial.hidden = false;
 }
+let tapping: ReturnType<typeof ballTap> | undefined;
+function pointAt(index: number) {
+  const angle = directAngle(g.B, r, index);
+  if (angle === null) {
+    say(t("Caminho bloqueado", "Path blocked"), 1050);
+    return;
+  }
+  stopDial();
+  fine = 0;
+  a = angle;
+  lesson?.tapped(angle);
+}
 let pinching = false,
   priorAim = 0;
 let fingers = new Map<number, [number, number]>(),
@@ -3705,7 +3719,7 @@ function aim(e: PointerEvent) {
   a = rearAim(b, p.x, p.z, a);
 }
 const ready = () =>
-  (!lesson || ["aim", "ready", "goal", "gear"].includes(lesson.step)) &&
+  (!lesson || ["tap", "aim", "ready", "goal", "gear"].includes(lesson.step)) &&
   !cutin &&
   !picking &&
   !intro &&
@@ -3724,9 +3738,11 @@ document.addEventListener("pointerdown", (e) => {
     pickAt(e);
     return;
   }
-  if (!ready() || (lesson && lesson.step !== "aim")) return;
+  if (!ready() || (lesson && !["tap", "aim"].includes(lesson.step))) return;
   let o = e.target as HTMLElement;
+  if (lesson && lesson.step === "tap" && o.tagName !== "CANVAS") return;
   if (o.closest("#spin")) {
+    if (lesson) return;
     el("spin").classList.add("adjusting");
     el("spin").setPointerCapture(e.pointerId);
     spinId = e.pointerId;
@@ -3738,7 +3754,8 @@ document.addEventListener("pointerdown", (e) => {
     a += fine * 0.0017;
     return;
   }
-  if (o.tagName !== "CANVAS") return;
+  if (o !== view.gl.domElement) return;
+  tapping = undefined;
   if (!fingers.size) {
     priorAim = a;
     pinching = false;
@@ -3752,7 +3769,16 @@ document.addEventListener("pointerdown", (e) => {
   if (fingers.size === 1) {
     if (placing >= 0) aim(e);
     else if (!orbit && !e.button) {
-      if (cfg.floating) openDial(e);
+      const index = pickBall(
+        g.B,
+        e.clientX,
+        e.clientY,
+        (b) => view.ballScreen(b),
+        e.pointerType !== "mouse",
+      );
+      if (index > 0) tapping = ballTap(e, index);
+      else if (lesson?.step === "tap") return;
+      else if (cfg.floating) openDial(e);
       else if (view.mode !== 2) aim(e);
     }
   }
@@ -3774,7 +3800,15 @@ document.addEventListener("pointermove", (e) => {
     dist = d;
     return;
   }
-  if (pinching) return;
+  if (pinching || lesson?.step === "tap") return;
+  if (tapping?.id === e.pointerId) {
+    if (tapping.valid(e)) return;
+    if (cfg.floating) {
+      openDial(e);
+      if (thumb) thumb.x = old[0];
+    }
+    tapping = undefined;
+  }
   if (thumb?.id === e.pointerId) {
     thumb.travel = aimTravel(e.clientX - thumb.x);
     dial.style.setProperty("--shift", 42 * thumb.travel + "px");
@@ -3791,7 +3825,19 @@ document.addEventListener("pointermove", (e) => {
 });
 for (let type of ["pointercancel", "pointerup"])
   document.addEventListener(type, (e) => {
-    if (thumb?.id === (e as PointerEvent).pointerId) stopDial();
+    const up = e as PointerEvent;
+    if (tapping?.id === up.pointerId) {
+      if (
+        type === "pointerup" &&
+        tapping.valid(up) &&
+        ready() &&
+        fingers.has(up.pointerId) &&
+        !pinching
+      )
+        pointAt(tapping.index);
+      tapping = undefined;
+    }
+    if (thumb?.id === up.pointerId) stopDial();
     fingers.delete((e as PointerEvent).pointerId);
     fine = 0;
     el("spin")?.classList.remove("adjusting");
@@ -3819,6 +3865,10 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
   if (lesson && e.code === "Escape") {
     document.querySelector<HTMLButtonElement>("#lessonTour .skip")?.click();
+    return;
+  }
+  if (lesson?.step === "tap" && e.code === "Enter") {
+    pointAt(1);
     return;
   }
   if (
@@ -3863,13 +3913,16 @@ function pad(d: number) {
     const press = (q: string) =>
       document.querySelector<HTMLButtonElement>("#lessonTour ." + q)?.click();
     if (hit(1) || hit(9)) press("skip");
+    else if (lesson.step === "tap" && hit(0)) pointAt(1);
     else if (lesson.step === "gear" && hit(0))
       dispatch(modal.innerHTML ? "special" : "bag");
     else if (lesson.step === "ready") {
       if (hit(0)) startStroke("pad");
       else if (stroke?.source === "pad" && !buttons[0]) endStroke(true);
-    } else if (lesson.step === "aim" && p.axes[0] > 0.15) a += d * p.axes[0];
-    else if (hit(0) || hit(15)) press("next");
+    } else if (lesson.step === "aim") {
+      if (Math.abs(p.axes[0]) > 0.15) a += d * p.axes[0];
+      if (hit(14) || hit(15)) a += hit(14) ? -0.0017 : 0.0017;
+    } else if (hit(0) || hit(15)) press("next");
   } else if (document.getElementById("creator")) {
     const scope =
       document.querySelector("#creator dialog[open]") ?? el("creator");
@@ -4005,7 +4058,7 @@ function loop(now: number) {
     a += cueRate(thumb.travel, cfg.aim) * d;
   }
   if (fine) a += fine * 0.042 * d * cfg.aim;
-  lesson?.update(a);
+  if (lesson) lesson.update(a, view.ballScreen(g.B[1]));
   if (wind) {
     wind = Math.max(0, wind - d);
     if (!wind) impact();
@@ -4164,6 +4217,7 @@ document.addEventListener("visibilitychange", () => {
 if (nativeAndroid) {
   document.documentElement.classList.add("android");
   void App.addListener("backButton", () => {
+    if (document.querySelector("#portraitGuard[open]")) return;
     if (skipStudio()) return;
     if (reviewing()) {
       document.querySelector<HTMLButtonElement>("#review .exit")?.click();
@@ -4221,6 +4275,7 @@ else {
   else startLobbyMusic();
 }
 watchMenu(home, modal, reducedMotion);
+portraitLock(nativeAndroid, () => cfg.en);
 requestAnimationFrame(loop);
 if (
   !nativeAndroid &&

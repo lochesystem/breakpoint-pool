@@ -279,7 +279,7 @@ export function createPlayer(
   if (saved)
     find(".myCard").onclick = async () => {
       sheet.innerHTML =
-        '<canvas class="postcard" width="960" height="1200"></canvas><div class="delivery"></div><button class="dismiss">' +
+        '<canvas class="postcard" width="960" height="1560"></canvas><div class="delivery"></div><button class="dismiss">' +
         t("Voltar", "Back") +
         "</button>";
       find(".dismiss").onclick = () => sheet.close();
@@ -318,27 +318,21 @@ export function createPlayer(
       try {
         const portrait = document.createElement("canvas");
         await Promise.all([paintPortrait(portrait, p), document.fonts.ready]);
-        fill(ink, 0, 0, 960, 1200);
-        c.drawImage(portrait, 32, 93, 896, 896);
+        // Full square art with its own header and a separate printed nameplate.
+        fill(ink, 0, 0, 960, 1560);
+        c.drawImage(portrait, 32, 126, 896, 896);
         c.strokeStyle = gold;
-        c.lineWidth = 9;
-        c.strokeRect(27, 27, 906, 1146);
+        c.lineWidth = 8;
+        c.strokeRect(28, 28, 904, 1504);
+        label("BREAKPOINT", 298, 108, 82, gold, 492);
+        label("ROGUE POOL", 747, 92, 39, cream, 314, "Lilita One");
+        fill("#ec533d", 32, 118, 896, 8);
+        fill("#ec533d", 32, 1022, 896, 9);
+        fill(cream, 32, 1031, 896, 139);
+        label(p.name, 480, 1147, 124, "#f9a354", 794);
+        label(p.name, 480, 1140, 124, ink, 794);
         c.save();
-        c.translate(0, 54);
-        c.rotate(-0.044);
-        fill(ink, 30, 0, 900, 93);
-        label("BREAKPOINT", 316, 73, 81, gold, 530);
-        label("ROGUE POOL", 756, 62, 40, cream, 300, "Lilita One");
-        fill("#ed503f", 30, 93, 900, 10);
-        c.restore();
-        c.save();
-        c.translate(0, 700);
-        c.rotate(-0.055);
-        fill(ink, 0, 0, 960, 280);
-        fill("#ef523d", 0, 0, 960, 12);
-        label(p.name, 480, 146, 146, "#a33f29");
-        label(p.name, 480, 135, 146, cream);
-        c.restore();
+        c.translate(0, 357);
         const pins = p.pins.length ? p.pins : unlocked.slice(-3);
         pins.forEach((id, i) => {
           const x = 480 + (i - (pins.length - 1) / 2) * 280;
@@ -370,6 +364,7 @@ export function createPlayer(
             );
           },
         );
+        c.restore();
         canvas.toBlob((blob) => {
           if (blob)
             delivery(

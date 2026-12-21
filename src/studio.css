@@ -52,3 +52,6 @@
 #studioIntro .introSound {
   left: calc(14px + var(--safe-left));
 }
+html.android #studioIntro video:not(.frameReady) {
+  opacity: 0;
+}

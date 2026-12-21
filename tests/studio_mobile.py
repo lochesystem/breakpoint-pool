@@ -43,6 +43,30 @@ with sync_playwright() as p:
     assert page.locator('.founderPack').count() and not page.locator('video').count()
     page.goto(root+"jogar.html")
     assert not page.locator('video').count()
+    # Delay playback on the APK path. The native poster must never be visible,
+    # even if the decoder delivers its first frame before playback starts.
+    apk = browser.new_page(viewport={'width':360,'height':800},has_touch=True,is_mobile=True)
+    apk.on('pageerror', lambda error: errors.append(str(error)))
+    apk.add_init_script("""window.androidBridge={};
+      window.Capacitor={PluginHeaders:[{name:"App",methods:[{name:"addListener",rtype:"callback"}]}],nativeCallback(){},nativePromise(){return Promise.resolve()}};
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        return new Promise(resolve=>{window.startVideo=()=>resolve(play.call(this))})
+      };
+      HTMLVideoElement.prototype.requestVideoFrameCallback=function(cb){window.frame=cb;return 1};
+    """)
+    apk.goto(root)
+    video=apk.locator('#studioIntro video')
+    assert video.evaluate("v=>v.poster.startsWith('data:image/') && getComputedStyle(v).opacity==='0'")
+    apk.evaluate("document.querySelector('video').dispatchEvent(new Event('playing'))")
+    assert video.evaluate("v=>getComputedStyle(v).opacity==='0'")
+    apk.evaluate("window.frame()")
+    assert video.evaluate("v=>getComputedStyle(v).opacity==='1'")
+    apk.reload()
+    apk.evaluate("window.startVideo()")
+    apk.wait_for_function("getComputedStyle(document.querySelector('video')).opacity==='1'")
+    apk.locator('.skipIntro').tap()
+    apk.locator('#studioIntro').wait_for(state='detached')
     page.add_init_script("HTMLMediaElement.prototype.play=()=>Promise.reject(new Error('decoder'))")
     page.goto(root)
     finished()

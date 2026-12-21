@@ -23,6 +23,16 @@ export function showStudio(en: boolean, effects: number) {
     <button class="introSound" hidden>${en ? "Enable sound" : "Ativar som"}</button>`;
   const video = dialog.querySelector("video")!;
   const sound = dialog.querySelector<HTMLButtonElement>(".introSound")!;
+  // Android WebView supplies its own play-button poster when none is set.
+  // Override it before assigning src, including when running offline.
+  const android = document.documentElement.classList.contains("android");
+  if (android) {
+    video.poster =
+      "data:image/svg+xml," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="#fcf4c2"/></svg>',
+      );
+  }
   video.volume = Math.max(0, Math.min(1, effects / 100));
   video.muted = !effects;
   video.src = video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"')
@@ -59,6 +69,20 @@ export function showStudio(en: boolean, effects: number) {
       void video.play().catch(finish);
     }
   };
+  if (android) {
+    // "playing" alone can precede the first frame on the compositor.
+    const reveal = () => {
+      if (closing) return;
+      video.classList.add("frameReady");
+      video.ontimeupdate = null;
+    };
+    video.requestVideoFrameCallback?.(reveal);
+    // Older WebViews and devices that throttle invisible video callbacks.
+    video.ontimeupdate = () => {
+      if (video.currentTime > 0 && video.readyState >= video.HAVE_CURRENT_DATA)
+        reveal();
+    };
+  }
   video.onended = video.onerror = finish;
   // Never trap the player on the splash if the network or decoder stalls.
   timer = window.setTimeout(finish, 2800);

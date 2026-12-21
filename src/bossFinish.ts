@@ -1,9 +1,24 @@
 import { createVictoryArt } from "./victoryArt.js";
 import { palette, type Profile } from "./portrait";
+import lossMusic from "./lossMusic.mp3?inline";
+import lossFx from "./lossFx.mp3?inline";
 import score from "./celebration.mp3?inline";
 import type { Sound } from "./audio";
 import "./bossFinish.css";
 
+const decoded = new Map<string, Promise<AudioBuffer>>();
+function decode(ctx: AudioContext, url: string) {
+  let pending = decoded.get(url);
+  if (!pending) {
+    const data = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) =>
+      c.charCodeAt(0),
+    );
+    pending = ctx.decodeAudioData(data.buffer);
+    decoded.set(url, pending);
+    pending.catch(() => decoded.delete(url));
+  }
+  return pending;
+}
 let dismiss: (() => void) | undefined;
 export const playingFinish = () => !!dismiss;
 export function skipFinish() {
@@ -18,6 +33,7 @@ export function showFinish(
   cfg: { en: boolean; music: number; eco: boolean },
   audio: Sound,
   loss = false,
+  bossIndex = 0,
 ) {
   if (dismiss) return;
   const dialog = document.createElement("dialog");
@@ -29,8 +45,18 @@ export function showFinish(
   const skip = document.createElement("button");
   skip.textContent = cfg.en ? "Skip ›" : "Pular ›";
   dialog.append(canvas, skip);
-  const song = loss ? null : new Audio(score);
-  if (song) song.volume = Math.max(0, Math.min(1, cfg.music / 100));
+  const layers: [string, number][] = loss
+    ? [
+        [lossMusic, cfg.music / 100],
+        [lossFx, audio.fx],
+      ]
+    : [[score, cfg.music / 100]];
+  let generation = 0;
+  const voices: AudioBufferSourceNode[] = [];
+  function stopSound() {
+    generation++;
+    for (const voice of voices.splice(0)) voice.stop();
+  }
   let raf = 0,
     start = 0,
     hiddenAt = 0,
@@ -41,22 +67,39 @@ export function showFinish(
     closed = true;
     cancelAnimationFrame(raf);
     document.removeEventListener("visibilitychange", visibility);
-    song?.pause();
+    stopSound();
     dialog.close();
     dialog.remove();
     dismiss = undefined;
     audio.music = cfg.music / 100;
   };
   function play() {
-    if (song && song.volume > 0)
-      void song.play().catch(() => {
-        /* Silent playback still completes on the frame clock. */
-      });
+    const ctx = audio.ctx;
+    if (!ctx) return;
+    const token = ++generation;
+    for (const [url, level] of layers) {
+      if (!level) continue;
+      void decode(ctx, url)
+        .then((buffer) => {
+          if (token !== generation || closed || hiddenAt) return;
+          const offset = Math.max(0, (performance.now() - start) / 1000);
+          if (offset >= buffer.duration) return;
+          const source = ctx.createBufferSource(),
+            gain = ctx.createGain();
+          gain.gain.value = level;
+          source.buffer = buffer;
+          source.connect(gain).connect(ctx.destination);
+          if (audio.capture) gain.connect(audio.capture);
+          source.start(0, offset);
+          voices.push(source);
+        })
+        .catch((error) => console.warn("Scene audio", error));
+    }
   }
   function visibility() {
     if (document.hidden) {
       hiddenAt = performance.now();
-      song?.pause();
+      stopSound();
     } else if (hiddenAt) {
       start += performance.now() - hiddenAt;
       hiddenAt = 0;
@@ -73,6 +116,7 @@ export function showFinish(
       label,
       cfg.en,
       loss ? "loss" : "win",
+      bossIndex,
     );
     document.body.append(dialog);
     dialog.showModal();
@@ -83,25 +127,10 @@ export function showFinish(
     document.addEventListener("visibilitychange", visibility);
     start = performance.now();
     play();
-    const beats = [
-      [1.13, 205, 920, 0.28],
-      [1.98, 135, 47, 0.17],
-      [2.33, 986, 740, 0.13],
-      [2.5, 740, 587, 0.14],
-      [2.68, 587, 392, 0.18],
-      [3.5, 240, 510, 0.15],
-    ];
-    let beat = 0;
     function step(now: number) {
       if (closed) return;
       const elapsed = Math.max(0, (now - start) / 1000);
       if (!hiddenAt) {
-        if (loss)
-          while (beat < beats.length && elapsed >= beats[beat][0]) {
-            const [at, hz, to, len] = beats[beat++];
-            if (elapsed - at < 0.14)
-              audio.tone(hz, 0.13, len, "triangle", 0, 0, to);
-          }
         if (elapsed >= (loss ? 4.45 : 7)) {
           done();
           return;

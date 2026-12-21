@@ -7,6 +7,7 @@ export function createVictoryArt(
   bossLabel,
   en,
   mode = "win",
+  id = 0,
 ) {
   const g = c.getContext("2d"),
     K = "#0b0b1b",
@@ -684,10 +685,323 @@ export function createVictoryArt(
       6,
     );
   }
+  const ink = [
+    "#bb86ff",
+    "#79eeff",
+    "#ff5667",
+    "#ffe269",
+    "#8efde1",
+    "#ff9949",
+    "#ffd488",
+    "#ef82ff",
+  ][id];
+  const night = [
+    "#391a78",
+    "#125a88",
+    "#631937",
+    "#74402d",
+    "#136475",
+    "#90351f",
+    "#572743",
+    "#371353",
+  ][id];
+  const punch = (
+    en
+      ? [
+          "OPEN WIDE!",
+          "BREAK THE ICE!",
+          "NICE PULL!",
+          "TRIPLE!",
+          "BANK IT!",
+          "PAID IN FULL!",
+          "LIGHTS ON!",
+          "LIFTOFF!",
+        ]
+      : [
+          "ABRE AÍ!",
+          "QUEBRA O GELO!",
+          "PUXA MAIS!",
+          "VALE TRÊS!",
+          "DE TABELA!",
+          "TÁ PAGO!",
+          "ACENDE A LUZ!",
+          "DECOLOU!",
+        ]
+  )[id];
+  function shard(x, y, z, a) {
+    tr(x, y, z, a);
+    path("M-29 21L-18 -30L3 -57L32 -20L22 36Z", ink, 4);
+    path("M-18 -30L3 -57L2 21L-29 21Z", W);
+    path("M2 21L32 -20L22 36Z", night);
+    end();
+  }
+  function coin(x, y, z, a) {
+    tr(x, y, z, a);
+    oval(0, 3, 35, "#b65a23", 5);
+    oval(0, -3, 33, Y, 3);
+    oval(0, -3, 25, null, 3, "#b65a23");
+    txt("$", 0, -1, 46, "#8f351f");
+    star(-21, -23, 9);
+    end();
+  }
+  function magnet(x, y, z, a) {
+    tr(x, y, z, a);
+    path(
+      "M-79 -70V15A79 79 0 0 0 79 15V-70H31V15A31 31 0 0 1 -31 15V-70Z",
+      "#fa354c",
+      8,
+    );
+    for (let i of [-55, 55]) {
+      rect(i - 21, -67, 42, 34, W);
+      line(i - 13, -18, i - 13, 18, 6, "#ff9677");
+    }
+    end();
+  }
+  function rival(x, y, z, tilt, ko) {
+    tr(x, y, z, tilt);
+    const blink = sin(8 * t);
+    if (id === 0) {
+      for (let j = 0; j < 3; j++)
+        oval(0, 0, 186 + j * 14, null, 6, ink, 54 + j * 8, t * 2 + j * 0.13);
+      path(
+        "M-159 79Q-133 -183 53 -173L32 -139Q139 -118 163 89L87 58L-29 160Z",
+        night,
+        9,
+        K,
+      );
+    } else if (id === 1) {
+      for (let j = -3; j <= 3; j++)
+        shard(44 * j, -80 + 8 * j * j, 1.9 + 0.35 * cos(j * 4), j * 0.27);
+    } else if (id === 2) magnet(0, -36, 1.96, Math.PI);
+    else if (id === 3 || id === 5) {
+      path("M-104 -60L-132 -184H118L92 -60Z", K, 7, ink);
+      rect(-108, -125, 210, 38, ink);
+      line(-154, -82, 154, -82, 26, K);
+      line(-154, -88, 154, -88, 6, ink);
+      if (id === 5) coin(0, -126, 1, 0);
+      else txt("×3", 0, -130, 69, Y, 6);
+    } else if (id === 4) {
+      for (let j = 0; j < 10; j++) {
+        tr(0, 0, 1, (j * A) / 10 + t * 0.4);
+        shard(0, -128, 1.13, 0);
+        end();
+      }
+    } else if (id === 6) {
+      tr(0, 0, 1, t * 0.42);
+      for (let j = 0; j < 18; j++) {
+        g.rotate(A / 18);
+        path("M-26 -128L16 -209L25 -117Z", Y, 5);
+      }
+      end();
+    } else {
+      for (let j = 0; j < 4; j++)
+        oval(0, 0, 210, null, 7, j % 2 ? ink : W, 63, t + j * 0.83);
+    }
+    oval(0, 0, 133, K, 8, ink, 120);
+    path("M-109 21Q0 -15 109 21L90 72Q0 40 -90 72Z", night);
+    for (let side of [-1, 1]) {
+      tr(53 * side, -24, side, 0, 1);
+      if (ko) {
+        for (let k of [-1, 1]) line(-20, -21 * k, 20, 21 * k, 12, W);
+      } else {
+        path("M-40 8L52 -25Q38 35 -11 26Z", ink);
+        oval(6, 12, 10, K, 0, K, 14);
+        oval(11, 8, 4, W);
+        if (id === 4) path("M-47 -5L60 -22L47 34H-29Z", "#76e9ee80", 5, W);
+        if (id === 3 && side === 1) {
+          oval(0, 3, 47, "#b4eafa33", 6, Y);
+          line(44, 25, 66, 101, 4, Y);
+        }
+        line(-34, -2, 46, -34 + blink * 5, 6, W);
+      }
+      end();
+    }
+    if (ko) oval(0, 65, 29, K, 7, W, 33);
+    else path("M-68 37Q-12 66 70 29Q-3 114 -68 37Z", W, 5);
+    if (id === 5)
+      path(
+        "M0 33Q-58 74 -97 39Q-66 100 0 59Q78 96 97 36Q52 73 0 33Z",
+        "#bc5724",
+        4,
+      );
+    if (id === 7) oval(0, 35, 184, null, 8, W, 33, -0.26);
+    end();
+  }
+  function challenge() {
+    burst(270, 360, false, 0.35);
+    rect(0, 0, 540, 960, night + "99");
+    rival(
+      270,
+      394 + 14 * sin(10 * t),
+      0.8 + 0.44 * e(0, 0.38),
+      0.13 * sin(6 * t),
+      false,
+    );
+    tr(270, 701, 1, -0.07);
+    path("M-300 -70L270 -80L300 65L-280 78Z", K, 7, ink);
+    txt(bossLabel.split(" / ")[0], 0, 2, 99, ink);
+    end();
+  }
+  function trick() {
+    const u = s(4.04, 4.98),
+      hit = s(3.7, 4.04),
+      drop = sm(4.94, 5.12);
+    rect(0, 0, 540, 960, grad(0, 0, 480, 900, K, night, K));
+    for (let i = 0; i < 50; i++) {
+      let v = (rng(i) * 1000 + 170 * t) % 1000;
+      line(540 * rng(i + 91), v, 540 * rng(i + 91), v + 24, 3, ink + "44");
+    }
+    const fly = e(4.89, 5.2);
+    rival(
+      270 + fly * [0, -275, 352, 286, -312, 260, 0, 0][id],
+      169 - 322 * fly + 9 * sin(t * 20),
+      0.73 * (1 - (id === 0 || id === 7 ? fly : 0)),
+      0.08 * sin(8 * t) + [7, -3, 1, 4, -2, 3, 0, 12][id] * fly,
+      u > 0.58,
+    );
+    path(
+      "M51 980L100 329H440L489 980Z",
+      grad(0, 329, 0, 960, night, "#0b1528"),
+      10,
+      ink,
+    );
+    oval(270, 334, 87, K, 8, ink, 47);
+    let x = 270,
+      y = 698 - 364 * u,
+      size = 53;
+    if (id === 0) {
+      for (let k of [-1, 1]) {
+        const h = 270 + k * (95 + 50 * cos(8 * t));
+        oval(h, 511, 67, K, 6, ink, 48);
+        line(h - 28, 489, h + 28, 533, 12, R);
+        line(h + 28, 489, h - 28, 533, 12, R);
+      }
+      x += 111 * sin(A * u);
+      size *= 1 - 0.83 * sin(Math.PI * u) ** 8;
+      for (let i = 0; i < 6; i++)
+        oval(
+          270,
+          512,
+          58 + i * 7,
+          null,
+          3,
+          ink + "99",
+          17 + i * 6,
+          4 * t + i * 0.1,
+        );
+    } else if (id === 1) {
+      for (let k = -3; k <= 3; k++) {
+        const v = s(0.41, 0.99, u);
+        shard(
+          270 + 55 * k + v * 93 * k,
+          545 + v * (rng(k + 4) * 430 - 340),
+          1.42 - v * 0.8,
+          k * 0.1 + v * k * 4,
+        );
+      }
+      if (u > 0.41) flecks(270, 540, 43, s(0.41, 0.94, u), ink);
+    } else if (id === 2) {
+      magnet(54, 520, 0.8, Math.PI / 2);
+      for (let j = 0; j < 4; j++)
+        oval(
+          143,
+          513,
+          70 + ((j * 33 + 210 * t) % 135),
+          null,
+          3,
+          ink + "99",
+          103 + j * 27,
+        );
+      x -= 103 * sin(Math.PI * u);
+      y -= 39 * sin(A * u);
+      path("M138 449L203 426L176 467L242 442L154 513L168 475Z", Y, 4);
+    } else if (id === 3) {
+      for (let j = 0; j < 10; j++) {
+        let a = (j * A) / 10 + 3 * t;
+        coin(
+          270 + (136 + 115 * u) * cos(a),
+          512 + 166 * sin(a) - 85 * u,
+          0.73,
+          a,
+        );
+      }
+      for (let k = 1; k <= 3; k++)
+        if (u > k * 0.21) {
+          tr(93 + k * 89, 644 - k * 69, 1, -0.1);
+          txt("×" + k, 0, 0, 69, Y, 7);
+          end();
+        }
+      x += 64 * sin(A * u);
+    } else if (id === 4) {
+      oval(270, 513, 52, ink, 6, K);
+      oval(270, 513, 41, night, 6, W);
+      x += 122 * (1 - Math.abs(2 * u - 1));
+      if (u > 0.1 && u < 0.91) {
+        g.globalAlpha = 0.55;
+        ball(540 - x, y, size, true, -u * 8, false);
+        g.globalAlpha = 1;
+      }
+      star(446, 513, 78 * Math.max(0, 1 - Math.abs(u - 0.5) * 8), W);
+    } else if (id === 5) {
+      const q = e(0.39, 0.91, u);
+      tr(270 - 572 * q, 515 - 87 * q, 1, -0.09 - 2 * q);
+      path(
+        "M-170 -62H170V65L136 46L105 65L70 46L42 65L11 46L-27 65L-62 46L-97 65L-131 46L-170 65Z",
+        W,
+        6,
+      );
+      txt(en ? "TAX  $1" : "TAXA  $1", 0, 1, 69, R);
+      end();
+      if (u > 0.35)
+        for (let j = 0; j < 12; j++)
+          coin(
+            270 + q * (rng(j) * 620 - 310),
+            500 - q * 480 * rng(j) + q * q * 395,
+            0.85,
+            j + q * 7,
+          );
+    } else if (id === 6) {
+      const a = sm(0.48, 0.98, u);
+      oval(270, 525, 148, Y, 10, W);
+      oval(270 - 332 * a, 525, 150, K);
+      if (a > 0)
+        for (let i = 0; i < 22; i++) {
+          let v = (i * A) / 22;
+          line(
+            270 + 155 * cos(v),
+            525 + 155 * sin(v),
+            270 + (155 + a * 135) * cos(v),
+            525 + (155 + a * 135) * sin(v),
+            5,
+            Y,
+          );
+        }
+      star(391, 431, 57 * a, W);
+    } else {
+      oval(270, 524, 92, K, 6, ink);
+      for (let i = 0; i < 6; i++)
+        oval(270, 524, 186, null, 4, i % 2 ? ink : W, 62, 5 * t + i * 0.17);
+      x += 149 * sin(1.5 * A * u);
+      y = 516 + 182 * cos(1.5 * A * u);
+      size *= 0.84 + 0.21 * cos(A * u);
+    }
+    ball(270, 920 - 115 * hit + 130 * u, 52, false, hit * 4);
+    if (drop < 1) oval(x, y, (size + 3) * (1 - drop), ink);
+    if (drop < 1) ball(x, y, size * (1 - drop), true, u * 7 - 0.4, false);
+    if (t > 4.04 && t < 4.28) flecks(270, 752, 26, s(4.04, 4.28), Y);
+    if (u > 0.86) flecks(270, 334, 63, s(4.85, 5.2), ink);
+    if (t > 4.13) {
+      tr(270, 848 + 120 * (1 - e(4.13, 4.3)), 1, -0.08);
+      path("M-280 -49L280 -62L263 52L-260 61Z", K, 6, ink);
+      txt(punch, 0, 6, 73, W);
+      end();
+    }
+  }
   function finish() {
     const u = s(5.39, 5.73),
       r = 1 - (1 - u) ** 3 + 0.09 * sin(u * Math.PI);
     burst(333, 285, true, 0.15);
+    rect(0, 0, 540, 960, night + "77");
     for (let i = 0; i < 55; i++) {
       let y = ((rng(i + 55) * 1260 + 280 * (t - 5.2)) % 1260) - 100;
       tr(rng(i) * 540 + 22 * sin(t * 5 + i), y, 1, i + t * 3);
@@ -704,7 +1018,7 @@ export function createVictoryArt(
     end();
     if (t > 5.72) {
       tr(270, 850, 1, -0.085);
-      rect(-151, -22, 302, 44, M);
+      rect(-151, -22, 302, 44, ink);
       txt(
         bossLabel,
         0,
@@ -820,19 +1134,8 @@ export function createVictoryArt(
     g.lineJoin = g.lineCap = "round";
     rect(0, 0, 540, 960, K);
     if (mode === "loss") defeat();
-    else if (t < 0.68) {
-      tr(270, 470, 1.06 + 0.28 * t, -0.17 + 0.09 * t);
-      g.translate(-270, -470);
-      felt();
-      pocket();
-      ball(270, 481, 77, true, -0.45 + 0.08 * t);
-      ball(270, 892 - 55 * t, 76, false);
-      end();
-      tr(262, 722, 1, -0.11);
-      path("M-220 -43H233L209 47H-234Z", K, 4, Y);
-      txt(en ? "THE LAST BALL" : "A ÚLTIMA BOLA", 0, 7, 71, W);
-      end();
-    } else if (t < 1.44) {
+    else if (t < 0.68) challenge();
+    else if (t < 1.44) {
       burst(103, 443, true, 0.52);
       tr(93 + 57 * e(0.68, 0.93), 461, 2.38 + 0.38 * (t - 0.68), -0.19);
       head(0.06 + 0.94 * e(0.74, 0.91), -16 + 31 * sm(0.87, 1.13), 0.4, 0.1);
@@ -945,40 +1248,9 @@ export function createVictoryArt(
       );
       end();
     } else if (t < 3.7) shoot();
-    else if (t < 4.34) {
-      felt();
-      let u = s(3.7, 4.04),
-        d = s(4.04, 4.34);
-      ball(270, 916 - 400 * u, 68, false, 4 * u);
-      ball(270, 380 - 426 * d, 68, true, -0.32 + d * 3.6);
-      if (t > 4.04) flecks(270, 448, 85, d, Y);
-    } else if (t < 5.2) {
-      tr(
-        270,
-        224 + 140 * sm(4.34, 4.99),
-        1.32 + 0.58 * s(4.34, 5.2),
-        0.14 - 0.18 * s(4.34, 5.2),
-      );
-      g.translate(-270, -149);
-      felt();
-      pocket();
-      let u = s(4.34, 4.94),
-        drop = sm(4.87, 5.11);
-      if (drop < 1)
-        ball(
-          270,
-          650 - 505 * u + 15 * drop,
-          78 * (1 - drop),
-          true,
-          -2.6 + u * 2.7,
-          false,
-        );
-      if (drop > 0)
-        path("M180 160Q270 258 360 160Q315 265 180 203Z", "#062e31");
-      if (t > 4.92) flecks(270, 155, 83, s(4.92, 5.21), M);
-      end();
-    } else finish();
-    for (let cut of [0.68, 1.44, 2.36, 5.2]) {
+    else if (t < 5.2) trick();
+    else finish();
+    for (let cut of mode === "loss" ? [] : [0.68, 1.44, 2.36, 5.2]) {
       if (Math.abs(t - cut) < 0.1) {
         tr(270 + (t - cut) * 7900, 480, 1, 0.23);
         rect(-255, -800, 510, 1600, K);

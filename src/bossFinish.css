@@ -153,3 +153,30 @@ body.cinematic #hud #toast canvas.shotBadge {
   width: 76px;
   height: 76px;
 }
+
+#modal .preferences .bossPicker:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 0 12px;
+}
+#modal .preferences .bossPicker button {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  padding: 8px 12px;
+  min-height: 53px;
+  color: #fff3cc;
+  background: linear-gradient(145deg, #204657, #09172a);
+  border: 1px solid #779897;
+  box-shadow: 0 3px #081121;
+  font: 18px var(--paint);
+}
+#modal .preferences .bossPicker button small {
+  color: #65f7d0;
+  font: bold 10px sans-serif;
+  letter-spacing: 1px;
+}
+#modal .preferences .bossPicker button:focus-visible {
+  outline: 2px solid #ffcf65;
+}

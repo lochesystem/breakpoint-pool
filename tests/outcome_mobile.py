@@ -20,7 +20,8 @@ with sync_playwright() as p:
     window.tick=(n=1)=>{for(let i=0;i<n;i++){
       const frame=queue;queue=[];now+=40;frame.forEach(cb=>cb(now))
     }}""")
-    page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
+    page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
     def act(key):
         page.evaluate("key=>document.querySelector('[data-act='+key+']').click()",key)
     def tick(n=1):

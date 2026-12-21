@@ -34,6 +34,10 @@ for i in {1..8}; do
     tap_label 'Got it'
     continue
   fi
+  if grep -iqE '(text|content-desc)="(Entrar|Enter)"' smoke/ui.xml; then
+    tap_label Entrar || tap_label Enter
+    continue
+  fi
   grep -iq 'Roguelike' smoke/ui.xml && break
 done
 grep -iq 'Roguelike' smoke/ui.xml

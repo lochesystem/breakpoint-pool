@@ -14,6 +14,7 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.set_default_timeout(30000)
+    page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     def button(action):
         return page.locator(f'[data-act="{action}"]:visible').first

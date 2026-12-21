@@ -28,6 +28,7 @@ with sync_playwright() as p:
         page.evaluate("listeners.backButton({canGoBack:false})")
     assert page.locator('html.android').count()==1
     assert not page.locator('[data-act="full"]').first.is_visible()
+    page.locator("#creator .join").tap()
     if os.getenv("CHECK_FOUNDER"):
         assert page.locator("#home .founderMark").count() == 1
         tap("collection")

@@ -52,6 +52,8 @@ import "./outcome.css";
 import "@fontsource/lilita-one/latin-400.css";
 import "./parlor.css";
 import "./match.css";
+import { createPlayer, profileButton } from "./creator";
+import { readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
 import { showStudio, skipStudio } from "./studio";
 import { specials, activate, refill, refillPrice } from "./special";
@@ -511,6 +513,14 @@ function save() {
       rescues(g, before).includes("undo") ? { ...g, rewind: before } : g,
     );
 }
+let profile = readProfile(get("player", null));
+function editPlayer() {
+  createPlayer(profile, counts, cfg.en, (player) => {
+    profile = player;
+    put("player", player);
+    menu();
+  });
+}
 function menu() {
   picking = false;
   classic = null;
@@ -551,6 +561,7 @@ function menu() {
     ${row(btn(cup + t("Troféus", "Trophies") + "<b>" + earnedCount() + "/" + awards.length + "</b>", "collection", "ghost"), btn('<span class="hand">' + [10, 0, 23].map((id) => art(id)).join("") + "</span>" + t("Relíquias", "Relics") + "<b>" + stats.seen.length + "/40</b>", "album", "ghost"))}
     ${row(btn("⚙ " + t("Ajustes", "Settings"), "settings", "ghost"), btn("❔ " + t("Ajuda", "Help"), "help", "ghost"), btn("⛶ " + t("Tela cheia", "Fullscreen"), "full", "ghost"))}
     </div>`;
+  if (profile) profileButton(home, profile, cfg.en, editPlayer);
 }
 function starterKit(g: Run) {
   if (g.loadout === 1) for (let i of [0, 3, 6]) g.deck[i].m = 1;
@@ -3550,6 +3561,20 @@ function pad(d: number) {
     hit = (i: number) => buttons[i] && !lastPad[i];
   if (document.getElementById("studioIntro")) {
     if (hit(0) || hit(9) || hit(1)) skipStudio();
+  } else if (document.getElementById("creator")) {
+    const scope =
+      document.querySelector("#creator dialog[open]") ?? el("creator");
+    const options = Array.from(
+      scope.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    ).filter((b) => b.offsetWidth);
+    const i = options.findIndex((b) => b === document.activeElement);
+    if (hit(12) || hit(13) || hit(14) || hit(15))
+      options[
+        (i + (hit(12) || hit(14) ? -1 : 1) + options.length) % options.length
+      ]?.focus();
+    if (hit(0)) options[Math.max(i, 0)]?.click();
+    if (hit(9) && scope.id === "creator")
+      el("creator").querySelector<HTMLButtonElement>(".join")?.click();
   } else if (stroke) {
     if (stroke.source === "pad") {
       if (hit(9)) endStroke();
@@ -3815,6 +3840,15 @@ if (nativeAndroid) {
   document.documentElement.classList.add("android");
   void App.addListener("backButton", () => {
     if (skipStudio()) return;
+    const creator = document.querySelector<HTMLDialogElement>("#creator");
+    if (creator) {
+      const sheet = creator.querySelector<HTMLDialogElement>("dialog[open]");
+      if (sheet) sheet.close();
+      else if (profile)
+        creator.querySelector<HTMLButtonElement>(".leave")?.click();
+      else void App.minimizeApp();
+      return;
+    }
     if (inOrbit || (active && !modal.childElementCount)) {
       window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
       return;
@@ -3845,8 +3879,11 @@ if (
   new URLSearchParams(location.search).get("preview") === "founder"
 )
   founderPreview();
-else if (!reducedMotion.matches && !location.pathname.endsWith("/jogar.html"))
-  showStudio(cfg.en, cfg.fx);
+else {
+  if (!profile) editPlayer();
+  if (!reducedMotion.matches && !location.pathname.endsWith("/jogar.html"))
+    showStudio(cfg.en, cfg.fx);
+}
 requestAnimationFrame(loop);
 if (
   !nativeAndroid &&

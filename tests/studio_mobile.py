@@ -27,6 +27,7 @@ with sync_playwright() as p:
     page.set_viewport_size(dict(width=844,height=390))
     snap("landscape")
     finished()
+    page.locator("#creator .join").tap()
     page.locator('[data-act=new]').tap()
     page.locator('[data-act=close]').last.tap()
     assert not page.locator('video').count()

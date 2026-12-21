@@ -68,6 +68,7 @@ import "./match.css";
 import "./classic.css";
 import "./lobby.css";
 import "./market.css";
+import { showFinish, skipFinish, playingFinish } from "./bossFinish";
 import { createPlayer, profileButton } from "./creator";
 import { paintPortrait, readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
@@ -148,10 +149,12 @@ let cfg = get("prefs", {
   aim: 1,
   fire: 0,
   cinema: true,
+  celebration: true,
   trails: true,
   cloth: 0,
   floating: true,
 });
+cfg.celebration ??= true;
 cfg.floating ??= true;
 cfg.trails ??= true;
 cfg.cloth ??= 0;
@@ -1610,6 +1613,13 @@ function settings() {
     '<div class="options"><section><h3>' +
       t("Som e controle", "Sound and input") +
       "</h3>" +
+      (profile
+        ? option(
+            t("Cena de vitória", "Victory scene"),
+            t("Assistir", "Watch"),
+            "previewFinish",
+          )
+        : "") +
       option("Tutorial", t("Rever", "Replay"), "tutorial") +
       (!active
         ? option(t("Ajuda", "Help"), "›", "help") +
@@ -1646,6 +1656,11 @@ function settings() {
           '"></i>' +
           colors[cfg.cloth],
         "cloth",
+      ) +
+      toggle(
+        t("Celebrar chefes", "Boss celebrations"),
+        cfg.celebration,
+        "celebration",
       ) +
       toggle(t("Câmera da caçapa", "Pocket camera"), cfg.cinema, "cinema") +
       toggle(t("Rastros e luz", "Trails and light"), cfg.trails, "trails") +
@@ -2793,8 +2808,30 @@ function finish() {
   if (
     !lab &&
     (!g.shots || (g.score >= g.goal && (empty || lastPoints < g.goal)))
-  )
+  ) {
     endCheck();
+    // Only a real winning stroke triggers autoplay, never loading or re-opening a result.
+    if (
+      lastPoints < g.goal &&
+      g.score >= g.goal &&
+      boss(g) >= 0 &&
+      cfg.celebration &&
+      !reducedMotion.matches
+    )
+      celebrate();
+  }
+}
+function celebrate(preview = false) {
+  if (!profile) return;
+  const index = preview ? 0 : boss(g);
+  if (index < 0) return;
+  const table = preview ? 3 : g.level + 1;
+  const label =
+    bosses[index][0].toUpperCase() +
+    " / " +
+    t("MESA ", "TABLE ") +
+    String(table).padStart(2, "0");
+  showFinish(profile, label, cueColors[preview ? 0 : visualCue()], cfg, audio);
 }
 function addReview() {
   if (!recording) return;
@@ -2862,6 +2899,30 @@ function resultPanel(
     tag,
   );
   modal.firstElementChild!.classList.add("outcome", kind);
+  if ((win || loss) && profile) {
+    const result = modal.firstElementChild!;
+    const portrait = document.createElement("canvas");
+    portrait.className = "resultPlayer";
+    portrait.setAttribute("aria-label", profile.name);
+    const laurel = result.querySelector(".laurel");
+    if (laurel) laurel.replaceWith(portrait);
+    else result.querySelector("h2")?.after(portrait);
+    void paintPortrait(portrait, profile, true).catch(() => {
+      if (laurel) portrait.replaceWith(laurel);
+      else portrait.remove();
+    });
+    if (win && boss(g) >= 0)
+      result
+        .querySelector(".primary")
+        ?.insertAdjacentHTML(
+          "afterend",
+          btn(
+            t("▶ Rever comemoração", "▶ Replay celebration"),
+            "replayFinish",
+            "ghost",
+          ),
+        );
+  }
   if (win || loss) addReview();
   if (audio.ctx && (win || loss)) {
     const now = audio.ctx.currentTime;
@@ -3185,7 +3246,7 @@ function startLobbyMusic() {
   for (const event of events) document.addEventListener(event, unlock, true);
 }
 function dispatch(id: string) {
-  if (cutin || reviewing()) return;
+  if (playingFinish() || cutin || reviewing()) return;
   if (lesson?.step === "gear" && id === "bag") {
     panel(
       t("Poder do taco", "Cue power"),
@@ -3571,6 +3632,12 @@ function dispatch(id: string) {
       put("tutorialSeen", true);
       startLesson(true);
       break;
+    case "previewFinish":
+      if (modal.querySelector(".preferences")) celebrate(true);
+      break;
+    case "replayFinish":
+      if (modal.querySelector(".outcome.win")) celebrate();
+      break;
     case "settings":
       settings();
       break;
@@ -3590,9 +3657,17 @@ function dispatch(id: string) {
     case "vibrate":
     case "floating":
     case "trails":
+    case "celebration":
     case "cinema": {
       let key = id as
-        "en" | "eco" | "fps" | "vibrate" | "cinema" | "floating" | "trails";
+        | "en"
+        | "eco"
+        | "fps"
+        | "vibrate"
+        | "celebration"
+        | "cinema"
+        | "floating"
+        | "trails";
       if (id === "lang") key = "en";
       cfg[key] = !cfg[key];
       applyPrefs();
@@ -4145,6 +4220,7 @@ addEventListener("wheel", (e) => {
 addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("resize", () => view?.resize());
 addEventListener("keydown", (e) => {
+  if (playingFinish()) return;
   if (
     !active &&
     !modal.innerHTML &&
@@ -4213,7 +4289,9 @@ function pad(d: number) {
   }
   let buttons = p.buttons.map((b) => b.pressed),
     hit = (i: number) => buttons[i] && !lastPad[i];
-  if (reviewing()) reviewPad(hit);
+  if (playingFinish()) {
+    if (hit(0) || hit(1) || hit(9)) skipFinish();
+  } else if (reviewing()) reviewPad(hit);
   else if (document.getElementById("studioIntro")) {
     if (hit(0) || hit(9) || hit(1)) skipStudio();
   } else if (lesson) {
@@ -4537,7 +4615,7 @@ if (nativeAndroid) {
   document.documentElement.classList.add("android");
   void App.addListener("backButton", () => {
     if (document.querySelector("#portraitGuard[open]")) return;
-    if (skipStudio()) return;
+    if (skipFinish() || skipStudio()) return;
     if (reviewing()) {
       document.querySelector<HTMLButtonElement>("#review .exit")?.click();
       return;

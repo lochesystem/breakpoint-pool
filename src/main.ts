@@ -1,3 +1,4 @@
+import { watchMenu } from "./mural";
 import { specialIntro } from "./cutin";
 import { rescues, replenish } from "./outcome";
 import {
@@ -3913,6 +3914,7 @@ else {
     showStudio(cfg.en, cfg.fx, startLobbyMusic);
   else startLobbyMusic();
 }
+watchMenu(home, modal, reducedMotion);
 requestAnimationFrame(loop);
 if (
   !nativeAndroid &&

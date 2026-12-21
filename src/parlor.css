@@ -796,3 +796,73 @@
     gap: 4px;
   }
 }
+
+/* Camera movement is confined to the poster. Menu hit targets never move. */
+#home .mural {
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  perspective: 1100px;
+}
+#home .depth {
+  --dx: 0;
+  --dy: 0;
+  width: max(100cqw, 124.95544cqh);
+  aspect-ratio: 701/561;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--dy) * -1deg)) rotateY(calc(var(--dx) * 1.4deg))
+    scale(1.045);
+}
+@media (orientation: portrait) {
+  #home .depth {
+    top: 30%;
+    translate: -50% -30%;
+  }
+}
+#home .depth canvas {
+  position: absolute;
+  pointer-events: none;
+  transform: translate3d(
+    calc(var(--dx) * var(--travel)),
+    calc(var(--dy) * var(--travel) * 0.66),
+    0
+  );
+}
+.depth .hall {
+  --travel: -0.65%;
+}
+.depth .rival {
+  --travel: 0.45%;
+}
+.depth .player {
+  --travel: 1%;
+}
+.depth .stripes {
+  --travel: 1.65%;
+}
+.depth .eight {
+  --travel: 2.28%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #home.drifting .menu h1 {
+    animation: signFloat 6s ease-in-out infinite;
+    filter: none;
+    text-shadow:
+      0 0.055em #d86d38,
+      0 0.104em #101024,
+      0 0.16em #090d17;
+  }
+  @keyframes signFloat {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -0.054em;
+    }
+  }
+}

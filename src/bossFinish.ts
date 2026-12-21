@@ -6,6 +6,7 @@ import score from "./celebration.mp3?inline";
 import type { Sound } from "./audio";
 import "./bossFinish.css";
 
+const readyBuffers = new Map<string, AudioBuffer>();
 const decoded = new Map<string, Promise<AudioBuffer>>();
 function decode(ctx: AudioContext, url: string) {
   let pending = decoded.get(url);
@@ -15,9 +16,21 @@ function decode(ctx: AudioContext, url: string) {
     );
     pending = ctx.decodeAudioData(data.buffer);
     decoded.set(url, pending);
-    pending.catch(() => decoded.delete(url));
+    pending.then(
+      (buffer) => readyBuffers.set(url, buffer),
+      () => decoded.delete(url),
+    );
   }
   return pending;
+}
+export function prepareFinish(audio: Sound, bossTable: boolean) {
+  const ctx = audio.ctx;
+  if (!ctx) return;
+  for (const url of bossTable
+    ? [score, lossMusic, lossFx]
+    : [lossMusic, lossFx]) {
+    if (!decoded.has(url)) void decode(ctx, url);
+  }
 }
 let dismiss: (() => void) | undefined;
 export const playingFinish = () => !!dismiss;
@@ -79,21 +92,25 @@ export function showFinish(
     const token = ++generation;
     for (const [url, level] of layers) {
       if (!level) continue;
-      void decode(ctx, url)
-        .then((buffer) => {
-          if (token !== generation || closed || hiddenAt) return;
-          const offset = Math.max(0, (performance.now() - start) / 1000);
-          if (offset >= buffer.duration) return;
-          const source = ctx.createBufferSource(),
-            gain = ctx.createGain();
-          gain.gain.value = level;
-          source.buffer = buffer;
-          source.connect(gain).connect(ctx.destination);
-          if (audio.capture) gain.connect(audio.capture);
-          source.start(0, offset);
-          voices.push(source);
-        })
-        .catch((error) => console.warn("Scene audio", error));
+      const begin = (buffer: AudioBuffer) => {
+        if (token !== generation || closed || hiddenAt) return;
+        const offset = Math.max(0, (performance.now() - start) / 1000);
+        if (offset >= buffer.duration) return;
+        const source = ctx.createBufferSource(),
+          gain = ctx.createGain();
+        gain.gain.value = level;
+        source.buffer = buffer;
+        source.connect(gain).connect(ctx.destination);
+        if (audio.capture) gain.connect(audio.capture);
+        source.start(0, offset);
+        voices.push(source);
+      };
+      const buffer = readyBuffers.get(url);
+      if (buffer) begin(buffer);
+      else
+        void decode(ctx, url)
+          .then(begin)
+          .catch((error) => console.warn("Scene audio", error));
     }
   }
   function visibility() {

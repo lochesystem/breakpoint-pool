@@ -68,7 +68,13 @@ import "./match.css";
 import "./classic.css";
 import "./lobby.css";
 import "./market.css";
-import { shotBadge, showFinish, skipFinish, playingFinish } from "./bossFinish";
+import {
+  prepareFinish,
+  shotBadge,
+  showFinish,
+  skipFinish,
+  playingFinish,
+} from "./bossFinish";
 import { createPlayer, profileButton } from "./creator";
 import { paintPortrait, readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
@@ -2668,6 +2674,14 @@ function shoot() {
     (!lab && !g.shots)
   )
     return;
+  if (
+    profile &&
+    !lab &&
+    !lesson &&
+    !reducedMotion.matches &&
+    (cfg.defeats || cfg.celebration)
+  )
+    prepareFinish(audio, !classic && boss(g) >= 0);
   // Commit before the undo snapshot and the wind-up. Only released shots spend a charge.
   if (!classic && !lab && g.special === "armed") {
     g.special = "spent";

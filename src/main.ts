@@ -1,3 +1,4 @@
+import { specialIntro } from "./cutin";
 import { rescues, replenish } from "./outcome";
 import {
   betaBuild,
@@ -522,6 +523,8 @@ function editPlayer() {
   });
 }
 function menu() {
+  cutin?.remove();
+  cutin = null;
   picking = false;
   classic = null;
   intro = null;
@@ -1140,6 +1143,8 @@ function refresh() {
       : "");
 }
 function pause() {
+  cutin?.remove();
+  cutin = null;
   if (classic) {
     panel(
       t("Clássico", "Classic"),
@@ -2151,6 +2156,11 @@ addEventListener("keyup", (e) => {
   }
 });
 
+let cutin: ReturnType<typeof specialIntro> | null = null;
+function showSpecial() {
+  cutin = specialIntro(profile, g.cue, titleOf(g.cue), reducedMotion.matches);
+  audio.tone(185, 0.12, 0.22, "triangle", -0.3, 0, 740);
+}
 function shoot() {
   if (
     !active ||
@@ -2165,6 +2175,7 @@ function shoot() {
   if (!classic && !lab && g.special === "armed") {
     g.special = "spent";
     save();
+    showSpecial();
   }
   lastShot = { power, a, side, top };
   before = structuredClone(g);
@@ -2687,6 +2698,7 @@ function startLobbyMusic() {
   for (const event of events) document.addEventListener(event, unlock, true);
 }
 function dispatch(id: string) {
+  if (cutin) return;
   if (active && pendingRule(g) && !/^(rule[012]|acceptRule|menu)$/.test(id))
     return;
   let i = Number(id.match(/\d+$/)?.[0] || 0);
@@ -2871,7 +2883,10 @@ function dispatch(id: string) {
         close();
         say(t("Toque na bola desejada", "Tap your target"));
       } else if (activate(g)) {
-        if (g.cue === 6) before = null;
+        if (g.cue === 6) {
+          before = null;
+          showSpecial();
+        }
         r = config(g);
         close();
         say(
@@ -3422,6 +3437,7 @@ function aim(e: PointerEvent) {
   a = rearAim(b, p.x, p.z, a);
 }
 const ready = () =>
+  !cutin &&
   !picking &&
   !intro &&
   !bot &&
@@ -3653,8 +3669,19 @@ function loop(now: number) {
   else if (g.phase !== "play") audio.room = "break";
   else audio.room = r.boss >= 0 ? "boss" : "table";
   if (!world) audio.heat = active && !lab ? g.streak : 0;
-  pad(d);
-  charge();
+  if (!cutin) {
+    pad(d);
+    charge();
+  }
+  // Hold the stroke until the strip clears, but keep drawing the table
+  // after a resize or a newly loaded position.
+  if (cutin) {
+    if (!cutin.step(d)) {
+      cutin = null;
+      view.key = "";
+    }
+    d = 0;
+  }
   if (!active || modal.innerHTML) return;
   if (intro) {
     animateBreak(d);
@@ -3748,7 +3775,7 @@ function loop(now: number) {
   ].join();
   if (
     !world &&
-    !wind &&
+    (!wind || !!cutin) &&
     !bot &&
     !view.sparks.children.length &&
     view.key &&

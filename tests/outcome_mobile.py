@@ -87,6 +87,8 @@ with sync_playwright() as p:
     assert game()['shots']==1 and game()['money']==saved['money']-4
     restore(**saved)
     act('special')
+    tick(4)
+    assert page.locator("#specialIntro").is_visible()
     assert game()['shots']==2 and game()['special']=='spent'
     for ball in saved['B'][1:]:ball['out']=True
     restore(**saved)

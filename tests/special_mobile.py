@@ -60,6 +60,7 @@ with sync_playwright() as p:
     act('special')
     act('shoot')
     act('cancelStroke')
+    assert not page.locator('#specialIntro').count()
     assert game()['special']=='armed'
     act('bag')
     act('special')
@@ -86,7 +87,14 @@ with sync_playwright() as p:
     page.touchscreen.tap(180,411)
     assert has('lockOn1')
     act('lockOn1')
-    tick(6)
+    tick(10)
+    banner=page.locator('#specialIntro')
+    assert banner.is_visible()
+    assert banner.locator('em').text_content()=='Loche'
+    assert banner.locator('strong').text_content()=='fantasma'
+    show('mira')
+    tick(27)
+    assert not banner.count()
     assert game()['special']=='spent'
     act('skip')
     tick(180)
@@ -108,6 +116,11 @@ with sync_playwright() as p:
     n=game()['shots']
     act('bag')
     act('special')
+    tick(10)
+    assert banner.is_visible() and banner.locator('strong').text_content()=='fôlego'
+    show('folego')
+    tick(25)
+    assert not banner.count()
     assert game()['shots']==n+2 and game()['special']=='spent'
     shop=game()
     shop.update(phase='shop',score=shop['goal'],money=50,offer=[2,4,5,45,50])

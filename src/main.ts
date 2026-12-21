@@ -67,6 +67,7 @@ import "./parlor.css";
 import "./match.css";
 import "./classic.css";
 import "./lobby.css";
+import "./market.css";
 import { createPlayer, profileButton } from "./creator";
 import { paintPortrait, readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
@@ -2096,8 +2097,64 @@ function marble(n: number, m: number) {
 function price(id: number) {
   return offerPrice(g, id < 40 ? 4 + rarity(id) : id < 48 ? 6 : 4);
 }
+// One layout for every kind of merchandise, including mixed offers.
+const itemBadges = [
+  ["#ffbe51", "×2"],
+  ["#5ceac1", "+1"],
+  [
+    "#89caff",
+    "M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0",
+  ],
+  ["#ff8864", "M2 8h5m-6 4h4m-3 4h5m8-10a6 6 0 1 0 .01 0m-3 5 2-2"],
+  [
+    "#caa2ff",
+    "M15 2C7 2 1 22 9 22S23 2 15 2Zm-2 5-2 5h4l-2 5M3 4h4M5 2v4m12 13h4m-2-2v4",
+  ],
+  ["#ff87a7", "M3 7h17l-4-4m4 4-4 4m5 6H4l4 4m-4-4 4-4"],
+];
+function stockCard(
+  artwork: string,
+  tone: string,
+  kind: string,
+  name: string,
+  detail: string,
+  action: string,
+  label: string,
+  off: boolean,
+) {
+  return btn(
+    `<div class="printStock" style="--foil:${tone}">
+    <div class="illustration">${artwork}</div>
+    <div class="printCopy"><small>${kind}</small><h3>${name}</h3><span>${detail}</span></div>
+    <div class="tagPrice">${label}</div></div>`,
+    action,
+    "printOffer",
+    off,
+  );
+}
+function itemStock(name: string, i: number) {
+  const [tone, mark] = itemBadges[i];
+  const art = mark.startsWith("M")
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="${mark}"/></svg>`
+    : mark;
+  return stockCard(
+    `<i class="itemSeal" aria-hidden="true">${art}</i>`,
+    tone,
+    t("Em mãos · ", "Owned · ") + g.items[i],
+    name,
+    itemTips()[i],
+    "item" + i,
+    t("Comprar $3", "Buy $3"),
+    g.money < 3,
+  );
+}
 let storeTab = 0;
 function shop() {
+  const previous = modal.querySelector(".market .shelf");
+  const scroll =
+    previous?.getAttribute("data-tab") === String(storeTab)
+      ? previous.scrollTop
+      : 0;
   if (!mayAdvance(g)) return;
   g.phase = "shop";
   save();
@@ -2121,25 +2178,19 @@ function shop() {
             : t("Comprar $", "Buy $") + p;
       if (relic)
         return relicCard(id, "buy" + i, priceText, false, full || g.money < p);
-      return card(
-        isCue
-          ? [
-              cues[id - 40][0],
-              ...[1, 2].map(
-                (k) =>
-                  cues[id - 40][k] +
-                  " · " +
-                  titleOf(id - 40) +
-                  " — " +
-                  specials[id - 40][k],
-              ),
-            ]
-          : materials[id - 48],
+      const product = isCue ? cues[id - 40] : materials[id - 48];
+      return stockCard(
+        isCue ? stick(id - 40) : marble(0, id - 48),
+        isCue ? "#ff9968" : "#72e5de",
+        caption,
+        product[0],
+        desc(product) +
+          (isCue
+            ? " · " + titleOf(id - 40) + " — " + desc(specials[id - 40])
+            : ""),
         "buy" + i,
         priceText,
-        false,
-        (isCue ? stick(id - 40) : marble(0, id - 48)) + caption,
-        g.money < p || owned,
+        owned || g.money < p,
       );
     })
     .filter(Boolean);
@@ -2163,53 +2214,34 @@ function shop() {
           ),
         )
       : storeTab === 1
-        ? "<p>" +
+        ? '<p class="stockHint">' +
           t(
             "Uso único. Ative em Itens antes de bater.",
             "Single use. Activate in Gear before shooting.",
           ) +
           "</p>" +
-          grid(
-            consumables().map((s, i) =>
-              btn(
-                "<h3>" +
-                  s +
-                  "</h3><span>" +
-                  itemTips()[i] +
-                  "</span><b>" +
-                  t("Comprar", "Buy") +
-                  " $3 · " +
-                  t("Em mãos ", "Owned ") +
-                  g.items[i] +
-                  "</b>",
-                "item" + i,
-                "card",
-                g.money < 3,
-              ),
-            ),
-          )
+          grid(consumables().map(itemStock))
         : g.mods.length
           ? grid(
               g.mods.map((i) =>
                 relicCard(i, "sell" + i, t("Vender +$2", "Sell +$2")),
               ),
             )
-          : "<p>" +
+          : '<p class="emptyStock">◆ ' +
             t(
               "Você ainda não tem relíquias para vender.",
               "No relics to sell yet.",
             ) +
             "</p>";
   panel(
-    t("Loja", "Shop") + " " + cash(),
-    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}<span>${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span></header><div class="shelf">${storeTab === 2 ? "" : refillCard()}${shopBody}${scoreGuide(g.level + 1)}${ruleList()}</div><footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
-    t("Mesa ", "Table ") +
-      (g.level + 1) +
-      t(" vencida · ", " cleared · ") +
-      g.score +
-      " pts",
+    `<span>${t("Loja", "Shop")}</span>${cash()}`,
+    `<header>${[t("Ofertas", "Offers"), t("Itens", "Items"), t("Vender", "Sell")].map((a, i) => btn(a, "market" + i, i === storeTab ? "tabOn" : "")).join("")}</header>
+    <div class="shelf" data-tab="${storeTab}">${storeTab === 2 ? "" : refillCard()}${shopBody}${scoreGuide(g.level + 1)}${ruleList()}</div>
+    <footer>${btn(t("Escolher mesa", "Pick table") + " →", "route", "primary")}</footer>`,
+    `${t("Mesa ", "Table ")}${g.level + 1} · ${g.score} pts <span>◆ ${t("Relíquias", "Relics")} ${g.mods.length}/${g.slots}</span>`,
   );
   modal.firstElementChild!.classList.add("market");
+  modal.querySelector(".shelf")!.scrollTop = scroll;
 }
 function itemTips() {
   return [
@@ -3722,6 +3754,7 @@ function dispatch(id: string) {
       break;
     }
     case "sell":
+      if (!g.mods.includes(i)) return;
       g.mods = g.mods.filter((x) => x !== i);
       g.money += 2;
       shop();
@@ -3732,6 +3765,7 @@ function dispatch(id: string) {
       shop();
       break;
     case "item":
+      if (g.money < 3) return;
       g.money -= 3;
       g.items[i]++;
       shop();

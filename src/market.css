@@ -1,0 +1,213 @@
+#modal:has(> .market) {
+  padding: max(3dvh, var(--safe-top)) max(4vw, var(--safe-right))
+    max(3dvh, var(--safe-bottom)) max(4vw, var(--safe-left));
+  grid-template-rows: minmax(0, 1fr);
+}
+/* Shop counter. Keep the tabs and next table outside the scroll area. */
+#modal .panel.market {
+  width: min(930px, 100%);
+  height: min(94dvh, 980px);
+  max-height: 100%;
+  padding: clamp(9px, 2.6vw, 18px);
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+}
+#modal .market > .tag {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  font: 700 clamp(10px, 2.9vw, 13px)/1.25 "Space Grotesk";
+  letter-spacing: 0.06em;
+  color: #ffdc8c;
+}
+#modal .market > .tag span {
+  color: #90f5da;
+}
+#modal .panel.market > h2 {
+  position: static;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  margin: 0;
+  background:
+    linear-gradient(90deg, #0e1022 15%, #0e1022ad 48%, transparent 80%),
+    url(/club.webp) right 26% / auto 208% no-repeat,
+    #0e1022;
+  min-height: clamp(55px, 9dvh, 86px);
+  border: 1px solid #e0b962;
+  border-radius: 10px;
+  font: italic 900 clamp(32px, 9vw, 46px)/1 "Barlow Condensed";
+}
+#modal .market h2 .gold {
+  font: 400 21px var(--paint);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffd065;
+  text-shadow: 0 2px #070b16;
+}
+#modal .market h2 .gold:before {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+#modal .panel.market header {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  position: static;
+}
+#modal .panel.market header button {
+  padding: 4px;
+  min-height: 39px;
+  font-size: 16px;
+}
+#modal .panel.market .shelf {
+  flex: 1 1 0;
+  gap: 10px;
+  padding: 2px 2px 6px;
+}
+#modal .panel.market .shelf .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+  gap: 10px;
+}
+#modal .market .printStock {
+  display: grid;
+  grid-template-columns: clamp(52px, 16vw, 75px) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px;
+  background:
+    linear-gradient(109deg, transparent 14%, #10192b 14.5%),
+    radial-gradient(#10162540 1px, transparent 1.2px) 0 0/4px 4px,
+    var(--foil);
+}
+#modal .market .illustration {
+  grid-row: 1/3;
+  width: 100%;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+#modal .market .printCopy {
+  align-self: center;
+  min-width: 0;
+}
+#modal .market .printCopy small {
+  font-size: 11px;
+}
+#modal .market .printCopy h3 {
+  margin: 2px 0 3px;
+  font-size: clamp(18px, 5vw, 21px);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+#modal .market .printCopy span {
+  font-size: 14px;
+  line-height: 1.25;
+}
+#modal .market .tagPrice {
+  grid-column: 2;
+  margin: 0;
+  padding: 6px;
+  line-height: 1.1;
+}
+#modal .market [data-tab="2"] .tagPrice {
+  background: #70e5c2;
+  box-shadow: inset 0 -3px #298576;
+}
+#modal .market .printOffer:disabled .tagPrice {
+  background: #29374b;
+  color: #d4dfee;
+  box-shadow: inset 0 0 0 1px #536174;
+}
+#modal .market .illustration .stick {
+  width: 100%;
+  transform: rotate(-46deg);
+}
+#modal .market .illustration .marble {
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+.itemSeal {
+  display: grid;
+  place-items: center;
+  width: 92%;
+  aspect-ratio: 1;
+  transform: rotate(-10deg);
+  border-radius: 50%;
+  border: 3px solid #121324;
+  box-shadow:
+    0 0 0 2px var(--foil),
+    0 4px #090e1c,
+    inset 0 -5px #0003;
+  background: linear-gradient(140deg, #fff9d2, var(--foil) 60%);
+  color: #101326;
+  font: 400 28px var(--paint);
+}
+#modal .market .itemSeal svg {
+  width: 72%;
+  height: 72%;
+}
+#modal .market .ability.refill {
+  margin: 0;
+  padding: 9px 11px;
+  gap: 8px;
+  border-radius: 9px;
+}
+#modal .market .refill p {
+  font-size: 13px;
+}
+#modal .market .refill small {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+#modal .market .refill button {
+  flex-shrink: 0;
+}
+#modal .market .stockHint {
+  margin: 0;
+  color: #c5eee5;
+  font: 500 13px/1.3 "Space Grotesk";
+}
+#modal .market .emptyStock {
+  padding: 21px 14px;
+  background: #10192b;
+  border: 1px dashed #83e9ce;
+  border-radius: 10px;
+  color: #c4efe8;
+}
+#modal .panel.market footer {
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+#modal .panel.market footer button {
+  width: 100%;
+  min-height: 44px;
+  font-size: 18px;
+}
+@media (max-height: 540px) {
+  #modal .panel.market {
+    gap: 6px;
+    padding: 7px;
+  }
+  #modal .panel.market > h2 {
+    min-height: 38px;
+    font-size: 26px;
+  }
+  #modal .panel.market header button,
+  #modal .panel.market footer button {
+    min-height: 33px;
+    font-size: 14px;
+  }
+}

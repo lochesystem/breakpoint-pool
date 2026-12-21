@@ -65,6 +65,7 @@ import "./outcome.css";
 import "@fontsource/lilita-one/latin-400.css";
 import "./parlor.css";
 import "./match.css";
+import "./classic.css";
 import { createPlayer, profileButton } from "./creator";
 import { readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
@@ -373,43 +374,76 @@ function animateBreak(d: number) {
 }
 function classicMenu() {
   const saved = get<{ m: Match; g: Run } | null>("classic", null);
+  const opponent = t("Contra a CPU", "Play CPU");
+  const pair = t("Dois jogadores", "Two players");
+  const sign = (path: string) =>
+    '<svg class="duelIcon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+    path +
+    '"/></svg>';
+  const option = (id: string, art: string, title: string, sub: string) =>
+    btn(
+      art + "<span>" + title + "<small>" + sub + "</small></span>›",
+      id,
+      "duel",
+    );
+  const resume = saved
+    ? option(
+        "continuePool",
+        sign("M12 7L32 20 12 33Z"),
+        t("Continuar", "Resume"),
+        saved.m.cpu
+          ? opponent +
+              " · " +
+              (saved.m.player
+                ? t("Vez da CPU", "CPU turn")
+                : t("Sua vez", "Your turn"))
+          : t("Local · Vez do J", "Local · Turn P") + (saved.m.player + 1),
+      )
+    : "";
   panel(
     t("Clássico", "Classic"),
-    '<div class="eightLogo">8</div><p>' +
+    '<div class="duelPoster"><div><b>' +
+      t("Bola 8", "8-ball") +
+      "</b><strong>" +
+      t("Clássico", "Classic") +
+      "</strong></div></div>" +
+      '<div class="duelBrief"><div aria-hidden="true"><i>1</i><i>8</i><i>11</i></div><span>' +
       t(
-        "Encaçape as lisas ou as listradas e deixe a 8 por último. Sem metas ou limite de tacadas.",
-        "Pocket your solids or stripes and sink the 8 last. No targets or shot limit.",
+        "Encaçape seu grupo de bolas. Deixe a 8 por último.",
+        "Clear your solids or stripes. Sink the 8 last.",
       ) +
-      "</p>" +
-      (saved
-        ? btn(
-            t("Continuar", "Continue") +
-              " · " +
-              (saved.m.cpu ? "CPU" : t("Dupla", "Local")),
-            "continuePool",
-            "primary",
-          )
-        : "") +
-      btn(
-        t("Contra o computador", "Play CPU"),
+      "</span></div>" +
+      resume +
+      option(
         "cpuPool",
-        saved ? "" : "primary",
+        sign(
+          "M20 12V6m-2-1h4M9 12H31Q35 12 35 16V29Q35 33 31 33H9Q5 33 5 29V16Q5 12 9 12ZM13 19v3m14-3v3m-11 5h8M2 20v5m36-5v5",
+        ),
+        opponent,
+        t("Um jogador", "Single player"),
       ) +
-      btn(
-        t("2 jogadores neste aparelho", "2 players on this device"),
+      option(
         "localPool",
+        sign(
+          "M15 8a6 6 0 1 0 .01 0M3 33c0-14 24-14 24 0ZM26 9a5 5 0 1 1 0 10m2 4q9 1 9 10h-5",
+        ),
+        pair,
+        t("No mesmo aparelho", "Take turns on this device"),
       ) +
       (saved
-        ? "<small>" +
+        ? '<small class="duelWarning">' +
           t(
-            "Um novo duelo substitui apenas o clássico salvo.",
-            "A new match replaces only your classic save.",
+            "Novo duelo substitui a partida salva.",
+            "A new match replaces your Classic save.",
           ) +
           "</small>"
         : "") +
-      back("menu"),
-    t("BOLA 8", "8-BALL"),
+      '<div class="duelLinks">' +
+      back("menu") +
+      btn(t("Regras da casa", "House rules"), "duelRules", "ghost") +
+      "</div>",
   );
+  modal.querySelector(".panel")!.classList.add("eightHall");
 }
 function playerName(m: Match, p = m.player) {
   return m.cpu
@@ -427,7 +461,7 @@ function group(m: Match) {
         ? t("Lisas", "Solids")
         : t("Listradas", "Stripes");
 }
-function classicRules() {
+function classicRules(fromMenu = false) {
   panel(
     t("Bola 8", "8-ball"),
     "<p>" +
@@ -441,7 +475,9 @@ function classicRules() {
         "Scratch, wrong first contact or no pot or rail after contact gives ball in hand. An early 8 or a foul on the potted 8 loses.",
       ) +
       "</p>" +
-      btn(t("Voltar à mesa", "Back to table"), "close", "primary"),
+      (fromMenu
+        ? btn(t("Voltar ao Clássico", "Back to Classic"), "classic", "primary")
+        : btn(t("Voltar à mesa", "Back to table"), "close", "primary")),
     t("REGRAS DA CASA", "HOUSE RULES"),
   );
 }
@@ -3019,6 +3055,9 @@ function dispatch(id: string) {
       break;
     case "classic":
       classicMenu();
+      break;
+    case "duelRules":
+      classicRules(true);
       break;
     case "poolRules":
       classicRules();

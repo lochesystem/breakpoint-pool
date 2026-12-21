@@ -16,7 +16,7 @@ import {
   type Stage,
 } from "./orbit";
 import { OrbitView, planet } from "./orbitView";
-import { chip } from "./orbitSound";
+import { chip, scores } from "./orbitSound";
 import { World, strike, dt, rearAim, R } from "./physics";
 import { pullPower, pullDistance } from "./stroke";
 import { turnRate } from "./controls";
@@ -207,7 +207,7 @@ export function openOrbit({
       `<div class="spaceRow">${back()}<small>${t("RECORDE", "BEST")} ${record}</small>${toggle()}</div>
  <div class="orbitalTitle"><canvas width="520" height="190"></canvas><h2>${t("ÓRBITA", "ORBIT")}</h2></div>
  <div class="spaceRow sectorNav"><button data-o="prev" aria-label="${t("Anterior", "Previous")}" ${sector === 0 ? "disabled" : ""}>‹</button>
- <b><small>${t("SETOR", "SECTOR")} 0${sector + 1} / 06</small>${label()}</b>
+ <b><small>${t("SETOR", "SECTOR")} 0${sector + 1} / 06</small>${label()}${cfg.music ? '<span class="trackName">♫ ' + scores[sector].title + "</span>" : ""}</b>
  <button data-o="next" aria-label="${t("Próximo", "Next")}" ${sector === 5 ? "disabled" : ""}>›</button></div>
  <div class="nodes">${nodes.join("")}<div class="orbitTrack" aria-hidden="true">${zones.map((_, j) => '<i class="' + (j === sector ? "active" : "") + '"></i>').join("")}</div></div>
  ${goal ? '<small class="orbitPrize">✦ ' + pad(sector * 10 + 10) + " · " + goal + "</small>" : ""}

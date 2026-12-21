@@ -34,9 +34,16 @@ with sync_playwright() as p:
     tap('orbit')
     snap('omap')
     assert page.locator('.nodes button:disabled').count()==9
-    hit('next')
-    assert page.locator('.nodes button:disabled').count()==10
-    hit('prev')
+    titles = set()
+    for sector in range(6):
+        if sector:
+            hit('next')
+            assert page.locator('.nodes button:disabled').count()==10
+        titles.add(page.locator('.trackName').inner_text())
+        page.wait_for_timeout(120)
+    assert len(titles)==6
+    for _ in range(5):
+        hit('prev')
     hit('go')
     snap('oplay')
     hit('shoot')

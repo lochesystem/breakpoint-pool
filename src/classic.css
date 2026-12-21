@@ -1,0 +1,231 @@
+#modal .panel.eightHall.eightHall {
+  --ink: #0c1423;
+  width: min(100%, 442px);
+  padding: 0 0 6px;
+  gap: clamp(9px, 1.7dvh, 15px);
+  background:
+    radial-gradient(#0425224d 1px, transparent 1.25px) 0 0/5px 5px,
+    linear-gradient(165deg, #13705d, #103d3c 65%, #0d2631);
+  color: var(--bone);
+  border: 2px solid #ffce76;
+}
+#modal .eightHall > :is(.tag, h2) {
+  display: none;
+}
+.duelPoster {
+  position: relative;
+  isolation: isolate;
+  height: clamp(140px, 26dvh, 239px);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  border-bottom: 4px solid #ffc156;
+  background: #100f1d;
+  container-type: inline-size;
+}
+.duelPoster:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(95deg, #101020 0%, transparent 64%),
+    url(/club.webp) 68% 39% / cover;
+  animation: duelIn 0.55s ease-out;
+}
+@keyframes duelIn {
+  from {
+    transform: scale(1.13);
+  }
+}
+.duelPoster > div {
+  transform: rotate(-6deg);
+  margin-left: 5%;
+  display: grid;
+  justify-items: start;
+  gap: 4.4cqw;
+}
+.duelPoster b {
+  font: 400 5cqw/1 var(--paint);
+  text-transform: uppercase;
+  background: #74edc3;
+  color: #0b2428;
+  padding: 4px 15px;
+  letter-spacing: 0.07em;
+  transform: skew(-10deg);
+  box-shadow: 0 3px var(--ink);
+}
+.duelPoster strong {
+  font:
+    400 15cqw/0.95 Bangers,
+    sans-serif;
+  text-transform: uppercase;
+  -webkit-text-stroke: 0.09em var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.055em #d76638,
+    0 0.11em var(--ink);
+  filter: drop-shadow(0 3px #09121b);
+}
+.duelBrief,
+.duelLinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 5%;
+  gap: 12px;
+}
+.duelBrief {
+  font: 700 clamp(13px, 3.5vw, 15px)/1.35 "Space Grotesk";
+  text-align: left;
+  padding-block: 4px;
+}
+.duelBrief > div {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+}
+.duelBrief i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-left: -4px;
+  background: radial-gradient(circle, #fff6de 32%, transparent 34%), #ffb325;
+  box-shadow:
+    inset -3px -5px 6px #22101d80,
+    inset 2px 3px 4px #fff6,
+    0 3px 3px #071420;
+  font: 400 11px var(--paint);
+  color: #131224;
+  transform: rotate(-18deg);
+}
+.duelBrief i + i {
+  transform: rotate(12deg);
+  background:
+    radial-gradient(circle, #fff6de 32%, transparent 34%),
+    linear-gradient(#ffe7bc 19%, #e03130 20% 80%, #ffe7bc 81%);
+}
+.duelBrief i:nth-child(2) {
+  transform: translateY(3px);
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  background: radial-gradient(circle, #fff6de 32%, transparent 34%), #0b0d1a;
+  font-size: 14px;
+}
+#modal .eightHall button.duel {
+  margin: 0 4%;
+  width: 92%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: start;
+  padding: 10px 4% 13px;
+  background: linear-gradient(160deg, #fff2ce, #f9d994);
+  color: #201929;
+  box-shadow:
+    inset 0 -5px #b77b46,
+    inset 0 2px #fff8,
+    0 4px var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  text-align: left;
+  font: 400 clamp(19px, 5.6vw, 24px)/1.08 var(--paint);
+  text-shadow: none;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#modal .eightHall .duel:first-of-type {
+  background: linear-gradient(155deg, #ffe079, #ffaf2f);
+  box-shadow:
+    inset 0 -5px #d46a22,
+    inset 0 2px #fff8,
+    0 4px var(--ink);
+}
+#modal .eightHall .duel[data-act="localPool"] {
+  background: linear-gradient(155deg, #97f8cc, #52cbb0);
+  box-shadow:
+    inset 0 -5px #198c80,
+    inset 0 2px #fff8,
+    0 4px var(--ink);
+}
+#modal .eightHall .duel .duelIcon {
+  width: 1.95em;
+  height: 1.95em;
+  flex: none;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffe5a5;
+}
+#modal .eightHall [data-act="localPool"] .duelIcon {
+  color: #82f5cf;
+}
+#modal .eightHall .duel span {
+  flex: 1;
+}
+#modal .eightHall .duel small {
+  display: block;
+  font: 700 13px/1.15 "Space Grotesk";
+  margin-top: 4px;
+  color: inherit;
+  opacity: 0.86;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#modal .eightHall .duelWarning {
+  font: 500 13px/1.25 "Space Grotesk";
+  margin: 0 5%;
+  text-align: center;
+  color: #ffe9b0;
+}
+#modal .eightHall .duelLinks {
+  border-top: 1px solid #ffda9538;
+}
+#modal .eightHall .duelLinks button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 6px 0;
+  color: var(--bone);
+  font: 400 16px var(--paint);
+  min-height: 44px;
+  width: auto;
+}
+#modal .eightHall button:active {
+  transform: translateY(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .duelPoster:before {
+    animation: none;
+  }
+}
+#modal .eightHall .duelWarning {
+  text-transform: none;
+  letter-spacing: 0;
+}
+@media (max-height: 660px) {
+  #modal .panel.eightHall.eightHall {
+    gap: 8px;
+  }
+  #modal .eightHall .duelPoster {
+    height: 19dvh;
+  }
+  #modal .eightHall button.duel {
+    padding: 6px 9px 9px;
+    gap: 8px;
+    font-size: 19px;
+  }
+  #modal .eightHall .duel small {
+    font-size: 12px;
+  }
+  #modal .eightHall .duelBrief {
+    font-size: 12px;
+    gap: 7px;
+  }
+  #modal .eightHall .duelLinks button {
+    min-height: 40px;
+  }
+}

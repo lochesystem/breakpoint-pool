@@ -9,7 +9,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler,
 Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'),
-                                args=['--enable-unsafe-swiftshader'] + os.getenv('EXTRA_CHROME_FLAGS','').split())
+                                args=['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'] + os.getenv('EXTRA_CHROME_FLAGS','').split())
     page = browser.new_page(viewport={'width':360,'height':800},has_touch=True,is_mobile=True)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -21,6 +21,25 @@ with sync_playwright() as p:
         nativeCallback(plugin,method,opts,callback){listeners[opts.eventName]=callback;return '1'},
         nativePromise(plugin,method){if(method==='minimizeApp')window.minimized=true;return Promise.resolve()}
       }""")
+    # Meter only Web Audio, excluding the logo video. No user gesture yet.
+    page.add_init_script("""const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function(dest,...args){
+        if(dest===this.context.destination && !window.meter){
+          window.meter=this.context.createAnalyser()
+          connect.call(this,window.meter)
+        }
+        return connect.call(this,dest,...args)
+      }
+      window.audible=()=>{
+        if(!window.meter) return false
+        const samples=new Float32Array(meter.fftSize)
+        meter.getFloatTimeDomainData(samples)
+        return samples.some(x=>Math.abs(x)>0.0001)
+      }""")
+    def music():
+        page.locator("#studioIntro").wait_for(state="detached")
+        page.wait_for_function("audible()",timeout=6000)
+        print("Lobby audio measured before input",flush=True)
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     def tap(action):
         page.locator(f'[data-act="{action}"]:visible').last.tap()
@@ -28,7 +47,11 @@ with sync_playwright() as p:
         page.evaluate("listeners.backButton({canGoBack:false})")
     assert page.locator('html.android').count()==1
     assert not page.locator('[data-act="full"]').first.is_visible()
+    music()
     page.locator("#creator .join").tap()
+    page.reload()
+    music()
+    assert not page.locator("#creator").count()
     if os.getenv("CHECK_FOUNDER"):
         assert page.locator("#home .founderMark").count() == 1
         tap("collection")

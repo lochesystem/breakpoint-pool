@@ -8,13 +8,13 @@ export function skipStudio() {
   return true;
 }
 
-export function showStudio(en: boolean, effects: number) {
+export function showStudio(en: boolean, effects: number, onFinish: () => void) {
   if (
     dismiss ||
     typeof HTMLDialogElement === "undefined" ||
     !("showModal" in HTMLDialogElement.prototype)
   )
-    return;
+    return onFinish();
   const dialog = document.createElement("dialog");
   dialog.id = "studioIntro";
   dialog.setAttribute("aria-label", "Twin Tails");
@@ -48,6 +48,7 @@ export function showStudio(en: boolean, effects: number) {
     closing = true;
     clearTimeout(timer);
     video.pause();
+    onFinish();
     dialog.classList.add("leaving");
     window.setTimeout(() => {
       dialog.close();

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { PocketCamera } from "../src/cinema";
-import { turnRate, dialAngle } from "../src/controls";
+import { turnRate, aimTravel, cueRate } from "../src/controls";
 import { World, dt, make, rules, strike } from "../src/physics";
 
 test("thumb rotation is symmetric, precise near center and bounded", () => {
@@ -9,7 +9,19 @@ test("thumb rotation is symmetric, precise near center and bounded", () => {
   expect(turnRate(10, 1)).toBeLessThan(0.02);
   expect(turnRate(90, 1)).toBe(turnRate(68, 1));
   expect(turnRate(68, 1) * 2).toBeGreaterThan(2 * Math.PI);
-  expect(dialAngle(0, true)).toBe(Math.PI / 2);
+});
+test("pool ignores small wobbles and turns slower than Orbit", () => {
+  const rate = (dx: number) => cueRate(aimTravel(dx), 1);
+  expect(rate(-8)).toBe(0);
+  expect(rate(8)).toBe(0);
+  expect(rate(200)).toBe(rate(82));
+  expect(rate(82)).toBeLessThan(turnRate(82, 1) / 2);
+  for (let x = 9; x <= 82; x++) {
+    expect(rate(x)).toBeGreaterThan(rate(x - 1));
+    expect(rate(x)).toBeLessThan(turnRate(x, 1));
+    expect(rate(x)).toBe(-rate(-x));
+    expect(cueRate(aimTravel(x), 0.5)).toBe(rate(x) / 2);
+  }
 });
 
 test.each([30, 60, 120])(

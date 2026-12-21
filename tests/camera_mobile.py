@@ -48,7 +48,12 @@ with sync_playwright() as p:
     touch('touchMove',634,215)
     tick(7)
     snap('dial')
-    assert page.locator('#aimDial span').inner_text().endswith('°')
+    def shift():
+        return float(page.locator('#aimDial').evaluate("el=>parseFloat(el.style.getPropertyValue('--shift'))"))
+    assert 28 < shift() < 31
+    touch('touchMove',578,215)
+    tick()
+    assert shift()==0
     touch('touchEnd',0,0)
     tick()
     assert not page.locator('#aimDial').is_visible()

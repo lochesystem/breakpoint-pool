@@ -24,7 +24,7 @@ import {
   type Match,
 } from "./pool";
 import { PocketCamera } from "./cinema";
-import { turnRate, dialAngle } from "./controls";
+import { aimTravel, cueRate } from "./controls";
 import {
   house,
   houseDraft,
@@ -863,7 +863,7 @@ function help() {
       t("Mire", "Aim"),
       cfg.floating
         ? t(
-            "Segure em qualquer lugar livre. Deslize para os lados e solte para travar a mira.",
+            "Deslize para os lados. Perto do centro, o taco gira devagar. Solte para parar.",
             "Touch any free space and slide sideways. Stay near the center for precision. Release to lock aim.",
           )
         : t(
@@ -2661,6 +2661,31 @@ function full() {
       .catch(() => say(t("Abra como aplicativo", "Open as app")));
   else say(t("Adicione à tela de início", "Add to home screen"));
 }
+// Start the lobby as the ident fades. Browsers that block autoplay can
+// unlock on the first gesture, including the creator's own controls.
+function startLobbyMusic() {
+  if (document.hidden) {
+    document.addEventListener("visibilitychange", startLobbyMusic, {
+      once: true,
+    });
+    return;
+  }
+  try {
+    audio.start();
+  } catch {
+    return;
+  }
+  if (audio.ctx?.state === "running") return;
+  const events = ["pointerdown", "pointerup", "keydown", "click"];
+  const unlock = () => {
+    if (document.hidden) return;
+    if (audio.ctx?.state === "running") {
+      for (const event of events)
+        document.removeEventListener(event, unlock, true);
+    } else audio.start();
+  };
+  for (const event of events) document.addEventListener(event, unlock, true);
+}
 function dispatch(id: string) {
   if (active && pendingRule(g) && !/^(rule[012]|acceptRule|menu)$/.test(id))
     return;
@@ -3340,43 +3365,20 @@ const dial = document.createElement("div");
 dial.id = "aimDial";
 dial.hidden = true;
 dial.setAttribute("aria-hidden", "true");
-dial.innerHTML =
-  '<div class="compass"><i></i></div><div class="track"><i></i></div><span></span>';
 document.body.append(dial);
-let thumb: { id: number; x: number; dx: number } | null = null;
+let thumb: { id: number; x: number; travel: number } | null = null;
 function stopDial() {
   thumb = null;
   dial.hidden = true;
 }
 function openDial(e: PointerEvent) {
-  thumb = { id: e.pointerId, x: e.clientX, dx: 0 };
+  thumb = { id: e.pointerId, x: e.clientX, travel: 0 };
+  dial.style.setProperty("--shift", "0px");
+  dial.style.left = Math.max(64, Math.min(innerWidth - 64, e.clientX)) + "px";
+  const y = e.clientY + (e.clientY < 130 ? 60 : -60);
+  dial.style.top = Math.max(25, Math.min(innerHeight - 25, y)) + "px";
   dial.hidden = false;
-  dial.style.left = Math.max(84, Math.min(innerWidth - 84, e.clientX)) + "px";
-  const below = e.clientY < 165;
-  dial.style.top =
-    Math.max(100, Math.min(innerHeight - 100, e.clientY + (below ? 88 : -88))) +
-    "px";
-  dial.querySelector("span")!.textContent = t(
-    "Deslize para girar",
-    "Slide to rotate",
-  );
-  paintDial();
 }
-function paintDial() {
-  if (!thumb) return;
-  dial.style.setProperty(
-    "--offset",
-    Math.max(-55, Math.min(55, thumb.dx)) + "px",
-  );
-  dial.style.setProperty(
-    "--angle",
-    dialAngle(a, innerHeight > innerWidth) + "rad",
-  );
-  if (Math.abs(thumb.dx) > 4)
-    dial.querySelector("span")!.textContent =
-      (((((a * 180) / Math.PI) % 360) + 360) % 360).toFixed(1) + "°";
-}
-
 let pinching = false,
   priorAim = 0;
 let fingers = new Map<number, [number, number]>(),
@@ -3489,8 +3491,8 @@ document.addEventListener("pointermove", (e) => {
   }
   if (pinching) return;
   if (thumb?.id === e.pointerId) {
-    thumb.dx = e.clientX - thumb.x;
-    paintDial();
+    thumb.travel = aimTravel(e.clientX - thumb.x);
+    dial.style.setProperty("--shift", 42 * thumb.travel + "px");
     return;
   }
   if (orbit || e.buttons === 2) {
@@ -3677,8 +3679,7 @@ function loop(now: number) {
     }
   }
   if (thumb && ready()) {
-    a += turnRate(thumb.dx, cfg.aim) * d;
-    paintDial();
+    a += cueRate(thumb.travel, cfg.aim) * d;
   }
   if (fine) a += fine * 0.042 * d * cfg.aim;
   if (wind) {
@@ -3882,7 +3883,8 @@ if (
 else {
   if (!profile) editPlayer();
   if (!reducedMotion.matches && !location.pathname.endsWith("/jogar.html"))
-    showStudio(cfg.en, cfg.fx);
+    showStudio(cfg.en, cfg.fx, startLobbyMusic);
+  else startLobbyMusic();
 }
 requestAnimationFrame(loop);
 if (

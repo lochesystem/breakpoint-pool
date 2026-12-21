@@ -2,7 +2,13 @@ import { delivery } from "./export";
 import "@fontsource/bangers/latin-400.css";
 import "./creator.css";
 import { awards } from "./career";
-import { coats, paintPortrait, type Profile } from "./portrait";
+import {
+  coats,
+  palette,
+  isSphynx,
+  paintPortrait,
+  type Profile,
+} from "./portrait";
 
 const glyphs = [
   "✦",
@@ -76,6 +82,15 @@ export function createPlayer(
   const names = en
     ? ["Black", "Cream", "Ginger", "Cinnamon", "Grey", "Chocolate"]
     : ["Preto", "Creme", "Ruivo", "Canela", "Cinza", "Chocolate"];
+  const breeds = [
+    ["Original", "Maine Coon", "Sphynx", "Ragdoll"],
+    [
+      "Dachshund",
+      t("Buldogue francês", "French Bulldog"),
+      "Golden Retriever",
+      "Chihuahua",
+    ],
+  ];
   const choices = {
     face: en
       ? ["Cheeky", "Focused", "Happy"]
@@ -119,7 +134,7 @@ export function createPlayer(
  <button class="nickname" aria-label="${t("Editar apelido", "Edit nickname")}"><span></span>${pencil}</button>
  <button class="pins" aria-label="${t("Escolher emblemas", "Select badges")}"></button>
  </div></div>
- <div class="tweaks"><div class="creatorLine"><span>${t("Pelagem", "Fur")}</span><div class="swatches">${coats.map((color, i) => '<button data-paint="' + i + '" style="--fur:' + color + '" aria-label="' + names[i] + '"></button>').join("")}</div></div>
+ <div class="tweaks">${option(t("Raça", "Breed"), "breed")}<div class="creatorLine"><span id="coatLabel">${t("Pelagem", "Fur")}</span><div class="swatches">${coats.map((color, i) => '<button data-paint="' + i + '" style="--fur:' + color + '" aria-label="' + names[i] + '"></button>').join("")}</div></div>
  ${option(t("Rosto", "Face"), "face")}${option(t("Acessório", "Accessory"), "accessory")}
  </div>
  ${saved ? '<div class="playerActions"><button class="myCard">' + t("Meu cartão", "My card") + "</button>" : ""}<button class="join">${saved ? t("Salvar", "Save") : t("Entrar", "Enter")}<i></i></button>${saved ? "</div>" : ""}
@@ -140,36 +155,60 @@ export function createPlayer(
       );
     });
   let customName = !!saved;
+  const selected = [0, 0];
+  selected[Number(p.dog)] = p.breed ?? 0;
+  const coatByBreed = [
+    [0, 4, 2, 5],
+    [3, 4, 2, 3],
+  ];
+  coatByBreed[Number(p.dog)][p.breed ?? 0] = p.coat;
+  function changeModel(i: number) {
+    selected[Number(p.dog)] = i;
+    if (i) p.breed = i;
+    else delete p.breed;
+    p.coat = coatByBreed[Number(p.dog)][i];
+    update();
+  }
   const animals = root.querySelectorAll<HTMLButtonElement>("[data-animal]");
   animals.forEach((el, i) => {
     void avatar(
       el.querySelector("canvas")!,
-      { ...p, dog: !!i, coat: i ? 3 : 0, face: 0, accessory: i ? 1 : 3 },
+      {
+        ...p,
+        breed: 0,
+        dog: !!i,
+        coat: i ? 3 : 0,
+        face: 0,
+        accessory: i ? 1 : 3,
+      },
       true,
     );
     el.onclick = () => {
       if (p.dog === !!i) return;
       p.dog = !!i;
       if (!customName) p.name = p.dog ? "Lucky" : t("Sombra", "Shadow");
-      if (!saved && !changedCoat) p.coat = p.dog ? 3 : 0;
+
       if (!saved && !changedAccessory) p.accessory = p.dog ? 1 : 0;
-      update();
+      changeModel(selected[i]);
     };
   });
-  let changedCoat = false,
-    changedAccessory = false;
+  let changedAccessory = false;
   const paint = root.querySelectorAll<HTMLButtonElement>("[data-paint]");
   paint.forEach(
     (button, i) =>
       (button.onclick = () => {
         p.coat = i;
-        changedCoat = true;
+        coatByBreed[Number(p.dog)][p.breed ?? 0] = i;
         update();
       }),
   );
   root.querySelectorAll<HTMLButtonElement>("[data-step]").forEach(
     (button) =>
       (button.onclick = () => {
+        if (button.dataset.key === "breed") {
+          changeModel(((p.breed ?? 0) + Number(button.dataset.step) + 4) % 4);
+          return;
+        }
         const key = button.dataset.key as keyof typeof choices;
         if (key === "accessory") changedAccessory = true;
         const n = choices[key].length;
@@ -182,9 +221,22 @@ export function createPlayer(
     animals.forEach((el, i) =>
       el.setAttribute("aria-pressed", String(p.dog === !!i)),
     );
-    paint.forEach((el, i) =>
-      el.setAttribute("aria-pressed", String(i === p.coat)),
-    );
+    find("#breedValue").textContent = breeds[Number(p.dog)][p.breed ?? 0];
+    find("#coatLabel").textContent = isSphynx(p)
+      ? t("Pele", "Skin")
+      : t("Pelagem", "Fur");
+    paint.forEach((el, i) => {
+      el.style.setProperty("--fur", palette(p)[i]);
+      el.setAttribute(
+        "aria-label",
+        i === 2 && p.dog && p.breed === 2
+          ? t("Dourado", "Gold")
+          : isSphynx(p) && i === 2
+            ? t("Rosado", "Pink")
+            : names[i],
+      );
+      el.setAttribute("aria-pressed", String(i === p.coat));
+    });
     find("#faceValue").textContent = choices.face[p.face];
     find("#accessoryValue").textContent = choices.accessory[p.accessory];
     const nick = find(".nickname span");

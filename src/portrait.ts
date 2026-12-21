@@ -10,6 +10,7 @@ export const coats = [
 ];
 export type Profile = {
   dog: boolean;
+  breed?: number;
   coat: number;
   face: number;
   accessory: number;
@@ -29,6 +30,7 @@ export function readProfile(value: unknown): Profile | null {
     Number.isInteger(i) && i >= 0 && i < n ? i : 0;
   return {
     dog: p.dog,
+    ...(p.breed && index(p.breed, 4) ? { breed: p.breed } : {}),
     name: p.name.trim().slice(0, 14),
     coat: index(p.coat, coats.length),
     face: index(p.face, 3),
@@ -40,19 +42,62 @@ export function readProfile(value: unknown): Profile | null {
       : [],
   };
 }
-let sheet: Promise<HTMLImageElement> | undefined;
-function portraits() {
-  return (sheet ??= new Promise<HTMLImageElement>((resolve, reject) => {
+// The original profile has no breed key. Each extra sheet pairs a cat
+// and a dog, with the same expression order as the original artwork.
+const sheets = new Map<number, Promise<HTMLImageElement>>();
+function portraits(breed: number) {
+  const cached = sheets.get(breed);
+  if (cached) return cached;
+  const ready = new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => {
-      sheet = undefined;
+      sheets.delete(breed);
       reject(new Error("Portraits unavailable"));
     };
-    image.src = "./players.webp";
-  }));
+    image.src = breed ? "./players-" + breed + ".webp" : "./players.webp";
+  });
+  sheets.set(breed, ready);
+  return ready;
 }
+export const skin = [
+  "#362f40",
+  "#ffddc8",
+  "#ffad98",
+  "#ba725c",
+  "#93949f",
+  "#7b4f40",
+];
+export function isSphynx(p: Profile) {
+  return !p.dog && p.breed === 2;
+}
+const golden = [...coats];
+golden[2] = "#ffbf57";
+export function palette(p: Profile) {
+  return isSphynx(p) ? skin : p.dog && p.breed === 2 ? golden : coats;
+}
+// Ear, forehead and crown anchor points in the 512px drawing.
+const fits = [
+  [
+    [153, 147, 296, 110, 293, 85],
+    [137, 296, 270, 56, 261, 44],
+  ],
+  [
+    [164, 136, 285, 121, 278, 110],
+    [143, 180, 274, 109, 268, 99],
+  ],
+  [
+    [151, 199, 289, 124, 274, 112],
+    [147, 238, 276, 62, 266, 45],
+  ],
+  [
+    [135, 134, 279, 100, 269, 85],
+    [129, 203, 270, 108, 265, 94],
+  ],
+];
 function ornament(c: CanvasRenderingContext2D, p: Profile) {
+  const [earX, earY, glassesX, glassesY, crownX, crownY] =
+    fits[p.breed ?? 0][Number(p.dog)];
   const ink = "#120f1e",
     gold = "#ffb61a",
     light = "#fff1b6";
@@ -69,7 +114,7 @@ function ornament(c: CanvasRenderingContext2D, p: Profile) {
   c.lineJoin = "round";
   c.lineCap = "round";
   if (p.accessory === 0) {
-    c.translate(p.dog ? 137 : 153, p.dog ? 296 : 147);
+    c.translate(earX, earY);
     c.rotate(-0.28);
     for (const [color, width] of [
       [ink, 16],
@@ -84,7 +129,7 @@ function ornament(c: CanvasRenderingContext2D, p: Profile) {
       c.translate(-1, -1);
     }
   } else if (p.accessory === 1) {
-    c.translate(p.dog ? 270 : 296, p.dog ? 56 : 110);
+    c.translate(glassesX, glassesY);
     c.rotate(p.dog ? -0.18 : 0.24);
     fill("M-121 14 L-64 -29 L-41 -28 L-101 16Z", gold, 7);
     fill("M-12 -8Q8 -23 27 -8L25 -1Q5 -9 -12 2Z", gold, 7);
@@ -106,7 +151,7 @@ function ornament(c: CanvasRenderingContext2D, p: Profile) {
       c.restore();
     }
   } else if (p.accessory === 2) {
-    c.translate(p.dog ? 261 : 293, p.dog ? 44 : 85);
+    c.translate(crownX, crownY);
     c.rotate(-0.13);
     fill("M-50 -30L-19 -9L0 -39L21 -9L49 -30L37 13L-39 13Z", gold, 10);
     fill("M-34 5H34V10H-34Z M-13 -9L0 -30L-4 -4Z", light);
@@ -121,7 +166,8 @@ export async function paintPortrait(
 ) {
   const version = (versions.get(canvas) ?? 0) + 1;
   versions.set(canvas, version);
-  const atlas = await portraits();
+  p = { ...p };
+  const atlas = await portraits(p.breed ?? 0);
   if (versions.get(canvas) !== version) return;
   const tile = document.createElement("canvas");
   tile.width = tile.height = 512;
@@ -139,7 +185,7 @@ export async function paintPortrait(
   );
   const image = c.getImageData(0, 0, 512, 512),
     px = image.data;
-  const color = parseInt(coats[p.coat].slice(1), 16);
+  const color = parseInt(palette(p)[p.coat].slice(1), 16);
   const rgb = [color >> 16, (color >> 8) & 255, color & 255];
   for (let i = 0; i < px.length; i += 4) {
     const r = px[i],
@@ -161,7 +207,9 @@ export async function paintPortrait(
   const size = thumbnail ? 160 : 512;
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
-  if (thumbnail)
+  if (thumbnail && p.breed)
+    ctx.drawImage(tile, 48, 0, 420, 420, 0, 0, size, size);
+  else if (thumbnail)
     ctx.drawImage(tile, p.dog ? 74 : 95, 0, 360, 360, 0, 0, size, size);
   else ctx.drawImage(tile, 0, 0);
 }

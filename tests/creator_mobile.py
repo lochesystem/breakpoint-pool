@@ -26,7 +26,25 @@ with sync_playwright() as p:
     def tap(selector):
         b=page.locator(selector).bounding_box()
         page.touchscreen.tap(b["x"]+b["width"]/2,b["y"]+b["height"]/2)
+    def breed(name):
+        tap('[data-key=breed][data-step="1"]')
+        assert page.inner_text('#breedValue').lower()==name.lower()
+        page.wait_for_function("""()=>performance.getEntriesByType('resource').some(x=>x.name.includes('players-'))""")
+        page.wait_for_timeout(220)
+        if os.getenv("SNAP_DIR"):
+            page.screenshot(path=os.environ["SNAP_DIR"]+"/"+name+".jpg")
+    breed("Maine Coon")
+    breed("Sphynx")
+    assert page.inner_text('#coatLabel').lower()=='pele'
+    breed("Ragdoll")
     tap('[data-animal=dog]')
+    breed("Buldogue francês")
+    breed("Golden Retriever")
+    breed("Chihuahua")
+    tap('[data-animal=cat]')
+    assert page.inner_text('#breedValue').lower()=='ragdoll'
+    tap('[data-animal=dog]')
+    assert page.inner_text('#breedValue').lower()=='chihuahua'
     tap('[data-paint="2"]')
     tap('[data-key=face][data-step="1"]')
     tap('[data-key=accessory][data-step="1"]')
@@ -38,7 +56,7 @@ with sync_playwright() as p:
     tap('.join')
     def saved():
         return page.evaluate("JSON.parse(localStorage.getItem('bp-player'))")
-    assert saved()==dict(dog=True,name='Loche',face=1,coat=2,accessory=2,pins=[]),saved()
+    assert saved()==dict(dog=True,breed=3,name='Loche',face=1,coat=2,accessory=2,pins=[]),saved()
     page.reload()
     assert not page.locator('#creator').count()
     page.emulate_media(reduced_motion='reduce')

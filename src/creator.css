@@ -59,7 +59,7 @@
   width: min(100%, calc(90 * var(--unit)));
   height: 100%;
   min-height: 505px;
-  grid-template-rows: 11% 7.6% minmax(0, 1fr) 21.6% 9%;
+  grid-template-rows: 9.6% 7.6% minmax(0, 1fr) 27% 9%;
   grid-template-areas: "title" "species" "card" "tweaks" "join";
   padding-block: 1.1dvh 1.5dvh;
   gap: 0.7dvh;
@@ -355,7 +355,7 @@
 #creator .tweaks {
   grid-area: tweaks;
   display: grid;
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
   padding-inline: 1%;
   background: linear-gradient(#070f2000, #070f20dc 30%);
 }
@@ -609,7 +609,7 @@
 }
 @media (orientation: portrait) and (max-aspect-ratio: 9/19) {
   #creator .maker {
-    grid-template-rows: 12% 7.7% minmax(0, 1fr) 20% 8.5%;
+    grid-template-rows: 10% 7.7% minmax(0, 1fr) 25% 8.5%;
     padding-block: 2.2dvh 2dvh;
     gap: 1dvh;
   }
@@ -685,4 +685,19 @@
   font:
     600 14px "Space Grotesk",
     sans-serif;
+}
+
+#creator #breedValue {
+  font-size: 0.84em;
+  color: #ffcf64;
+  white-space: nowrap;
+}
+#creator .switcher {
+  min-width: 0;
+}
+#creator .switcher button {
+  flex: none;
+}
+#creator .creatorLine {
+  min-height: 0;
 }

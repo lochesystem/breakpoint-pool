@@ -53,6 +53,7 @@ export function specialIntro(
   if (player) {
     canvas.className =
       (player.dog ? "hound" : "cat") + " gear" + player.accessory;
+    if (player.breed) canvas.dataset.breed = String(player.breed);
     void paintPortrait(canvas, player).catch(() => (canvas.hidden = true));
   }
   document.body.append(root);

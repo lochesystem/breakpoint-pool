@@ -20,7 +20,7 @@ with sync_playwright() as p:
     window.tick=(n=1)=>{for(let i=0;i<n;i++){
       const frame=queue;queue=[];now+=40;frame.forEach(cb=>cb(now))
     }}""")
-    page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
+    page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:true,breed:1,coat:4}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
     def act(key):
         page.evaluate("key=>document.querySelector('[data-act='+key+']').click()",key)
@@ -90,6 +90,7 @@ with sync_playwright() as p:
     tick(10)
     banner=page.locator('#specialIntro')
     assert banner.is_visible()
+    assert banner.locator('canvas').get_attribute('data-breed')=='1'
     assert banner.locator('em').text_content()=='Loche'
     assert banner.locator('strong').text_content()=='fantasma'
     show('mira')

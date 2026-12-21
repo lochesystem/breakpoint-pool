@@ -32,3 +32,12 @@ it("recovers from invalid cosmetics and duplicate badges", () => {
     pins: [1, 2, 3],
   });
 });
+it("loads new breeds and treats unknown breeds as the original model", () => {
+  for (const dog of [false, true]) {
+    const p = { dog, name: "Kiwi", face: 1, coat: 2, accessory: 3, pins: [2] };
+    for (const breed of [1, 2, 3])
+      expect(readProfile({ ...p, breed })).toEqual({ ...p, breed });
+    for (const breed of [-1, 4, "2", true])
+      expect(readProfile({ ...p, breed })).toEqual(p);
+  }
+});

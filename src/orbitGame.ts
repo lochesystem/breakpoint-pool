@@ -1,4 +1,11 @@
-import { review, reviewFrame, reviewPad, reviewing, snapshot, type Shot } from "./review";
+import {
+  review,
+  reviewFrame,
+  reviewPad,
+  reviewing,
+  snapshot,
+  type Shot,
+} from "./review";
 import {
   freshOrbit,
   finishShot,
@@ -469,6 +476,7 @@ export function openOrbit({
         audio,
         cfg.en,
         false,
+        [view!.canvas, view!.gl.domElement],
         (balls, d, pull) => {
           if (pull === 1 && !d) view!.load(s, balls);
           if (pull === null) view!.roll(balls, d);

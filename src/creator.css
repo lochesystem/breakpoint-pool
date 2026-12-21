@@ -633,3 +633,56 @@
     animation: none;
   }
 }
+#creator .playerActions {
+  grid-area: join;
+  display: flex;
+  gap: 10px;
+  padding-top: 4px;
+}
+#creator .playerActions button {
+  flex: 1;
+  margin: 0;
+  padding: 3px;
+  font: 400 calc(6.8 * var(--unit))/1 var(--poster);
+}
+#creator .myCard {
+  background: #70e7c7;
+  color: #101426;
+  box-shadow: 0 4px #237e75;
+  border-radius: 13px;
+}
+#creator .playerActions .join i {
+  display: none;
+}
+#creator .postcard {
+  position: static;
+  width: min(100%, 49dvh);
+  height: auto;
+  margin: auto;
+  display: block;
+}
+#creator .dismiss {
+  width: 100%;
+  background: none;
+}
+.fileActions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+#creator .fileActions button,
+#review .fileActions button {
+  padding: 5px 10px;
+  font: 400 16px var(--paint);
+}
+#creator .fileActions .sendFile,
+#review .fileActions .sendFile {
+  color: #13152a;
+  background: #7aefc9;
+}
+.delivery output {
+  display: block;
+  font:
+    600 14px "Space Grotesk",
+    sans-serif;
+}

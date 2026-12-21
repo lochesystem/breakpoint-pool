@@ -1,6 +1,7 @@
 import { Band, type Room } from "./band";
 export class Sound {
   ctx?: AudioContext;
+  capture?: MediaStreamAudioDestinationNode;
   private band?: Band;
   private level = 0.34;
   fx = 0.7;
@@ -80,6 +81,7 @@ export class Sound {
     g.gain.exponentialRampToValueAtTime(0.00001, t + len);
     p.pan.value = Math.max(-1, Math.min(1, pan));
     o.connect(g).connect(p).connect(ctx.destination);
+    if(this.capture)p.connect(this.capture);
     o.start(t);
     o.stop(t + len + 0.01);
   }

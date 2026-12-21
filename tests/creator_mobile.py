@@ -45,6 +45,12 @@ with sync_playwright() as p:
     page.locator('.profileSeal').tap()
     assert page.locator('.collector').evaluate("el=>getComputedStyle(el).animationName")=='none'
     assert page.inner_text('.nickname').lower()=='loche'
+    tap(".myCard")
+    page.locator(".saveFile").wait_for()
+    if os.getenv("SNAP_DIR"): page.screenshot(path=os.environ["SNAP_DIR"]+"/card.jpg")
+    with page.expect_download() as result: tap(".saveFile")
+    assert result.value.suggested_filename.endswith(".png")
+    tap(".dismiss")
     tap('[data-animal=cat]')
     tap('.leave')
     assert saved()['dog']

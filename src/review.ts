@@ -1,3 +1,5 @@
+import { recordShot } from "./clip";
+import { delivery } from "./export";
 import { World, dt, type Ball, type Rules, type Event } from "./physics";
 import { PocketCamera, type CloseUp } from "./cinema";
 import type { Sound } from "./audio";
@@ -48,8 +50,12 @@ export function reviewPad(hit: (i: number) => boolean) {
         : hit(3)
           ? "rate"
           : "";
-  if (control)
-    document.querySelector<HTMLButtonElement>("#review ." + control)?.click();
+  if (control) {
+    const key = document.querySelector<HTMLButtonElement>(
+      "#review ." + control,
+    );
+    if (key?.offsetWidth) key.click();
+  }
 }
 export function reviewFrame(d: number) {
   advance?.(d);
@@ -59,6 +65,7 @@ export function review(
   audio: Sound,
   en: boolean,
   cinema: boolean,
+  layers: HTMLCanvasElement[],
   draw: (
     balls: Ball[],
     d: number,
@@ -72,8 +79,8 @@ export function review(
   dialog.id = "review";
   const t = (pt: string, english: string) => (en ? english : pt);
   dialog.setAttribute("aria-label", t("Replay da tacada", "Shot replay"));
-  dialog.innerHTML = `<header><b>● REPLAY</b><button class="exit">${t("Voltar", "Back")} ×</button></header>
- <footer><button class="again">↺ ${t("Reiniciar", "Restart")}</button><button class="hold"></button><button class="rate">1×</button></footer>`;
+  dialog.innerHTML = `<header><b>● REPLAY</b><button class="share">${t("Compartilhar", "Share")}</button><button class="exit">${t("Voltar", "Back")} ×</button></header>
+ <div class="delivery" hidden></div><footer><button class="again">↺ ${t("Reiniciar", "Restart")}</button><button class="hold"></button><button class="rate">1×</button></footer>`;
   const button = (name: string) =>
     dialog.querySelector<HTMLButtonElement>("." + name)!;
   let w: World,
@@ -111,7 +118,41 @@ export function review(
     camera = cinema ? new PocketCamera(w.balls, w.r) : null;
     draw(w.balls, 0, 1, null);
   };
+  const output = dialog.querySelector<HTMLElement>(".delivery")!;
+  let clip: ReturnType<typeof recordShot> | undefined;
+  const tools = dialog.querySelector("footer")!;
+  function exported(file?: File) {
+    if (!dialog.isConnected) return;
+    clip = undefined;
+    hold(true);
+    output.hidden = false;
+    tools.hidden = false;
+    button("hold").disabled = true;
+    button("share").hidden = true;
+    output.textContent = file
+      ? t("Replay pronto", "Replay ready")
+      : t(
+          "Gravação indisponível neste aparelho.",
+          "Recording unavailable on this device.",
+        );
+    if (file) delivery(output, file, en);
+  }
+  button("share").onclick = () => {
+    try {
+      clip = recordShot(layers, audio, exported);
+      rate = 1;
+      button("rate").textContent = "1×";
+      reset();
+      tools.hidden = true;
+      button("share").hidden = true;
+      output.hidden = false;
+      output.textContent = t("Gravando a tacada…", "Recording shot…");
+    } catch {
+      exported();
+    }
+  };
   const close = () => {
+    clip?.stop(true);
     if (!advance) return;
     advance = undefined;
     dialog.close();
@@ -125,7 +166,13 @@ export function review(
     close();
   };
   button("hold").onclick = () => hold(!paused);
-  button("again").onclick = reset;
+  button("again").onclick = () => {
+    if (clip) return;
+    output.hidden = true;
+    button("share").hidden = false;
+    button("hold").disabled = false;
+    reset();
+  };
   button("rate").onclick = () => {
     rate = rate === 1 ? 0.5 : rate === 0.5 ? 2 : 1;
     button("rate").textContent = rate === 0.5 ? "½×" : rate + "×";
@@ -133,7 +180,7 @@ export function review(
   dialog.onkeydown = (e) => {
     if (e.code === "Space") {
       e.preventDefault();
-      if (!e.repeat) hold(!paused);
+      if (!e.repeat && output.hidden) hold(!paused);
     }
     e.stopPropagation();
   };
@@ -142,7 +189,7 @@ export function review(
   dialog.showModal();
   reset();
   advance = (delta) => {
-    if (document.hidden) return;
+    if (document.hidden || (!output.hidden && !clip)) return;
     if (paused) {
       draw(
         w.balls,
@@ -157,6 +204,7 @@ export function review(
       wind = Math.max(0, wind - d);
       if (wind) {
         draw(w.balls, 0, Math.min(1, wind / 0.14), null);
+        clip?.frame();
         return;
       }
       audio.cueStrike(Math.hypot(w.balls[0].vx, w.balls[0].vy), w.balls[0].x);
@@ -168,6 +216,12 @@ export function review(
       done = !w.step();
     }
     draw(w.balls, d, null, camera?.shot ?? null);
-    if (done && !camera?.active && (tail -= delta) <= 0) close();
+    clip?.frame();
+    if (done && !camera?.active && (tail -= delta) <= 0) {
+      if (clip) {
+        hold(true);
+        clip.stop();
+      } else close();
+    }
   };
 }

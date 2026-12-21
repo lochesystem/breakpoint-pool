@@ -248,3 +248,39 @@ body.reviewing
     padding: 4px;
   }
 }
+#review [hidden] {
+  display: none !important;
+}
+#review .share {
+  background: #ffce64;
+  color: #1b1025;
+}
+#review .delivery {
+  position: absolute;
+  align-self: center;
+  bottom: calc(var(--safe-bottom) + 78px);
+  border: 1px solid #f4cf8a;
+  color: #ffe9c2;
+  border-radius: 15px;
+  background: #13172af7;
+  padding: 12px;
+  font: 400 19px var(--paint);
+  text-align: center;
+  max-width: 90%;
+}
+#review .fileActions {
+  margin-bottom: 0;
+}
+#review .hold:disabled {
+  display: none;
+}
+@media (max-width: 370px) {
+  #review header button {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  #review b {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+}

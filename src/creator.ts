@@ -1,3 +1,4 @@
+import { delivery } from "./export";
 import "@fontsource/bangers/latin-400.css";
 import "./creator.css";
 import { awards } from "./career";
@@ -54,6 +55,7 @@ export function createPlayer(
   counts: number[],
   en: boolean,
   done: (p: Profile) => void,
+  stats: { pots: number; best: number },
 ) {
   if (document.getElementById("creator")) return;
   const t = (pt: string, english: string) => (en ? english : pt);
@@ -120,7 +122,7 @@ export function createPlayer(
  <div class="tweaks"><div class="creatorLine"><span>${t("Pelagem", "Fur")}</span><div class="swatches">${coats.map((color, i) => '<button data-paint="' + i + '" style="--fur:' + color + '" aria-label="' + names[i] + '"></button>').join("")}</div></div>
  ${option(t("Rosto", "Face"), "face")}${option(t("Acessório", "Accessory"), "accessory")}
  </div>
- <button class="join">${saved ? t("Salvar", "Save") : t("Entrar", "Enter")}<i></i></button>
+ ${saved ? '<div class="playerActions"><button class="myCard">' + t("Meu cartão", "My card") + "</button>" : ""}<button class="join">${saved ? t("Salvar", "Save") : t("Entrar", "Enter")}<i></i></button>${saved ? "</div>" : ""}
  </div>
  ${saved ? '<button class="leave" aria-label="' + t("Cancelar", "Cancel") + '">×</button>' : ""}
  <dialog class="profileSheet"></dialog>`;
@@ -274,6 +276,119 @@ export function createPlayer(
     root.close();
     root.remove();
   };
+  if (saved)
+    find(".myCard").onclick = async () => {
+      sheet.innerHTML =
+        '<canvas class="postcard" width="960" height="1200"></canvas><div class="delivery"></div><button class="dismiss">' +
+        t("Voltar", "Back") +
+        "</button>";
+      find(".dismiss").onclick = () => sheet.close();
+      sheet.showModal();
+      const canvas = find<HTMLCanvasElement>(".postcard"),
+        c = canvas.getContext("2d")!;
+      const host = find(".delivery");
+      const fill = (
+        color: string,
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+      ) => {
+        c.fillStyle = color;
+        c.fillRect(x, y, w, h);
+      };
+      const ink = "#101426",
+        gold = "#ffd46e",
+        cream = "#fff0c9",
+        mint = "#75efcc";
+      const label = (
+        text: string,
+        x: number,
+        y: number,
+        size: number,
+        color: string,
+        max = 850,
+        font = "Bangers",
+      ) => {
+        c.font = "400 " + size + 'px "' + font + '"';
+        c.fillStyle = color;
+        c.textAlign = "center";
+        c.fillText(text, x, y, max);
+      };
+      try {
+        const portrait = document.createElement("canvas");
+        await Promise.all([paintPortrait(portrait, p), document.fonts.ready]);
+        fill(ink, 0, 0, 960, 1200);
+        c.drawImage(portrait, 32, 93, 896, 896);
+        c.strokeStyle = gold;
+        c.lineWidth = 9;
+        c.strokeRect(27, 27, 906, 1146);
+        c.save();
+        c.translate(0, 54);
+        c.rotate(-0.044);
+        fill(ink, 30, 0, 900, 93);
+        label("BREAKPOINT", 316, 73, 81, gold, 530);
+        label("ROGUE POOL", 756, 62, 40, cream, 300, "Lilita One");
+        fill("#ed503f", 30, 93, 900, 10);
+        c.restore();
+        c.save();
+        c.translate(0, 700);
+        c.rotate(-0.055);
+        fill(ink, 0, 0, 960, 280);
+        fill("#ef523d", 0, 0, 960, 12);
+        label(p.name, 480, 146, 146, "#a33f29");
+        label(p.name, 480, 135, 146, cream);
+        c.restore();
+        const pins = p.pins.length ? p.pins : unlocked.slice(-3);
+        pins.forEach((id, i) => {
+          const x = 480 + (i - (pins.length - 1) / 2) * 280;
+          c.beginPath();
+          c.arc(x, 882, 47, 0, Math.PI * 2);
+          c.fillStyle = colors[id % 5];
+          c.fill();
+          c.stroke();
+          label(glyphs[id], x, 902, 57, cream, 78, "sans-serif");
+          label(awards[id][4], x, 975, 32, cream, 254, "Lilita One");
+        });
+        if (!pins.length) label(t("Estreante", "Rookie"), 480, 927, 70, gold);
+        fill("#35425c", 62, 1003, 836, 3);
+        [unlocked.length + "/" + awards.length, stats.pots, stats.best].forEach(
+          (n, i) => {
+            label(String(n), 201 + 279 * i, 1091, 79, i ? cream : mint, 244);
+            label(
+              [
+                t("TROFÉUS", "TROPHIES"),
+                t("BOLAS", "POTS"),
+                t("RECORDE", "BEST"),
+              ][i],
+              201 + 279 * i,
+              1142,
+              31,
+              gold,
+              252,
+              "Lilita One",
+            );
+          },
+        );
+        canvas.toBlob((blob) => {
+          if (blob)
+            delivery(
+              host,
+              new File(
+                [blob],
+                "Breakpoint-" + p.name.replace(/[^\p{L}\d-]/gu, "_") + ".png",
+                { type: "image/png" },
+              ),
+              en,
+            );
+        }, "image/png");
+      } catch {
+        host.textContent = t(
+          "Erro ao criar o cartão.",
+          "Could not create card.",
+        );
+      }
+    };
   if (saved) find(".leave").onclick = close;
   root.oncancel = (e) => {
     e.preventDefault();

@@ -12,6 +12,12 @@ function inline(pattern, tag) {
     // Vite writes URLs relative to assets/*.css. Once the CSS lives inside
     // index.html, ../ would escape the Pages project directory.
     code = code.replace(/url\((["']?)\.\.\//g, "url($1./");
+  } else {
+    // Both menus must work even when a previous worker cached a missing sheet.
+    const sheet = "./modes.webp";
+    if (!code.includes(sheet)) throw new Error("Missing mode artwork reference");
+    const data = fs.readFileSync("dist/modes.webp").toString("base64");
+    code = code.replaceAll(sheet, "data:image/webp;base64," + data);
   }
   const name = tag.split(" ")[0];
   if (code.toLowerCase().includes("</" + name))
@@ -37,7 +43,7 @@ const files = fs
   .filter(
     (f) =>
       fs.statSync("dist/" + f).isFile() &&
-      !["index.html", "jogar.html", "sw.js"].includes(f),
+      !["index.html", "jogar.html", "modes.webp", "sw.js"].includes(f),
   );
 fs.writeFileSync(
   "dist/sw.js",

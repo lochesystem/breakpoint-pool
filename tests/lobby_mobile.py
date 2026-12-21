@@ -26,6 +26,16 @@ with sync_playwright() as p:
     def tap(key):
         page.locator('[data-act="'+key+'"]:visible').last.tap()
     base=f'http://127.0.0.1:{server.server_port}/breakpoint-pool/'
+    page.route("**/modes.webp*",lambda route: route.abort())
+    def check_modes(selector,count=1):
+        tiles=page.locator(selector+" img").evaluate_all("""async images=>Promise.all(images.map(async img=>{
+            await img.decode();
+            const frame=img.parentElement.getBoundingClientRect(), box=img.getBoundingClientRect();
+            if(!img.src.startsWith('data:image/webp;base64,') || !frame.width || !frame.height ||
+               img.naturalWidth!==1536 || img.naturalHeight!==1024) return -1;
+            return Math.round((frame.left-box.left)/frame.width)+3*Math.round((frame.top-box.top)/frame.height);
+        }))""")
+        assert tiles==list(range(count)),tiles
     def check_art(selector, filename, count=1, pseudo=None):
         urls=page.locator(selector).evaluate_all("""async (elements,pseudo)=>Promise.all(elements.map(async el=>{
             const url=getComputedStyle(el,pseudo).backgroundImage.split('url("')[1].split('"')[0];
@@ -46,7 +56,7 @@ with sync_playwright() as p:
     snap("invite")
     tap("close")
     assert page.locator('[data-act=learn]').is_visible()
-    check_art("#modeStage .modeArt","modes.webp")
+    check_modes("#modeStage .modeArt")
     snap("modes")
     tap("nextMode")
     assert not page.locator('[data-act=learn]').count()
@@ -60,7 +70,7 @@ with sync_playwright() as p:
     page.mouse.up()
     assert page.locator("[data-act=orbit]").is_visible()
     tap("modes")
-    check_art(".modeList .modeArt","modes.webp",6)
+    check_modes(".modeList .modeArt",6)
     snap("all")
     tap("selectMode5")
     snap("lab")
@@ -90,7 +100,7 @@ with sync_playwright() as p:
     page.locator(".join").tap()
     assert not page.locator(".lessonInvite").count()
     page.set_viewport_size(dict(width=320,height=568))
-    check_art("#modeStage .modeArt","modes.webp")
+    check_modes("#modeStage .modeArt")
     snap("saved")
     for k in ("new","resume","learn"):
         assert page.locator('[data-act="'+k+'"]').is_visible()

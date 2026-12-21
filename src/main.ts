@@ -871,6 +871,17 @@ function modePicker() {
       "</div>" +
       back(),
   );
+  paintModes(modal);
+}
+// Share one decoded sheet without parsing its data URL in each card's HTML.
+function paintModes(root: HTMLElement) {
+  root.querySelectorAll(".modeArt").forEach((frame) => {
+    const img = new Image();
+    img.alt = "";
+    img.draggable = false;
+    img.src = "./modes.webp";
+    frame.append(img);
+  });
 }
 function tileStyle(i: number) {
   return "--mx:" + (i % 3) * 50 + "%;--my:" + Math.floor(i / 3) * 100 + "%";
@@ -890,6 +901,7 @@ function selectMode(index: number) {
  ${id === "new" ? '<div class="runLinks">' + (resume ? btn(t("Nova campanha", "New run"), "new", "newLink") : "") + btn(t("Aprender a jogar", "Learn to play"), "learn", "newLink") + "</div>" : ""}
  ${btn("‹", "prevMode", "stepMode")}${btn("›", "nextMode", "stepMode")}
  <div class="modeDots" aria-hidden="true">${modes.map((_, i) => '<i class="' + (i === selectedMode ? "lit" : "") + '"></i>').join("")}</div>`;
+  paintModes(stage);
   stage
     .querySelector(".launchMode")!
     .setAttribute(

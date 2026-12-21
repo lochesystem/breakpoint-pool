@@ -185,9 +185,17 @@
   padding: 0 var(--edge) 47px;
 }
 .modeArt {
-  background-image: url(/modes.webp);
-  background-position: var(--mx) var(--my);
-  background-size: 300% 200%;
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+.modeArt img {
+  position: absolute;
+  width: 300%;
+  height: 200%;
+  max-width: none;
+  left: calc(-2 * var(--mx));
+  top: calc(-1 * var(--my));
 }
 #modeStage .modeArt {
   width: 100%;
@@ -385,7 +393,6 @@
     height: 100%;
     width: auto;
     max-width: 54%;
-    background-size: 300% 200%;
   }
   #modeStage:before {
     background: linear-gradient(

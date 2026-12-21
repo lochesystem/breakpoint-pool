@@ -1,5 +1,13 @@
 // Isolated procedural renderer. No save, input or audio access.
-export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
+export function createVictoryArt(
+  c,
+  profile,
+  fur,
+  accent,
+  bossLabel,
+  en,
+  mode = "win",
+) {
   const g = c.getContext("2d"),
     K = "#0b0b1b",
     W = "#fff1c2",
@@ -9,6 +17,10 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
     L = "#993032",
     A = Math.PI * 2;
   let t = 0;
+  const badge = mode !== "loss" && mode !== "win";
+  const dizzy = () => mode === "loss" && t >= 1.98 && t < 3.48;
+  const upset = () =>
+    mode === "miss" || mode === "scratch" || (mode === "loss" && t < 3.48);
   const { sin, cos, pow } = Math,
     clamp = (x) => Math.max(0, Math.min(1, x)),
     s = (a, b, x = t) => clamp((x - a) / (b - a)),
@@ -80,6 +92,48 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
     path("M0 -49 Q3 -4 34 0 Q3 4 0 49 Q-3 4 -34 0 Q-3 -4 0 -49", f);
     end();
   }
+  const breed = (profile.dog ? 4 : 0) + (profile.breed ?? 0),
+    face = profile.face,
+    gear = profile.accessory;
+  const F = fur,
+    V = tint(F, W, 0.23),
+    D = tint(F, K, 0.47),
+    B = tint(F, K, 0.72),
+    H = tint(F, W, 0.64);
+  if (badge)
+    return () => {
+      g.setTransform(
+        c.width / 430,
+        0,
+        0,
+        c.height / 430,
+        c.width * 0.46,
+        c.height * 0.56,
+      );
+      g.lineJoin = g.lineCap = "round";
+      const color =
+        mode === "combo"
+          ? Y
+          : mode === "pot"
+            ? M
+            : mode === "miss"
+              ? "#a0b5ed"
+              : "#ff7174";
+      oval(16, -20, 194, K, 10, color);
+      tr(0, 0, 1.02, upset() ? 0.13 : -0.13);
+      head(1, upset() ? -13 : 12, 1, 0);
+      end();
+      if (mode === "combo" || mode === "pot") star(-111, 79, 46, Y, 0.15);
+      if (mode !== "pot")
+        txt(
+          mode === "scratch" ? "!" : mode === "miss" ? "?" : "!!",
+          154,
+          -121,
+          122,
+          color,
+          13,
+        );
+    };
   let paper = document.createElement("canvas");
   paper.width = paper.height = 180;
   let b = paper.getContext("2d");
@@ -118,14 +172,6 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
     }
     end();
   }
-  const breed = (profile.dog ? 4 : 0) + (profile.breed ?? 0),
-    face = profile.face,
-    gear = profile.accessory;
-  const F = fur,
-    V = tint(F, W, 0.23),
-    D = tint(F, K, 0.47),
-    B = tint(F, K, 0.72),
-    H = tint(F, W, 0.64);
   function tint(a, b, u) {
     return (
       "#" +
@@ -196,7 +242,13 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
       tr(far ? 88 : -16, far ? 0 : 4, far ? -0.79 : 1, far ? -0.12 : 0.08, 1);
       let a = joy ? -0.12 : strict ? 0.34 : 0.15;
       tr(0, 1, 1, a, Math.max(0.04, blink) * (wide ? 1.17 : 1));
-      if (joy && t > 5.2) {
+      if (dizzy()) {
+        oval(0, 0, 30, W, 5);
+        for (let k of [-1, 1]) line(-15, k * 15, 15, -k * 15, 9, K);
+      } else if (mode === "scratch" || (mode === "loss" && t < 1.98)) {
+        oval(0, 0, 32, W, 5);
+        oval(1, -10, 8, K);
+      } else if (mode === "combo" || (joy && t > 5.2)) {
         path("M-39 9Q0 -38 35 7Q0 -11 -39 16Z", K, 5);
       } else {
         const eye =
@@ -226,7 +278,10 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
   }
   function grin(x, y, w, smile, dog) {
     tr(x, y, w, 0, 1);
-    if (face === 2) {
+    if (upset()) {
+      if (mode === "scratch" || dizzy()) oval(0, 12, 15, K, 3, K, 19);
+      else path("M-34 17Q-5 -8 29 12", null, 7);
+    } else if (mode === "combo" || face === 2) {
       path("M-48 -5Q-7 9 41 -4Q14 73 -26 43Z", K, 5);
       path("M-20 25Q6 14 23 25Q6 68 -20 37Z", "#f55868", 3);
       line(2, 25, 1, 36, 2, "#a22b42");
@@ -664,12 +719,108 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
     }
     star(500, 678, 39 * Math.max(0, 1 - Math.abs(t - 5.87) * 4), W, t * 2);
   }
+  // The eight stalls on the lip, springs out and lands on the player.
+  function defeat() {
+    if (t < 1.54) {
+      felt();
+      pocket();
+      let roll = 1 - (1 - s(0, 0.82)) ** 2,
+        jump = s(1.13, 1.54);
+      const x = 270 + 8 * sin(t * 34) * s(0.72, 0.86) * (1 - jump);
+      ball(
+        x,
+        714 - 529 * roll + 125 * jump,
+        70 + 390 * jump ** 3,
+        true,
+        -4 + 4 * roll + 5 * jump,
+      );
+      if (t < 1.13) {
+        tr(270, 790, 1, -0.075);
+        path("M-245 -55H250L229 51H-250Z", K, 5, Y);
+        txt(en ? "GO IN..." : "CAI, VAI...", 0, 6, 83, W);
+        end();
+      } else {
+        flecks(270, 195, 53, jump, Y);
+        txt("BOING!", 270, 675 - 73 * jump, 124, Y, 12);
+      }
+      return;
+    }
+    let drop = s(1.54, 1.98),
+      bounce = s(1.98, 2.79);
+    let squash = sin(Math.PI * s(1.98, 2.3)),
+      slump = sm(2.32, 2.86),
+      recover = sm(3.42, 3.76);
+    let wobble = sin(29 * (t - 1.98)) * (1 - s(1.98, 2.77)) * Number(t >= 1.98);
+    burst(255, 365, false, 0.26);
+    const y = 411 + 69 * squash + 76 * slump - 48 * recover;
+    tr(257, y + 102, 1.07, 0.04);
+    shirt();
+    end();
+    tr(
+      247 + 16 * wobble,
+      y,
+      1.1 + 0.15 * squash,
+      0.13 * wobble + 0.17 * slump - 0.25 * recover,
+      1.1 - 0.29 * squash,
+    );
+    head(1, -19 + 32 * recover, 0, -0.42 * squash + 0.16 * sin(9 * t));
+    end();
+    rect(0, 718, 540, 242, grad(0, 718, 0, 960, "#117e70", "#042634"));
+    line(0, 721, 540, 721, 10, Y);
+    for (let i of [-1, 1])
+      paw(270 + i * 169, 700 + 9 * slump - 39 * squash, 0.19 * i, 1.47);
+    if (t < 2.79)
+      ball(
+        270 + 400 * bounce,
+        -98 +
+          271 * drop ** 2 -
+          208 * sin(Math.PI * bounce) +
+          233 * bounce * bounce,
+        81,
+        true,
+        6 * t,
+        false,
+      );
+    if (t >= 1.98 && t < 2.52) {
+      flecks(265, 224, 83, s(1.98, 2.52), Y);
+      tr(263, 144, 1, -0.13);
+      txt(en ? "BONK!" : "TOC!", 0, 0, 146, Y, 14);
+      end();
+    }
+    if (t >= 2.28) {
+      let fade = 1 - sm(3.44, 3.88);
+      for (let i = 0; i < 5; i++) {
+        let a = t * 5 + (i * A) / 5;
+        star(
+          255 + 181 * cos(a),
+          221 + 41 * sin(a),
+          fade * (26 + 10 * sin(a)),
+          i % 2 ? W : Y,
+          a,
+        );
+      }
+    }
+    if (t > 2.69) {
+      const u = e(2.69, 2.98);
+      tr(270, 817 + 260 * (1 - u), 1, -0.065);
+      path("M-295 -80L268 -94L296 77L-288 89Z", K, 7, Y);
+      txt(en ? "BEST OF THREE?" : "MELHOR DE TRÊS?", 0, 4, 77, W, 4);
+      end();
+    }
+    if (t > 3.48) {
+      tr(268, 113, e(3.48, 3.74), 0.08);
+      rect(-158, -28, 316, 56, M);
+      txt(bossLabel, 0, 3, 28, K, 0, K, "Lilita One");
+      end();
+    }
+  }
   function draw(time) {
     t = time;
     g.setTransform(c.width / 540, 0, 0, c.height / 960, 0, 0);
     g.lineJoin = g.lineCap = "round";
     rect(0, 0, 540, 960, K);
-    if (t < 0.68) {
+    if (mode === "loss") defeat();
+    else if (t < 0.68) {
       tr(270, 470, 1.06 + 0.28 * t, -0.17 + 0.09 * t);
       g.translate(-270, -470);
       felt();
@@ -836,7 +987,7 @@ export function createVictoryArt(c, profile, fur, accent, bossLabel, en) {
         end();
       }
     }
-    for (let cut of [3.6, 4.04, 5.13])
+    for (let cut of mode === "loss" ? [] : [3.6, 4.04, 5.13])
       if (t >= cut && t < cut + 0.095) {
         g.globalAlpha = 0.82 * (1 - s(cut, cut + 0.095));
         rect(0, 0, 540, 960, W);

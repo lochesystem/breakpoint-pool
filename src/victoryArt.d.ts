@@ -6,4 +6,5 @@ export function createVictoryArt(
   accent: string,
   bossLabel: string,
   en: boolean,
+  mode?: "win" | "loss" | "pot" | "combo" | "scratch" | "miss",
 ): (seconds: number) => void;

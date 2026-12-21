@@ -90,3 +90,66 @@
     font-size: 38px;
   }
 }
+
+#hud .context:has(.shotBadge) {
+  position: relative;
+}
+#hud #toast:has(.shotBadge) {
+  padding-left: 52px;
+  box-sizing: border-box;
+}
+#hud #toast canvas.shotBadge {
+  position: absolute;
+  inset: 50% auto auto -5px;
+  width: 54px;
+  height: 54px;
+  display: block;
+  pointer-events: none;
+  transform: translateY(-43%);
+  animation: popBadge 0.38s ease-out;
+  filter: drop-shadow(0 2px 2px #04051acf);
+}
+#hud #toast canvas.shotBadge:is(.scratch, .miss) {
+  animation: oopsBadge 0.45s ease-out;
+}
+@keyframes popBadge {
+  0% {
+    transform: translateY(-22%) scale(0.35) rotate(-24deg);
+  }
+  56% {
+    transform: translateY(-50%) scale(1.16) rotate(9deg);
+  }
+}
+@keyframes oopsBadge {
+  0%,
+  48% {
+    transform: translate(-4px, -45%) rotate(-12deg);
+  }
+  24%,
+  72% {
+    transform: translate(4px, -48%) rotate(10deg);
+  }
+}
+@media (max-height: 490px) {
+  #hud #toast canvas.shotBadge {
+    width: 40px;
+    height: 40px;
+  }
+  #hud #toast:has(.shotBadge) {
+    padding-left: 38px;
+  }
+}
+/* During a pocket close-up keep just the reaction in the safe corner. */
+body.cinematic #hud:has(.shotBadge) {
+  opacity: 1;
+  visibility: hidden;
+  transition: none;
+}
+body.cinematic #hud #toast canvas.shotBadge {
+  visibility: visible;
+  position: fixed;
+  top: calc(52px + var(--safe-top, 0px));
+  left: max(12px, var(--safe-left));
+  width: 76px;
+  height: 76px;
+}

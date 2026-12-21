@@ -68,7 +68,7 @@ import "./match.css";
 import "./classic.css";
 import "./lobby.css";
 import "./market.css";
-import { showFinish, skipFinish, playingFinish } from "./bossFinish";
+import { shotBadge, showFinish, skipFinish, playingFinish } from "./bossFinish";
 import { createPlayer, profileButton } from "./creator";
 import { paintPortrait, readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
@@ -150,11 +150,15 @@ let cfg = get("prefs", {
   fire: 0,
   cinema: true,
   celebration: true,
+  defeats: true,
+  reactions: true,
   trails: true,
   cloth: 0,
   floating: true,
 });
 cfg.celebration ??= true;
+cfg.defeats ??= true;
+cfg.reactions ??= true;
 cfg.floating ??= true;
 cfg.trails ??= true;
 cfg.cloth ??= 0;
@@ -544,6 +548,7 @@ function finishPool(m: Match) {
         btn(t("Sair para o menu", "Exit to menu"), "menu", "ghost"),
       t("Clássico", "Classic"),
     );
+    if (lost) autoLoss();
     return;
   }
   nextTurn(m);
@@ -554,6 +559,8 @@ function finishPool(m: Match) {
       group(m),
     1550,
   );
+  if (human)
+    reactToShot(!!m.reason, events.filter((ev) => ev.kind === "pot").length);
 }
 
 let lesson: ReturnType<typeof lessonTour> | undefined;
@@ -1618,6 +1625,11 @@ function settings() {
             t("Cena de vitória", "Victory scene"),
             t("Assistir", "Watch"),
             "previewFinish",
+          ) +
+          option(
+            t("Cena de derrota", "Defeat scene"),
+            t("Assistir", "Watch"),
+            "previewLoss",
           )
         : "") +
       option("Tutorial", t("Rever", "Replay"), "tutorial") +
@@ -1661,6 +1673,12 @@ function settings() {
         t("Celebrar chefes", "Boss celebrations"),
         cfg.celebration,
         "celebration",
+      ) +
+      toggle(t("Animar derrotas", "Animate defeats"), cfg.defeats, "defeats") +
+      toggle(
+        t("Reações às tacadas", "Shot reactions"),
+        cfg.reactions,
+        "reactions",
       ) +
       toggle(t("Câmera da caçapa", "Pocket camera"), cfg.cinema, "cinema") +
       toggle(t("Rastros e luz", "Trails and light"), cfg.trails, "trails") +
@@ -2602,6 +2620,27 @@ function showSpecial() {
   cutin = specialIntro(profile, g.cue, titleOf(g.cue), reducedMotion.matches);
   audio.tone(185, 0.12, 0.22, "triangle", -0.3, 0, 740);
 }
+function reactToShot(foul: boolean, count: number, streak = 0) {
+  if (
+    profile &&
+    cfg.reactions &&
+    !lesson &&
+    (!lab || practice || classic) &&
+    !reducedMotion.matches
+  ) {
+    shotBadge(
+      toast,
+      profile,
+      foul
+        ? "scratch"
+        : !count
+          ? "miss"
+          : count > 1 || streak > 1
+            ? "combo"
+            : "pot",
+    );
+  }
+}
 function shoot() {
   if (
     !active ||
@@ -2667,6 +2706,7 @@ function impact() {
           "</b>",
         900,
       );
+      if (!botTurn()) reactToShot(g.B[0].out || !b.n, n);
     } else if (e.kind === "burst") {
       if (e.j === -1) view.shockwave(b.x, b.y);
       view.burst(b.x, b.y, e.j === -1 ? 0xff924a : 0xff4477, 32);
@@ -2703,6 +2743,7 @@ function finish() {
     lesson.result(points, scratch, power, g.score);
     return;
   }
+  const scratched = g.B[0].out;
   const lastPoints = g.score;
   let result = tally(g, events, power, cfg.en, r.special);
   const { n, points, base, mult, penalty, cash: income, labels } = result;
@@ -2757,6 +2798,7 @@ function finish() {
       : t("Sem encaçapadas", "No pots"),
     2400,
   );
+  reactToShot(scratched, n, g.streak);
   if (n && points > 0) {
     let target = toast.querySelector("b"),
       start = performance.now();
@@ -2810,6 +2852,7 @@ function finish() {
     (!g.shots || (g.score >= g.goal && (empty || lastPoints < g.goal)))
   ) {
     endCheck();
+    autoLoss();
     // Only a real winning stroke triggers autoplay, never loading or re-opening a result.
     if (
       lastPoints < g.goal &&
@@ -2820,6 +2863,26 @@ function finish() {
     )
       celebrate();
   }
+}
+function defeatScene(preview = false) {
+  if (!profile) return;
+  const label = preview
+    ? t("DERROTA", "DEFEAT")
+    : classic
+      ? t("CLÁSSICO", "CLASSIC")
+      : t("MESA ", "TABLE ") +
+        String(g.level + 1).padStart(2, "0") +
+        " / " +
+        t("DERROTA", "DEFEAT");
+  showFinish(profile, label, cueColors[0], cfg, audio, true);
+}
+function autoLoss() {
+  if (
+    cfg.defeats &&
+    !reducedMotion.matches &&
+    modal.querySelector(".outcome.loss")
+  )
+    defeatScene();
 }
 function celebrate(preview = false) {
   if (!profile) return;
@@ -2911,6 +2974,13 @@ function resultPanel(
       if (laurel) portrait.replaceWith(laurel);
       else portrait.remove();
     });
+    if (loss)
+      result
+        .querySelector(".primary")
+        ?.insertAdjacentHTML(
+          "afterend",
+          btn(t("▶ Rever derrota", "▶ Replay defeat"), "replayLoss", "ghost"),
+        );
     if (win && boss(g) >= 0)
       result
         .querySelector(".primary")
@@ -3632,6 +3702,12 @@ function dispatch(id: string) {
       put("tutorialSeen", true);
       startLesson(true);
       break;
+    case "previewLoss":
+      if (modal.querySelector(".preferences")) defeatScene(true);
+      break;
+    case "replayLoss":
+      if (modal.querySelector(".outcome.loss")) defeatScene();
+      break;
     case "previewFinish":
       if (modal.querySelector(".preferences")) celebrate(true);
       break;
@@ -3657,6 +3733,8 @@ function dispatch(id: string) {
     case "vibrate":
     case "floating":
     case "trails":
+    case "reactions":
+    case "defeats":
     case "celebration":
     case "cinema": {
       let key = id as
@@ -3664,6 +3742,8 @@ function dispatch(id: string) {
         | "eco"
         | "fps"
         | "vibrate"
+        | "defeats"
+        | "reactions"
         | "celebration"
         | "cinema"
         | "floating"
@@ -3770,6 +3850,7 @@ function dispatch(id: string) {
       break;
     case "lose":
       endCheck(true);
+      autoLoss();
       break;
     case "retry": {
       let prev = g;

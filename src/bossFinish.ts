@@ -46,7 +46,6 @@ export function showFinish(
   cfg: { en: boolean; music: number; eco: boolean },
   audio: Sound,
   loss = false,
-  bossIndex = 0,
 ) {
   if (dismiss) return;
   const dialog = document.createElement("dialog");
@@ -133,7 +132,6 @@ export function showFinish(
       label,
       cfg.en,
       loss ? "loss" : "win",
-      bossIndex,
     );
     document.body.append(dialog);
     dialog.showModal();

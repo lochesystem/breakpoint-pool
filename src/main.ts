@@ -1628,24 +1628,10 @@ function settings() {
       "</h3>" +
       (profile
         ? option(
-            t("Vitórias contra chefes", "Boss victories"),
-            t("Escolher", "Choose"),
+            t("Cena de vitória", "Victory scene"),
+            t("Assistir", "Watch"),
             "previewFinish",
           ) +
-          '<div class="bossPicker" hidden>' +
-          bosses
-            .map(([name], i) =>
-              btn(
-                "<small>" +
-                  t("MESA ", "TABLE ") +
-                  String((i + 1) * 3).padStart(2, "0") +
-                  "</small>" +
-                  name,
-                "watchBoss" + i,
-              ),
-            )
-            .join("") +
-          "</div>" +
           option(
             t("Cena de derrota", "Defeat scene"),
             t("Assistir", "Watch"),
@@ -1729,9 +1715,6 @@ function settings() {
   );
   const box = modal.firstElementChild!;
   box.classList.add("preferences");
-  box
-    .querySelector('[data-act="previewFinish"]')
-    ?.setAttribute("aria-expanded", "false");
   box
     .querySelectorAll(".switch")
     .forEach((b) =>
@@ -2915,25 +2898,17 @@ function autoLoss() {
   )
     defeatScene();
 }
-function celebrate(preview = false, chosen = 0) {
+function celebrate(preview = false) {
   if (!profile) return;
-  const index = preview ? chosen : boss(g);
+  const index = preview ? 0 : boss(g);
   if (index < 0) return;
-  const table = preview ? (index + 1) * 3 : g.level + 1;
+  const table = preview ? 3 : g.level + 1;
   const label =
     bosses[index][0].toUpperCase() +
     " / " +
     t("MESA ", "TABLE ") +
     String(table).padStart(2, "0");
-  showFinish(
-    profile,
-    label,
-    cueColors[preview ? 0 : visualCue()],
-    cfg,
-    audio,
-    false,
-    index,
-  );
+  showFinish(profile, label, cueColors[preview ? 0 : visualCue()], cfg, audio);
 }
 function addReview() {
   if (!recording) return;
@@ -3748,25 +3723,7 @@ function dispatch(id: string) {
       if (modal.querySelector(".outcome.loss")) defeatScene();
       break;
     case "previewFinish":
-      {
-        const grid = modal.querySelector<HTMLElement>(
-          ".preferences .bossPicker",
-        );
-        if (grid) {
-          grid.hidden = !grid.hidden;
-          grid.previousElementSibling?.setAttribute(
-            "aria-expanded",
-            String(!grid.hidden),
-          );
-        }
-      }
-      break;
-    case "watchBoss":
-      if (
-        bosses[i] &&
-        modal.querySelector(".preferences .bossPicker:not([hidden])")
-      )
-        celebrate(true, i);
+      if (modal.querySelector(".preferences")) celebrate(true);
       break;
     case "replayFinish":
       if (modal.querySelector(".outcome.win")) celebrate();

@@ -22,6 +22,7 @@ with sync_playwright() as p:
     }}""")
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.evaluate("document.querySelector('[data-act=begin]').click()")
     def act(key):
         page.evaluate("key=>document.querySelector('[data-act='+key+']').click()",key)
     def tick(n=1):
@@ -52,6 +53,7 @@ with sync_playwright() as p:
         for _ in range(52):
             tick()
             if not has('skip'):break
+    if not has("classic"): act("nextMode")
     act('classic')
     act('cpuPool')
     data=classic()
@@ -60,6 +62,8 @@ with sync_playwright() as p:
         if ball['n']==8:ball.update(x=1.18,y=.605)
     page.evaluate("d=>localStorage.setItem('bp-classic',JSON.stringify(d))",data)
     page.reload()
+    page.evaluate("document.querySelector('[data-act=begin]').click()")
+    if not has("classic"): act("nextMode")
     act('classic')
     act('continuePool')
     tick(2)

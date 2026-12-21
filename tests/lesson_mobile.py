@@ -15,6 +15,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda error: print(error,flush=True) or errors.append(str(error)))
     page.set_default_timeout(30000)
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.locator('[data-act=begin]').tap()
     page.set_default_timeout(30000)
     def tap(selector):
         page.locator(selector).first.tap()
@@ -23,6 +24,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(360)
             page.screenshot(path=os.environ['SNAP_DIR']+'/'+name+'.jpg',quality=95)
     tap('.join')
+    tap('[data-act=learn]')
     dialog=page.locator('#lessonTour')
     assert dialog.is_visible()
     def advance():
@@ -73,6 +75,7 @@ with sync_playwright() as p:
     assert not dialog.count()
     assert not page.evaluate('localStorage["bp-game"]')
     page.reload()
+    page.locator('[data-act=begin]').tap()
     assert not dialog.count()
     tap('[data-act=settings]')
     tap('[data-act=tutorial]')

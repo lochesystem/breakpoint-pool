@@ -22,6 +22,7 @@ with sync_playwright() as p:
     }}""")
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.evaluate("document.querySelector('[data-act=begin]').click()")
     def act(key):
         page.evaluate("key=>document.querySelector('[data-act='+key+']').click()",key)
     def tick(n=1):
@@ -40,6 +41,7 @@ with sync_playwright() as p:
     page.evaluate("""let game=JSON.parse(localStorage.getItem('bp-game'))
     game.B[0].x=-1.21;game.B[0].y=-.59;localStorage.setItem('bp-game',JSON.stringify(game))""")
     page.reload()
+    page.evaluate("document.querySelector('[data-act=begin]').click()")
     act('resume')
     tick()
     touch('touchStart',574,215)

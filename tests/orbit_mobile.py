@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]:visible').last
     def tap(action):
@@ -31,6 +32,8 @@ with sync_playwright() as p:
         page.locator(f'[data-o="{action}"]:visible').tap()
     page.on('pageerror',lambda e:print(str(e),flush=True))
     snap('ohome')
+    tap('modes')
+    tap('selectMode2')
     tap('orbit')
     snap('omap')
     assert page.locator('.nodes button:disabled').count()==9
@@ -63,6 +66,9 @@ with sync_playwright() as p:
     snap('omapland')
     hit('exit')
     page.reload()
+    page.locator('[data-act=begin]').tap()
+    tap('modes')
+    tap('selectMode2')
     tap('orbit')
     hit('go')
     assert page.locator('#orbit.crt header').inner_text().find('02 / 60')>=0
@@ -80,6 +86,9 @@ with sync_playwright() as p:
           localStorage.setItem('bp-career',JSON.stringify({orbit:n-1}))
         }""",level)
         page.reload()
+        page.locator('[data-act=begin]').tap()
+        tap('modes')
+        tap('selectMode2')
         tap('orbit')
         hit('go')
         snap('orbit'+str(level))
@@ -103,6 +112,8 @@ with sync_playwright() as p:
     tap('category4')
     tap('white7')
     tap('close')
+    tap('modes')
+    tap('selectMode1')
     tap('classic')
     tap('localPool')
     snap('orbitRewards')

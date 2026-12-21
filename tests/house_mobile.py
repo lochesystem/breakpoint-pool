@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]').first
     def tap(action):
@@ -35,6 +36,7 @@ with sync_playwright() as p:
                 localStorage.setItem('bp-game',JSON.stringify(g))
             }""",level)
         page.reload()
+        page.locator('[data-act=begin]').tap()
         tap('resume')
     def snap(name):
         if os.getenv('SNAP_DIR'):

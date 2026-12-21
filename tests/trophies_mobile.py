@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]:visible').last
     def tap(action):
@@ -34,6 +35,8 @@ with sync_playwright() as p:
     tap('archive')
     tap('collection')
     tap('close')
+    tap('modes')
+    tap('selectMode1')
     tap('classic')
     tap('localPool')
     snap('standard')
@@ -44,6 +47,7 @@ with sync_playwright() as p:
       localStorage.setItem('bp-career',JSON.stringify({classic:4,cpu:1,bank:1,double:2,series:3}))
     }""")
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap('collection')
     assert page.locator('.earned').count()==13
     tap('category1')
@@ -54,12 +58,15 @@ with sync_playwright() as p:
     tap('category3')
     tap('wear3')
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap('collection')
     assert page.locator('.worn').count()==3
     size(844,390)
     snap('land')
     tap('close')
     size(360,800)
+    tap('modes')
+    tap('selectMode1')
     tap('classic')
     tap('localPool')
     snap('custom')

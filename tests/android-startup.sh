@@ -34,6 +34,10 @@ for i in {1..8}; do
     tap_label 'Got it'
     continue
   fi
+  if grep -iqE 'Aperte para começar|Press to start' smoke/ui.xml; then
+    tap_label 'Aperte para começar' || tap_label 'Press to start'
+    continue
+  fi
   if grep -iqE '(text|content-desc)="(Entrar|Enter)"' smoke/ui.xml; then
     tap_label Entrar || tap_label Enter
     continue
@@ -46,7 +50,7 @@ for i in {1..8}; do
 done
 grep -iq 'Roguelike' smoke/ui.xml
 adb exec-out screencap -p >smoke/menu.png
-tap_label Roguelike
+tap_label Jogar || tap_label Play
 for i in {1..4}; do
   sleep 3
   adb shell uiautomator dump /sdcard/ui.xml

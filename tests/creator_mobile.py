@@ -15,6 +15,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.set_default_timeout(30000)
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.locator('[data-act=begin]').tap()
     page.wait_for_function("document.querySelector('.portrait')?.getContext('2d').getImageData(256,256,1,1).data[3]>0")
     assert page.inner_text("#creationTitle").lower() == 'criação'
     for w,h in [(320,520),(640,280),(844,390),(393,873)]:
@@ -58,6 +59,7 @@ with sync_playwright() as p:
         return page.evaluate("JSON.parse(localStorage.getItem('bp-player'))")
     assert saved()==dict(dog=True,breed=3,name='Loche',face=1,coat=2,accessory=2,pins=[]),saved()
     page.reload()
+    page.locator('[data-act=begin]').tap()
     assert not page.locator('#creator').count()
     page.emulate_media(reduced_motion='reduce')
     page.locator('.profileSeal').tap()

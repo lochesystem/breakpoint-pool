@@ -22,6 +22,7 @@ with sync_playwright() as p:
     }}""")
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:true,breed:1,coat:4}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.evaluate("document.querySelector('[data-act=begin]').click()")
     def act(key):
         page.evaluate("key=>document.querySelector('[data-act='+key+']').click()",key)
     def tick(n=1):
@@ -45,6 +46,7 @@ with sync_playwright() as p:
     def restore(data):
         page.evaluate("g=>localStorage.setItem('bp-game',JSON.stringify(g))",data)
         page.reload()
+        page.evaluate("document.querySelector('[data-act=begin]').click()")
         act('resume')
         tick(2)
     act('new')

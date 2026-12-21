@@ -29,22 +29,23 @@ with sync_playwright() as p:
     def sample(x,y,z):
         page.evaluate("v=>listeners.tilt(v)",dict(x=x,y=y,z=z))
     def pos():
-        return page.locator('[data-act=new]').bounding_box()
+        return page.locator('[data-act=begin]').bounding_box()
     original=pos()
     sample(.2,.8,.6)
     sample(.6,.96,.28)
     page.wait_for_function("parseFloat(document.querySelector('.depth').style.getPropertyValue('--dx'))>.96")
     assert page.locator('h1').evaluate('e=>getComputedStyle(e).animationName')=='signFloat'
     assert original==pos()
-    page.locator('[data-act=settings]').first.tap()
+    page.emulate_media(reduced_motion='reduce')
     page.wait_for_function("window.tiltOn===false")
-    page.locator('[data-act=close]').last.tap()
+    page.emulate_media(reduced_motion='no-preference')
     page.wait_for_function("window.tiltOn===true")
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("window.tiltOn===false && !document.querySelector('.depth')")
     assert page.locator('h1').evaluate('e=>getComputedStyle(e).animationName')=='none'
     page.emulate_media(reduced_motion="no-preference")
     page.wait_for_function("window.tiltOn===true")
+    page.locator('[data-act=begin]').first.tap()
     page.locator('[data-act=new]').first.tap()
     page.locator('[data-act=start]').first.tap()
     assert not page.evaluate('window.tiltOn')

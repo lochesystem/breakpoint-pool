@@ -22,6 +22,7 @@ with sync_playwright() as p:
     }}""")
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.evaluate("document.querySelector('[data-act=begin]').click()")
     def act(key):
         page.evaluate("key=>document.querySelector('[data-act='+key+']').click()",key)
     def tick(n=1):
@@ -68,6 +69,7 @@ with sync_playwright() as p:
     print('Rogue OK',flush=True)
     act("pause")
     act("menu")
+    if not has("classic"): act("nextMode")
     act("classic")
     show("modes")
     act("localPool")
@@ -84,12 +86,14 @@ with sync_playwright() as p:
     assert original==game()
     act("pause")
     act("menu")
+    if not has("classic"): act("nextMode")
     act("classic")
     act("continuePool")
     tick()
     assert classic()['m']['player']==1
     act("pause")
     act("menu")
+    if not has("classic"): act("nextMode")
     act("classic")
     act("cpuPool")
     tick()

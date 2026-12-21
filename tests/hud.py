@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]').first
     def tap(action):
@@ -30,6 +31,7 @@ with sync_playwright() as p:
           localStorage.setItem('bp-game',JSON.stringify(g))
         }""",dict(level=level,score=score,goal=goal,shots=shots))
         page.reload()
+        page.locator('[data-act=begin]').tap()
         tap('resume')
         for w,h in [(360,800),(393,873),(320,568),(375,667),(600,320),(720,360),(800,360),(844,390),(960,432),(1280,720)]:
             page.set_viewport_size(dict(width=w,height=h))

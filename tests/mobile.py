@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]').first
     def tap(action):
@@ -41,18 +42,25 @@ with sync_playwright() as p:
     # Test a WebView without Web Audio, an old saved run, and a short landscape window.
     page.add_init_script("if(location.pathname.endsWith('jogar.html'))Object.defineProperty(window,'AudioContext',{value:undefined})")
     page.goto(f'http://127.0.0.1:{server.server_port}/jogar.html')
+    page.locator('[data-act=begin]').tap()
     page.evaluate("localStorage.setItem('bp-game',JSON.stringify({seed:234}))")
     page.reload()
+    page.locator('[data-act=begin]').tap()
     for w,h in [(360,720),(640,280),(320,520),(844,390)]:
         page.set_viewport_size(dict(width=w,height=h))
         snap('menu'+str(w))
         for action in ['new','settings','help','collection','daily']:
+            if action in ("new","daily"):
+                tap("modes")
+                tap("selectMode0" if action=="new" else "selectMode3")
+            if action=="help": tap("settings")
             tap(action)
             page.locator('#modal .panel').wait_for()
             tap('close')
         print(w,h,'OK',flush=True)
     page.evaluate("localStorage.removeItem('bp-game')")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     snap('opening')
     tap('settings')
     tap('floating')
@@ -130,6 +138,7 @@ with sync_playwright() as p:
     before = page.locator('#hud').inner_text()
     assert '2/24' in before and '$8' in before, before
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap('resume')
     assert before == page.locator('#hud').inner_text()
     print('Campaign purchase and save OK', flush=True)
@@ -138,6 +147,8 @@ with sync_playwright() as p:
     assert page.locator('.scoring tbody tr').count()==8
     snap('ladder')
     tap('menu')
+    tap('modes')
+    tap('selectMode4')
     tap('practice')
     page.set_viewport_size({'width':1160,'height':720})
     tap('camera')
@@ -172,6 +183,7 @@ with sync_playwright() as p:
     page.evaluate('navigator.serviceWorker.ready.then(reg=>reg.active.state)')
     page.context.set_offline(True)
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap('resume')
     assert before == page.locator('#hud').inner_text()
     assert not errors, errors

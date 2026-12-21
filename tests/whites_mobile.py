@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]:visible').last
     def tap(action):
@@ -38,6 +39,9 @@ with sync_playwright() as p:
         assert page.locator(".whiteChoice").evaluate_all("cards=>cards.every(b=>b.scrollHeight<=b.clientHeight+1)"),w
     tap('white2')
     page.reload()
+    page.locator('[data-act=begin]').tap()
+    tap('modes')
+    tap('selectMode1')
     tap('classic')
     tap('localPool')
     assert page.locator('#spin').evaluate("b=>getComputedStyle(b).backgroundImage.includes('data:image')")
@@ -53,6 +57,7 @@ with sync_playwright() as p:
     page.evaluate("""localStorage.setItem('bp-stats',JSON.stringify({pots:80,tables:32,won:1,best:4500,runs:9,seen:[0,1,2,3,4,5,6,7,8,9],history:[]}))
     """)
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap('collection')
     tap('category4')
     tap('white5')

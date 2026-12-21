@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_default_timeout(30000)
     page.add_init_script("""localStorage.setItem('bp-player',JSON.stringify({name:'Loche',dog:false}))""")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.locator('[data-act=begin]').tap()
     def button(action):
         return page.locator(f'[data-act="{action}"]:visible').first
     def tap(action):
@@ -37,6 +38,7 @@ with sync_playwright() as p:
     tap('trails')
     tap('close')
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap("settings")
     assert 'Verde' in button('cloth').inner_text()
     tap("close")
@@ -87,6 +89,7 @@ with sync_playwright() as p:
         localStorage.setItem('bp-game',JSON.stringify(g))
     }""")
     page.reload()
+    page.locator('[data-act=begin]').tap()
     tap('resume')
     snap('store_p')
     assert page.locator('.shelf').evaluate("e=>e.getBoundingClientRect().bottom<=e.nextElementSibling.getBoundingClientRect().top")

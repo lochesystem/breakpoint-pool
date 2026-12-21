@@ -1,0 +1,464 @@
+#home.coverScreen {
+  cursor: pointer;
+  justify-content: flex-start;
+}
+#home.coverScreen .menu {
+  gap: clamp(10px, 2.2dvh, 23px);
+  text-align: center;
+  justify-items: center;
+}
+#home.coverScreen .menu .brand,
+#home.coverScreen .menu .subtitle {
+  display: flex;
+}
+#home.coverScreen .menu .brand {
+  width: 100%;
+}
+#home.coverScreen .startPrompt button {
+  color: #ffe6a6;
+  font: 400 clamp(20px, 5.8vw, 32px)/1 var(--paint);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 4dvh;
+  padding: 10px 0;
+  text-shadow: 0 3px #211421;
+}
+#home.coverScreen .startPrompt button:before,
+#home.coverScreen .startPrompt button:after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px #ffbf55aa;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .startPrompt {
+    animation: glint 2s ease-in-out infinite alternate;
+  }
+  @keyframes glint {
+    to {
+      opacity: 0.65;
+    }
+  }
+}
+@media (orientation: portrait) {
+  #home.coverScreen {
+    justify-content: center;
+  }
+  #home.coverScreen .mural {
+    height: min(61dvh, 108vw);
+  }
+  #home.coverScreen:before {
+    background: linear-gradient(
+      transparent min(33dvh, 60vw),
+      #101324 min(61dvh, 108vw)
+    );
+  }
+  #home.coverScreen .menu {
+    margin: auto 0 max(7dvh, 20px);
+    width: min(100%, 490px);
+  }
+  #home.coverScreen .menu h1 {
+    font-size: min(17.3vw, 91px);
+  }
+}
+#home.modeScreen {
+  --ink: #0c1120;
+  --paper: #fff1cb;
+  padding: max(12px, var(--safe-top)) max(14px, var(--safe-right))
+    max(10px, var(--safe-bottom)) max(14px, var(--safe-left));
+  background:
+    radial-gradient(#fff1ca0a 1.2px, transparent 1.5px) 0 0/6px 6px,
+    radial-gradient(ellipse at top, #23354b, #101323 76%) !important;
+  justify-content: center;
+  align-items: stretch;
+}
+#home.modeScreen:before,
+#home.modeScreen:after {
+  display: none;
+}
+.modeShell {
+  width: min(100%, 510px, 56dvh);
+  display: grid;
+  grid-template-rows: 54px 1fr 50px;
+  gap: clamp(8px, 1.7vh, 18px);
+  min-height: 462px;
+  position: relative;
+  color: var(--paper);
+}
+#home.modeScreen button {
+  background: none;
+  box-shadow: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 6px;
+  min-height: 44px;
+  font: 400 18px/1 var(--paint);
+  text-shadow: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#home.modeScreen button:active {
+  scale: 0.96;
+}
+.modeBar,
+.modeFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#home.modeScreen .profileSeal {
+  order: -1;
+  position: relative;
+  inset: auto;
+  background: #0b1c26;
+  width: 46px;
+  padding: 0;
+  border: 2px solid var(--gold);
+  box-shadow: 0 3px 0 #080c19;
+}
+#home.modeScreen [data-act="modes"] {
+  font-size: 24px;
+  text-transform: uppercase;
+  transform: skew(-6deg);
+}
+#home.modeScreen [data-act="modes"] svg {
+  color: var(--gold);
+}
+#home.modeScreen [data-act="settings"] {
+  width: 46px;
+  font-size: 26px;
+}
+.modeFoot {
+  justify-content: center;
+  gap: 6%;
+}
+.modeFoot:before {
+  content: "";
+  order: 1;
+  height: 21px;
+  width: 1px;
+  background: #fff0cb4a;
+}
+#home .modeFoot button:last-child {
+  order: 2;
+}
+#home .modeFoot button {
+  font-size: clamp(16px, 4.7vw, 20px);
+  color: #fff1cb;
+}
+.modeFoot svg {
+  color: #ffcf65;
+  width: 23px;
+  height: 23px;
+}
+#modeStage {
+  --edge: 16px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  border-radius: 22px;
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 5px #060a15,
+    inset 0 0 0 4px #090e1e;
+  background: #0c1020;
+  overflow: hidden;
+  touch-action: pan-y;
+  container-type: size;
+  user-select: none;
+  padding: 0 var(--edge) 47px;
+}
+.modeArt {
+  background-image: url(/modes.webp);
+  background-position: var(--mx) var(--my);
+  background-size: 300% 200%;
+}
+#modeStage .modeArt {
+  width: 100%;
+  aspect-ratio: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -2;
+}
+#modeStage:before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(transparent min(54cqw, 46cqh), #0c1020 min(100cqw, 82cqh)),
+    linear-gradient(0deg, #0c1020 0%, transparent 53%);
+}
+#modeStage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 4px #0b11216b;
+}
+.modeCopy {
+  text-align: center;
+  width: 100%;
+  padding: 0 0 clamp(12px, 3cqh, 26px);
+  text-shadow: 0 2px 5px #070a18;
+}
+.modeCopy span {
+  display: inline-block;
+  padding: 6px 14px;
+  background: var(--accent);
+  transform: skew(-9deg) rotate(-3deg);
+  color: var(--ink);
+  box-shadow: 0 3px var(--ink);
+  font: 400 clamp(12px, 4cqw, 19px)/1 var(--paint);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-shadow: none;
+}
+#home .modeCopy h2 {
+  font: 400 min(17cqw, 13cqh)/1 Bangers;
+  transform: rotate(-3deg);
+  margin: 12px 0 9px;
+  letter-spacing: 0.015em;
+  color: var(--paper);
+  text-shadow:
+    0 0.052em #c45430,
+    0 0.102em #0a0b18;
+  -webkit-text-stroke: 0.095em #0a0b18;
+  paint-order: stroke fill;
+}
+.modeCopy p {
+  font: 700 clamp(13px, 4.25cqw, 18px)/1.3 "Space Grotesk";
+  margin: 0 auto;
+  color: #f4ead8;
+  max-width: 32ch;
+  text-wrap: balance;
+}
+.launchLine {
+  width: 100%;
+}
+#home.modeScreen .launchMode {
+  border-radius: 12px;
+  background: var(--accent);
+  box-shadow:
+    inset 0 -5px #3c121d44,
+    inset 0 2px #fff7,
+    0 4px 0 #030715;
+  color: #1b1722;
+  width: 100%;
+  height: clamp(50px, 11cqh, 76px);
+  font: 400 clamp(26px, 9cqw, 42px)/1 Bangers;
+  letter-spacing: 0.03em;
+  padding-bottom: 3px;
+}
+#home.modeScreen .launchMode svg {
+  width: 0.69em;
+  fill: currentColor;
+}
+#home.modeScreen .stepMode {
+  position: absolute;
+  top: min(39cqw, 31cqh);
+  width: 44px;
+  height: 52px;
+  background: #0d1124db;
+  border: 1px solid #fff3c382;
+  font-size: 26px;
+  border-radius: 0 16px 16px 0;
+  left: -3px;
+}
+#home.modeScreen [data-act="nextMode"] {
+  left: auto;
+  right: -3px;
+  border-radius: 16px 0 0 16px;
+}
+#home.modeScreen .newLink {
+  margin-top: 4px;
+  font-size: 16px;
+}
+.modeDots {
+  display: flex;
+  gap: 7px;
+  position: absolute;
+  bottom: 19px;
+}
+.modeDots i {
+  height: 7px;
+  width: 7px;
+  border-radius: 8px;
+  background: #63667a;
+}
+.modeDots .lit {
+  width: 24px;
+  background: var(--accent);
+}
+.modeList {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+#modal .modeList button {
+  padding: 0 0 8px;
+  overflow: hidden;
+  background: #10192a;
+  font: 400 18px var(--paint);
+  color: var(--bone);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.modeList i {
+  display: block;
+  width: min(100%, 19dvh);
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #modeStage .modeArt {
+    animation: dealArt 0.35s ease-out;
+  }
+  .modeCopy {
+    animation: dealText 0.23s ease-out;
+  }
+  @keyframes dealArt {
+    from {
+      transform: scale(1.07);
+      opacity: 0.4;
+    }
+  }
+  @keyframes dealText {
+    from {
+      opacity: 0.4;
+      translate: 0 8px;
+    }
+  }
+}
+@media (max-height: 680px) {
+  .modeShell {
+    grid-template-rows: 46px 1fr 44px;
+  }
+  #modeStage {
+    padding-bottom: 32px;
+  }
+  .modeDots {
+    bottom: 12px;
+  }
+  #home .modeCopy h2 {
+    margin: 8px 0;
+  }
+  #home.modeScreen .newLink {
+    margin: 0;
+    min-height: 36px;
+  }
+  .modeCopy p {
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) {
+  .modeShell {
+    width: min(96%, 980px);
+    min-height: 305px;
+  }
+  #modeStage {
+    align-items: end;
+    justify-content: center;
+    padding: 0 5% 0 0;
+    --part: 45%;
+  }
+  #modeStage .modeArt {
+    height: 100%;
+    width: auto;
+    max-width: 54%;
+    background-size: 300% 200%;
+  }
+  #modeStage:before {
+    background: linear-gradient(
+      90deg,
+      transparent min(26cqw, 70cqh),
+      #0c1020 min(52cqw, 100cqh)
+    );
+  }
+  #modeStage .modeCopy,
+  #modeStage .launchLine,
+  #home.modeScreen .newLink {
+    width: var(--part);
+  }
+  #home .modeCopy h2 {
+    font-size: min(8.6cqw, 19cqh);
+  }
+  .modeCopy span {
+    font-size: clamp(12px, 2cqw, 18px);
+  }
+  .modeCopy p {
+    font-size: clamp(13px, 2cqw, 17px);
+  }
+  #home.modeScreen .stepMode {
+    top: calc(50% - 26px);
+    width: 38px;
+  }
+  #home.modeScreen .launchMode {
+    max-width: 80%;
+    margin: auto;
+  }
+  .modeDots {
+    left: 23%;
+    translate: -50%;
+  }
+  .modeList {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .modeList i {
+    width: min(100%, 23vh);
+  }
+}
+#modal .modeList .currentMode {
+  box-shadow: 0 0 0 2px var(--gold);
+  color: var(--gold);
+}
+@media (orientation: portrait) {
+  #home.coverScreen .menu {
+    margin-bottom: clamp(20px, 11dvh, 140px);
+  }
+  #home.coverScreen .startPrompt button {
+    margin-top: 6dvh;
+  }
+  #modeStage .modeArt {
+    top: 0;
+  }
+  #modeStage .modeCopy {
+    margin-block: auto;
+  }
+  #modeStage .modeSpace {
+    flex: 0 1 min(86cqw, 54cqh);
+  }
+  #modeStage .modeCopy,
+  #modeStage .launchLine,
+  #modeStage .newLink {
+    flex-shrink: 0;
+  }
+}
+@media (orientation: landscape) {
+  #modeStage .modeArt {
+    height: min(100%, 54cqw);
+    max-width: none;
+    top: 50%;
+    transform: translateY(-50%);
+    animation: none;
+  }
+}

@@ -66,6 +66,7 @@ import "@fontsource/lilita-one/latin-400.css";
 import "./parlor.css";
 import "./match.css";
 import "./classic.css";
+import "./lobby.css";
 import { createPlayer, profileButton } from "./creator";
 import { readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
@@ -724,11 +725,8 @@ function editPlayer() {
     (player) => {
       profile = player;
       put("player", player);
+      if (first) offerLesson = true;
       menu();
-      if (first) {
-        put("tutorialSeen", true);
-        startLesson(false);
-      }
     },
     stats,
   );
@@ -754,28 +752,166 @@ function menu() {
   say();
   audio.boss = -1;
   audio.heat = 0;
-  const saved = get<Run | null>("game", null);
-  const resumeText =
-    saved && Number.isInteger(saved.level)
-      ? "<small>" +
-        league(saved.level) +
-        " · " +
-        t("Mesa ", "Table ") +
-        (saved.level + 1) +
-        "</small>"
-      : "";
+  navigation();
+}
+let selectedMode = 0;
+let atTitle = true;
+let offerLesson = false;
+function modeList() {
+  return [
+    [
+      "new",
+      "Roguelike",
+      t("24 mesas · 8 chefes", "24 tables · 8 bosses"),
+      t(
+        "Combine relíquias e supere a meta de cada mesa.",
+        "Collect relics and beat each table’s target.",
+      ),
+      "#ffca55",
+    ],
+    [
+      "classic",
+      t("Clássico", "Classic"),
+      t("Bola 8 · 1 ou 2 jogadores", "8-ball · 1 or 2 players"),
+      t(
+        "Enfrente a CPU ou um amigo neste aparelho.",
+        "Face the CPU or a friend on this device.",
+      ),
+      "#7feacc",
+    ],
+    [
+      "orbit",
+      t("Órbita", "Orbit"),
+      t("60 fases · 6 setores", "60 stages · 6 sectors"),
+      t(
+        "Domine mesas de outro mundo com três vidas.",
+        "Master otherworldly tables with three lives.",
+      ),
+      "#d1afff",
+    ],
+    [
+      "daily",
+      t("Diário", "Daily"),
+      t("Desafio do dia", "Daily challenge"),
+      t(
+        "A mesma sequência para todos, no modo Expert.",
+        "The same Expert run for everyone today.",
+      ),
+      "#ffda79",
+    ],
+    [
+      "practice",
+      t("Treino", "Practice"),
+      t("Mesa livre", "Free play"),
+      t(
+        "Pratique a saída e repita tacadas sem pressão.",
+        "Practice breaks and shots at your own pace.",
+      ),
+      "#83d8ff",
+    ],
+    [
+      "lab",
+      t("Laboratório", "Laboratory"),
+      t("Física da mesa", "Table physics"),
+      t(
+        "Ajuste o atrito e explore as trajetórias.",
+        "Tune friction and explore trajectories.",
+      ),
+      "#ff93b2",
+    ],
+  ];
+}
+function titleScreen() {
+  home.className = "coverScreen";
+  home.style.display = "flex";
   home.innerHTML = `<div class="mural" aria-hidden="true"></div><div class="menu">
     <div class="brand">${showBadge ? insignia + "<span>BETA TESTER</span>" : "<b>8</b><span>TWIN TAILS</span>"}</div>
     <h1>BREAK<i>POINT</i></h1>
     <div class="subtitle">ROGUE POOL</div>
-    ${saved ? btn("<div>" + t("Continuar", "Continue") + resumeText + "</div> <span>▶</span>", "resume", "primary") : ""}
-    ${btn("<div>" + (saved ? t("Nova campanha", "New run") : "Roguelike") + (!saved ? "<small>" + t("24 mesas · 8 chefes", "24 tables · 8 bosses") + "</small>" : "") + "</div><span>▶</span>", "new", saved ? "ghost" : "primary")}
-    ${row(btn('<b class="miniEight">8</b>' + t("Clássico", "Classic"), "classic", "ghost"), btn('<svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="15" ry="4" transform="rotate(-25 16 16)"/></svg>' + t("Órbita", "Orbit"), "orbit", "ghost"))}
-    ${row(btn("★ " + t("Diário", "Daily"), "daily", "ghost"), btn("◎ " + t("Treino", "Practice"), "practice", "ghost"), btn("◫ Lab", "lab", "ghost"))}
-    ${row(btn(cup + t("Troféus", "Trophies") + "<b>" + earnedCount() + "/" + awards.length + "</b>", "collection", "ghost"), btn('<span class="hand">' + [10, 0, 23].map((id) => art(id)).join("") + "</span>" + t("Relíquias", "Relics") + "<b>" + stats.seen.length + "/40</b>", "album", "ghost"))}
-    ${row(btn("⚙ " + t("Ajustes", "Settings"), "settings", "ghost"), btn("❔ " + t("Ajuda", "Help"), "help", "ghost"), btn("⛶ " + t("Tela cheia", "Fullscreen"), "full", "ghost"))}
-    </div>`;
-  if (profile) profileButton(home, profile, cfg.en, editPlayer);
+    <div class="startPrompt">${btn(t("Aperte para começar", "Press to start"), "begin")}</div></div>`;
+}
+function modePicker() {
+  panel(
+    t("Modos de jogo", "Game modes"),
+    '<div class="modeList">' +
+      modeList()
+        .map(([, name], i) =>
+          btn(
+            '<i class="modeArt" style="' + tileStyle(i) + '"></i>' + name,
+            "selectMode" + i,
+            selectedMode === i ? "currentMode" : "",
+          ),
+        )
+        .join("") +
+      "</div>" +
+      back(),
+  );
+}
+function tileStyle(i: number) {
+  return "--mx:" + (i % 3) * 50 + "%;--my:" + Math.floor(i / 3) * 100 + "%";
+}
+function selectMode(index: number) {
+  const modes = modeList();
+  selectedMode = (index + modes.length) % modes.length;
+  const [id, name, tag, desc, color] = modes[selectedMode];
+  const saved = get<Run | null>("game", null);
+  const resume = id === "new" && saved && Number.isInteger(saved.level);
+  const stage = el("modeStage");
+  stage.style.setProperty("--accent", color);
+  stage.innerHTML = `<div class="modeArt" style="${tileStyle(selectedMode)}" aria-hidden="true"></div>
+ <div class="modeSpace"></div><div class="modeCopy" aria-live="polite">
+ <span>${tag}</span><h2>${name}</h2><p>${resume ? league(saved.level) + " · " + t("Mesa ", "Table ") + (saved.level + 1) : desc}</p></div>
+ <div class="launchLine">${btn((resume ? t("Continuar", "Continue") : t("Jogar", "Play")) + " ▶", resume ? "resume" : id, "launchMode")}</div>
+ ${resume ? btn(t("Nova campanha", "New run"), "new", "newLink") : offerLesson ? btn(t("Aprender a jogar", "Learn to play"), "learn", "newLink") : ""}
+ ${btn("‹", "prevMode", "stepMode")}${btn("›", "nextMode", "stepMode")}
+ <div class="modeDots" aria-hidden="true">${modes.map((_, i) => '<i class="' + (i === selectedMode ? "lit" : "") + '"></i>').join("")}</div>`;
+  stage
+    .querySelector(".launchMode")!
+    .setAttribute(
+      "aria-label",
+      name + " · " + (resume ? t("Continuar", "Continue") : t("Jogar", "Play")),
+    );
+  for (const [act, label] of [
+    ["prevMode", t("Modo anterior", "Previous mode")],
+    ["nextMode", t("Próximo modo", "Next mode")],
+  ])
+    stage
+      .querySelector('[data-act="' + act + '"]')!
+      .setAttribute("aria-label", label);
+}
+function navigation() {
+  home.className = "modeScreen";
+  home.innerHTML = `<div class="modeShell">
+ <div class="modeBar">${btn(t("Modos", "Modes") + ' <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 5l6 6 6-6"/></svg>', "modes")}${btn("⚙", "settings")}</div>
+ <section id="modeStage" aria-label="${t("Escolher modo", "Choose mode")}"></section>
+ <div class="modeFoot">${btn(cup + t("Troféus", "Trophies"), "collection")}${btn("◆ " + t("Relíquias", "Relics"), "album")}</div>
+ </div>`;
+  home
+    .querySelector("[data-act=settings]")!
+    .setAttribute("aria-label", t("Ajustes", "Settings"));
+  if (profile)
+    profileButton(home.querySelector(".modeBar")!, profile, cfg.en, editPlayer);
+  selectMode(selectedMode);
+  const stage = el("modeStage");
+  let start: PointerEvent | undefined;
+  stage.onpointerdown = (e) => {
+    start = e.isPrimary && !e.button ? e : undefined;
+    if (start && !(e.target as HTMLElement).closest("button"))
+      stage.setPointerCapture(e.pointerId);
+  };
+  stage.onpointercancel = () => (start = undefined);
+  stage.onpointerup = (e) => {
+    const down = start;
+    start = undefined;
+    if (!down || down.pointerId !== e.pointerId) return;
+    const dx = e.clientX - down.clientX;
+    if (
+      Math.abs(dx) < 38 ||
+      Math.abs(dx) < 1.25 * Math.abs(e.clientY - down.clientY)
+    )
+      return;
+    dispatch(dx < 0 ? "nextMode" : "prevMode");
+  };
 }
 function starterKit(g: Run) {
   if (g.loadout === 1) for (let i of [0, 3, 6]) g.deck[i].m = 1;
@@ -1437,6 +1573,12 @@ function settings() {
       t("Som e controle", "Sound and input") +
       "</h3>" +
       option("Tutorial", t("Rever", "Replay"), "tutorial") +
+      (!active
+        ? option(t("Ajuda", "Help"), "›", "help") +
+          (nativeAndroid
+            ? ""
+            : option(t("Tela cheia", "Fullscreen"), "⛶", "full"))
+        : "") +
       slider(t("Música", "Music"), "music", cfg.music) +
       slider(t("Efeitos", "Sounds"), "fx", cfg.fx) +
       slider(t("Sensibilidade", "Sensitivity"), "sens", cfg.aim * 50) +
@@ -2999,6 +3141,21 @@ function dispatch(id: string) {
     !["shoot", "left", "right", "cancelStroke", "skip", "slow"].includes(id)
   )
     return;
+  if (
+    offerLesson &&
+    [
+      "start",
+      "cpuPool",
+      "localPool",
+      "practice",
+      "lab",
+      "orbit",
+      "resume",
+    ].includes(id)
+  ) {
+    offerLesson = false;
+    put("tutorialSeen", true);
+  }
   if (active && pendingRule(g) && !/^(rule[012]|acceptRule|menu)$/.test(id))
     return;
   let i = Number(id.match(/\d+$/)?.[0] || 0);
@@ -3010,6 +3167,30 @@ function dispatch(id: string) {
     audio.ctx = undefined;
   }
   switch (id.replace(/\d+$/, "")) {
+    case "begin":
+      if (!atTitle) return;
+      atTitle = false;
+      if (!profile) editPlayer();
+      else menu();
+      break;
+    case "learn":
+      offerLesson = false;
+      put("tutorialSeen", true);
+      startLesson(false);
+      break;
+    case "modes":
+      modePicker();
+      break;
+    case "selectMode":
+      close();
+      selectMode(i);
+      break;
+    case "prevMode":
+      selectMode(selectedMode - 1);
+      break;
+    case "nextMode":
+      selectMode(selectedMode + 1);
+      break;
     case "endless":
       if (g.phase === "won" && mayAdvance(g)) beginRule();
       break;
@@ -3327,6 +3508,8 @@ function dispatch(id: string) {
       collection();
       break;
     case "tutorial":
+      offerLesson = false;
+      put("tutorialSeen", true);
       startLesson(true);
       break;
     case "settings":
@@ -3656,7 +3839,9 @@ function dispatch(id: string) {
 }
 document.addEventListener("click", (e) => {
   let id = (e.target as HTMLElement).closest("button")?.dataset.act;
-  if (id) dispatch(id);
+  if (atTitle && !modal.innerHTML && home.contains(e.target as Node))
+    dispatch("begin");
+  else if (id) dispatch(id);
 });
 document.addEventListener("input", (e) => {
   let o = e.target as HTMLInputElement,
@@ -3899,6 +4084,28 @@ addEventListener("wheel", (e) => {
 addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("resize", () => view?.resize());
 addEventListener("keydown", (e) => {
+  if (
+    !active &&
+    !modal.innerHTML &&
+    !inOrbit &&
+    !document.querySelector("dialog[open]") &&
+    !e.repeat
+  ) {
+    if (!atTitle && ["ArrowLeft", "ArrowRight"].includes(e.code)) {
+      e.preventDefault();
+      dispatch(e.code === "ArrowLeft" ? "prevMode" : "nextMode");
+      return;
+    }
+    if (
+      ["Enter", "Space"].includes(e.code) &&
+      !document.activeElement?.closest("button")
+    ) {
+      e.preventDefault();
+      if (atTitle) dispatch("begin");
+      else home.querySelector<HTMLButtonElement>(".launchMode")?.click();
+      return;
+    }
+  }
   if (!active || modal.innerHTML) return;
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code))
     e.preventDefault();
@@ -3992,6 +4199,18 @@ function pad(d: number) {
       returnTo = "";
       settings();
     }
+  } else if (
+    !active &&
+    !modal.innerHTML &&
+    (hit(14) ||
+      hit(15) ||
+      hit(9) ||
+      (hit(0) && !home.contains(document.activeElement)))
+  ) {
+    if (atTitle) {
+      if (hit(0) || hit(9)) dispatch("begin");
+    } else if (hit(14) || hit(15)) dispatch(hit(14) ? "prevMode" : "nextMode");
+    else home.querySelector<HTMLButtonElement>(".launchMode")?.click();
   } else if (modal.innerHTML || !active) {
     let opts = [
         ...(modal.innerHTML ? modal : home).querySelectorAll(
@@ -4301,14 +4520,13 @@ if (nativeAndroid) {
     if (active && !inOrbit && !modal.childElementCount && !picking) pause();
   });
 }
-menu();
+titleScreen();
 if (
   !nativeAndroid &&
   new URLSearchParams(location.search).get("preview") === "founder"
 )
   founderPreview();
 else {
-  if (!profile) editPlayer();
   if (!reducedMotion.matches && !location.pathname.endsWith("/jogar.html"))
     showStudio(cfg.en, cfg.fx, startLobbyMusic);
   else startLobbyMusic();

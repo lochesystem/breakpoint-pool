@@ -48,13 +48,16 @@ with sync_playwright() as p:
     assert page.locator('html.android').count()==1
     assert not page.locator('[data-act="full"]').first.is_visible()
     music()
+    tap("begin")
     page.locator("#creator .join").tap()
+    tap("learn")
     page.locator("#lessonTour .skip").tap()
     page.reload()
     music()
     assert not page.locator("#creator").count()
     if os.getenv("CHECK_FOUNDER"):
         assert page.locator("#home .founderMark").count() == 1
+        tap("begin")
         tap("collection")
         tap("genesis")
         tap("origin")
@@ -62,13 +65,16 @@ with sync_playwright() as p:
         page.reload()
         assert page.locator("#home .founderMark").count() == 0
         assert page.evaluate('JSON.parse(localStorage["bp-career"]).cue === 7 && localStorage["bp-white"] === "8"')
+        tap("begin")
         tap("collection")
         tap("category4")
         assert page.locator('[data-act="white8"]').is_disabled()
         tap("close")
+    else: tap("begin")
     tap("new")
     back()
     assert page.locator("#modal").inner_html()==""
+    tap('nextMode')
     tap('classic')
     tap('localPool')
     back()
@@ -76,6 +82,7 @@ with sync_playwright() as p:
     page.evaluate('listeners.appStateChange({isActive:false})')
     page.evaluate('listeners.appStateChange({isActive:true})')
     tap('menu')
+    tap('nextMode')
     tap('orbit')
     page.locator('[data-o="go"]').tap()
     back()

@@ -7,7 +7,12 @@ function inline(pattern, tag) {
   const match = html.match(pattern);
   if (!match) throw new Error("Missing entry for " + tag);
   const path = "dist/" + match[1];
-  const code = fs.readFileSync(path, "utf8");
+  let code = fs.readFileSync(path, "utf8");
+  if (tag === "style") {
+    // Vite writes URLs relative to assets/*.css. Once the CSS lives inside
+    // index.html, ../ would escape the Pages project directory.
+    code = code.replace(/url\((["']?)\.\.\//g, "url($1./");
+  }
   const name = tag.split(" ")[0];
   if (code.toLowerCase().includes("</" + name))
     throw new Error("Unsafe inline terminator");

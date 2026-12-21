@@ -157,3 +157,94 @@
     justify-self: center;
   }
 }
+
+body.reviewing
+  :is(
+    #modal,
+    #controls,
+    #hud,
+    #toast,
+    #orbit .panelSpace,
+    #orbit header,
+    #orbit footer
+  ) {
+  visibility: hidden !important;
+}
+#review {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  padding: max(9px, var(--safe-top)) max(12px, var(--safe-right))
+    max(10px, var(--safe-bottom)) max(12px, var(--safe-left));
+  color: var(--bone);
+  touch-action: none;
+}
+#review::backdrop {
+  background: transparent;
+}
+#review[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#review header,
+#review footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+#review header {
+  justify-content: space-between;
+}
+#review b {
+  background: #b52930;
+  letter-spacing: 0.09em;
+  font: 400 17px var(--paint);
+  padding: 6px 12px;
+  transform: rotate(-3deg);
+  box-shadow: 0 2px #561124;
+}
+#review button,
+#modal button.watchShot {
+  font: 400 16px/1 var(--paint);
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #ffe9b592;
+  border-radius: 10px;
+  color: var(--bone);
+  background: #111827f5;
+  box-shadow: 0 3px #060916;
+}
+#review .hold,
+#modal button.watchShot {
+  background: #63e3be;
+  color: #081820;
+  box-shadow: 0 3px #1d7361;
+}
+#review .hold {
+  min-width: 94px;
+}
+#review .rate {
+  min-width: 50px;
+}
+#modal button.watchShot {
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #review footer {
+    flex-direction: column;
+    align-self: flex-end;
+  }
+  #review footer button {
+    width: 94px;
+    font-size: 14px;
+    padding: 4px;
+  }
+}

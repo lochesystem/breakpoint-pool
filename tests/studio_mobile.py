@@ -28,6 +28,7 @@ with sync_playwright() as p:
     snap("landscape")
     finished()
     page.locator("#creator .join").tap()
+    page.locator("#lessonTour .skip").tap()
     page.locator('[data-act=new]').tap()
     page.locator('[data-act=close]').last.tap()
     assert not page.locator('video').count()

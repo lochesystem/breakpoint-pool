@@ -49,6 +49,7 @@ with sync_playwright() as p:
     assert not page.locator('[data-act="full"]').first.is_visible()
     music()
     page.locator("#creator .join").tap()
+    page.locator("#lessonTour .skip").tap()
     page.reload()
     music()
     assert not page.locator("#creator").count()

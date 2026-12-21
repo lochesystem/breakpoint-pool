@@ -1,3 +1,4 @@
+import { review, reviewFrame, reviewPad, reviewing, snapshot, type Shot } from "./review";
 import {
   freshOrbit,
   finishShot,
@@ -60,6 +61,7 @@ export function openOrbit({
     hud = el("header"),
     controls = el("footer");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let recording: Shot | undefined;
   let view: OrbitView | undefined;
   let f: Flight, s: Stage, world: World | undefined;
   let saved = get<Flight | null>("orbit-run", null),
@@ -210,6 +212,7 @@ export function openOrbit({
     put("orbit-run", saved);
   }
   function start(data: Flight) {
+    recording = undefined;
     f = structuredClone(data);
     s = stage(f.level);
     sector = s.z;
@@ -311,6 +314,7 @@ export function openOrbit({
     release = 0.11;
   }
   function fire() {
+    const strength = power;
     const force = 0.25 + power * 0.043;
     reset();
     screen = "play";
@@ -329,6 +333,7 @@ export function openOrbit({
       } else if (e.f > 0.19) sound(e.kind === "hit" ? 430 : 205, 0, 105, 0.055);
     });
     strike(f.balls[0], angle, force, top, side);
+    recording = snapshot(f.balls, s.rule, angle, strength, top, side);
     top = side = 0;
     if (cfg.vibrate) navigator.vibrate?.(12);
     sound(240, 0, 65, 0.09);
@@ -406,6 +411,9 @@ export function openOrbit({
         (won ? " · +" + 100 * f.lives + t(" pelas vidas", " life bonus") : "") +
         "</p>" +
         (prize ? '<p class="orbitPrize">✦ ' + prize + "</p>" : "") +
+        (recording
+          ? button("watchShot", t("▶ Rever tacada", "▶ Watch replay"))
+          : "") +
         (final
           ? ""
           : button(
@@ -454,6 +462,33 @@ export function openOrbit({
   root.onclick = (e) => {
     const id = (e.target as Element).closest("button")?.dataset.o;
     if (!id) return;
+    if (id === "watchShot" && recording) {
+      const shot = recording;
+      review(
+        shot,
+        audio,
+        cfg.en,
+        false,
+        (balls, d, pull) => {
+          if (pull === 1 && !d) view!.load(s, balls);
+          if (pull === null) view!.roll(balls, d);
+          view!.draw(
+            s,
+            balls,
+            shot.angle,
+            (pull ?? 0) * shot.power,
+            pull !== null,
+            d,
+            reduce ? 0 : performance.now(),
+          );
+        },
+        () => {
+          view!.load(s, f.balls);
+          view!.draw(s, f.balls, angle, 0, false, 0, 0);
+        },
+      );
+      return;
+    }
     if (id === "exit") {
       abort.abort();
       stop();
@@ -580,6 +615,7 @@ export function openOrbit({
   addEventListener(
     "keydown",
     (e) => {
+      if (reviewing()) return;
       if (e.code === "Escape") {
         if (screen === "map") {
           el("[data-o=exit]").click();
@@ -633,6 +669,7 @@ export function openOrbit({
     const previous = buttons;
     buttons = p.buttons.map((b) => b.pressed);
     const hit = (i: number) => buttons[i] && !previous[i];
+    if (reviewing()) return reviewPad(hit);
     if (panel.childElementCount) {
       const options = [
         ...panel.querySelectorAll<HTMLButtonElement>("button:enabled"),
@@ -688,6 +725,11 @@ export function openOrbit({
       view.resize();
     const d = Math.min(0.06, (now - previous) / 1000);
     previous = now;
+    if (reviewing()) {
+      gamepad(d);
+      reviewFrame(d);
+      return;
+    }
     gamepad(d);
     if (signal.aborted) return;
     background(now);

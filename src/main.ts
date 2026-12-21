@@ -1,3 +1,5 @@
+import { lessonTour } from "./lesson";
+import { review, reviewFrame, reviewPad, reviewing, snapshot, type Shot } from "./review";
 import { watchMenu } from "./mural";
 import { specialIntro } from "./cutin";
 import { rescues, replenish } from "./outcome";
@@ -254,6 +256,7 @@ let view: Table,
   world: World | null = null,
   events: Impact[] = [],
   before: Run | null = null;
+let recording: Shot | undefined;
 let replayRules: Rules | null = null;
 let lastShot = { power: 52, a: 0, side: 0, top: 0 };
 let power = 52,
@@ -517,10 +520,15 @@ function save() {
 }
 let profile = readProfile(get("player", null));
 function editPlayer() {
+  const first = !profile;
   createPlayer(profile, counts, cfg.en, (player) => {
     profile = player;
     put("player", player);
     menu();
+    if (first) {
+      put("tutorialSeen", true);
+      lessonTour(profile, cfg, audio);
+    }
   });
 }
 function menu() {
@@ -653,6 +661,7 @@ function newRun() {
   modal.firstElementChild!.classList.add("studio");
 }
 function enter(load = false) {
+  recording = undefined;
   picking = false;
   if (!view) {
     try {
@@ -768,7 +777,7 @@ function enter(load = false) {
           btn(t("Enfrentar", "Challenge"), "close", "hot"),
         league(g.level) + " / " + roundName(g.level) + " " + (r.boss + 1),
       );
-    } else if (!g.level && !stats.tables) help();
+    } else if (!g.level && !stats.tables && !get("tutorialSeen", false)) help();
     else if (!g.level) championship();
     else
       say(
@@ -1224,6 +1233,7 @@ function settings() {
     '<div class="options"><section><h3>' +
       t("Som e controle", "Sound and input") +
       "</h3>" +
+      option("Tutorial", t("Rever", "Replay"), "tutorial") +
       slider(t("Música", "Music"), "music", cfg.music) +
       slider(t("Efeitos", "Sounds"), "fx", cfg.fx) +
       slider(t("Sensibilidade", "Sensitivity"), "sens", cfg.aim * 50) +
@@ -2208,6 +2218,7 @@ function impact() {
   audio.cueStrike(force(), g.B[0].x);
   if (cfg.vibrate) navigator.vibrate?.(14);
   strike(g.B[0], a, force(), top * spin(), side * spin());
+  if (!lab) recording = snapshot(g.B, r, a, power, top, side);
   director = cfg.cinema && (!lab || practice) ? new PocketCamera(g.B, r) : null;
   world = new World(g.B, r, (e) => {
     events.push(e);
@@ -2361,6 +2372,53 @@ function finish() {
   )
     endCheck();
 }
+function addReview() {
+  if (!recording) return;
+  const panel = modal.firstElementChild!;
+  const html = btn(
+    t("▶ Rever tacada", "▶ Watch replay"),
+    "watchShot",
+    "watchShot",
+  );
+  const details = panel.querySelector("details");
+  if (details) details.insertAdjacentHTML("beforebegin", html);
+  else panel.insertAdjacentHTML("beforeend", html);
+}
+function watchShot(shot: Shot) {
+  const initial = {
+    charge: view.charge,
+    contactX: view.contactX,
+    contactY: view.contactY,
+    interpolation: view.interpolation,
+    closeUp: view.closeUp,
+  };
+  review(
+    shot,
+    audio,
+    cfg.en,
+    cfg.cinema && !reducedMotion.matches,
+    (balls, d, pull, cam) => {
+      view.interpolation = 1;
+      view.contactX = shot.side;
+      view.contactY = shot.top;
+      view.charge = pull === null ? 0 : shot.power / 100;
+      view.closeUp = cam;
+      view.draw(
+        balls,
+        shot.rules,
+        shot.angle,
+        false,
+        d,
+        pull === null ? null : cueTravel(shot.power) * pull,
+      );
+    },
+    () => {
+      Object.assign(view, initial);
+      view.key = "";
+      view.draw(g.B, r, a, false, 0, null);
+    },
+  );
+}
 function resultPanel(
   kind: "win" | "loss" | "rescue",
   body: string,
@@ -2379,6 +2437,7 @@ function resultPanel(
     tag,
   );
   modal.firstElementChild!.classList.add("outcome", kind);
+  if (win || loss) addReview();
   if (audio.ctx && (win || loss)) {
     const now = audio.ctx.currentTime;
     (win ? [392, 494, 587, 784] : [330, 294, 220]).forEach((hz, i) =>
@@ -2395,7 +2454,7 @@ function endCheck(giveUp = false) {
     (boss(g) >= 0 ? bosses[boss(g)][0] : league(g.level));
   const score = `<div class="tableScore"><b>${fmt(g.score)} pts</b><span>${t("Meta", "Goal")} ${fmt(g.goal)}</span></div>`;
   const details = lastResult
-    ? `<details class="shotReport"><summary>${t("Ver última tacada", "View last shot")}</summary>${lastResult}</details>`
+    ? `<details class="shotReport"><summary>${t("Detalhes dos pontos", "Score breakdown")}</summary>${lastResult}</details>`
     : "";
   if (g.score >= g.goal) {
     // Keep only one collect action in the focus order.
@@ -2604,6 +2663,7 @@ function victory() {
       ),
   );
   modal.firstElementChild!.classList.add("champion");
+  addReview();
 }
 function record() {
   stats.runs++;
@@ -2634,6 +2694,7 @@ function close() {
 }
 function undo() {
   if (!before || (!lab && (!g.mods.includes(8) || g.used))) return;
+  recording = undefined;
   g = before;
   before = null;
   g.used = true;
@@ -2699,7 +2760,7 @@ function startLobbyMusic() {
   for (const event of events) document.addEventListener(event, unlock, true);
 }
 function dispatch(id: string) {
-  if (cutin) return;
+  if (cutin || reviewing() || document.getElementById("lessonTour")) return;
   if (active && pendingRule(g) && !/^(rule[012]|acceptRule|menu)$/.test(id))
     return;
   let i = Number(id.match(/\d+$/)?.[0] || 0);
@@ -3024,6 +3085,9 @@ function dispatch(id: string) {
       fromHall = id === "careerAlbum";
       collection();
       break;
+    case "tutorial":
+      lessonTour(profile, cfg, audio, true);
+      break;
     case "settings":
       settings();
       break;
@@ -3326,6 +3390,9 @@ function dispatch(id: string) {
       close();
       break;
     }
+    case "watchShot":
+      if (recording && modal.querySelector(".watchShot")) watchShot(recording);
+      break;
     case "replay":
       ({ power, a, side, top } = lastShot);
       if (replayRules) r = structuredClone(replayRules);
@@ -3578,8 +3645,15 @@ function pad(d: number) {
   }
   let buttons = p.buttons.map((b) => b.pressed),
     hit = (i: number) => buttons[i] && !lastPad[i];
-  if (document.getElementById("studioIntro")) {
+  if (reviewing()) reviewPad(hit);
+  else if (document.getElementById("studioIntro")) {
     if (hit(0) || hit(9) || hit(1)) skipStudio();
+  } else if (document.getElementById("lessonTour")) {
+    const press = (q: string) =>
+      document.querySelector<HTMLButtonElement>("#lessonTour ." + q)?.click();
+    if (hit(1) || hit(9)) press("skip");
+    else if (hit(14)) press("prev");
+    else if (hit(0) || hit(15)) press("next");
   } else if (document.getElementById("creator")) {
     const scope =
       document.querySelector("#creator dialog[open]") ?? el("creator");
@@ -3670,6 +3744,11 @@ function loop(now: number) {
   else if (g.phase !== "play") audio.room = "break";
   else audio.room = r.boss >= 0 ? "boss" : "table";
   if (!world) audio.heat = active && !lab ? g.streak : 0;
+  if (reviewing()) {
+    pad(d);
+    reviewFrame(d);
+    return;
+  }
   if (!cutin) {
     pad(d);
     charge();
@@ -3869,6 +3948,15 @@ if (nativeAndroid) {
   document.documentElement.classList.add("android");
   void App.addListener("backButton", () => {
     if (skipStudio()) return;
+    const tour = document.querySelector<HTMLButtonElement>("#lessonTour .skip");
+    if (tour) {
+      tour.click();
+      return;
+    }
+    if (reviewing()) {
+      document.querySelector<HTMLButtonElement>("#review .exit")?.click();
+      return;
+    }
     const creator = document.querySelector<HTMLDialogElement>("#creator");
     if (creator) {
       const sheet = creator.querySelector<HTMLDialogElement>("dialog[open]");

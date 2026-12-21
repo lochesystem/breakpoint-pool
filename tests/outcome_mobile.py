@@ -106,6 +106,34 @@ with sync_playwright() as p:
     assert page.locator('.outcome h2').text_content()=='Victory!'
     restore(shots=0)
     assert page.locator('.outcome h2').text_content()=='Defeat'
+    for score,result in [(0,'Defeat'),(600,'Victory!')]:
+        restore(shots=1,score=score,goal=600,cue=0,mods=[],items=[0]*6,money=0)
+        fire(40)
+        assert has('watchShot'),choices()
+        assert page.locator('.outcome h2').text_content()==result
+        show(result[:3])
+        state="JSON.stringify({...localStorage})"
+        stored=page.evaluate(state)
+        act('watchShot')
+        tick(4)
+        def control(c):
+            page.evaluate("c=>document.querySelector('#review .'+c).click()",c)
+        control('hold')
+        tick(2)
+        show("replay")
+        control('rate')
+        assert page.locator('#review .rate').text_content()=='½×'
+        control('rate')
+        control('again')
+        tick(8)
+        if score: control('exit')
+        else:
+            for _ in range(15):
+                tick(22)
+                if not page.locator("#review").count():break
+        assert not page.locator('#review').count()
+        assert page.evaluate(state)==stored
+        assert has('watchShot')
     assert not errors,errors
     print("Results, retry, exits and four rescues OK")
     browser.close()

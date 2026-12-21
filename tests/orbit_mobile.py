@@ -82,6 +82,10 @@ with sync_playwright() as p:
         page.mouse.move(170,315,steps=4)
         page.mouse.up()
         page.locator('.spaceCard .orbitPrize').wait_for()
+        hit("watchShot")
+        page.locator("#review .hold").tap()
+        page.locator("#review .exit").tap()
+        assert page.locator(".spaceCard .orbitPrize").is_visible()
         hit('exit')
         assert page.evaluate("JSON.parse(localStorage.getItem('bp-career')).orbit")==level
     tap('collection')

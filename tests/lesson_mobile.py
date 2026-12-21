@@ -24,7 +24,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(360)
             page.screenshot(path=os.environ['SNAP_DIR']+'/'+name+'.jpg',quality=95)
     tap('.join')
-    tap('[data-act=learn]')
+    tap('[data-act=startLesson]')
     dialog=page.locator('#lessonTour')
     assert dialog.is_visible()
     def advance():

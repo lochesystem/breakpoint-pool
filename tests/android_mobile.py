@@ -50,7 +50,7 @@ with sync_playwright() as p:
     music()
     tap("begin")
     page.locator("#creator .join").tap()
-    tap("learn")
+    tap("startLesson")
     page.locator("#lessonTour .skip").tap()
     page.reload()
     music()

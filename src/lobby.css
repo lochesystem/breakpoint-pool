@@ -462,3 +462,129 @@
     animation: none;
   }
 }
+#modeStage .runLinks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: none;
+  gap: 6px;
+}
+#home.modeScreen .runLinks .newLink {
+  width: auto;
+  min-height: 44px;
+  color: var(--paper);
+}
+#home.modeScreen .runLinks:has([data-act="new"]) .newLink {
+  font-size: clamp(13px, 4.35cqw, 16px);
+  padding: 0 3px;
+}
+.runLinks:has([data-act="new"])::before {
+  content: "";
+  order: 1;
+  width: 1px;
+  height: 16px;
+  background: #ffefbd55;
+}
+.runLinks [data-act="learn"] {
+  order: 2;
+}
+@media (orientation: landscape) {
+  #modeStage .runLinks {
+    width: var(--part);
+  }
+  #home.modeScreen .runLinks:has([data-act="new"]) .newLink {
+    font-size: clamp(12px, 2.2cqw, 16px);
+  }
+}
+#modal .lessonInvite {
+  width: min(89vw, 370px);
+  margin: auto;
+  max-height: 90dvh;
+  border: 2px solid #fdd37b;
+  border-radius: 20px;
+  padding: 24px 20px 14px;
+  overflow: auto;
+  text-align: center;
+  color: #fff0ce;
+  background:
+    radial-gradient(#0002 1px, transparent 1.5px) 0 0/6px 6px,
+    linear-gradient(160deg, #175455, #102434 70%);
+  box-shadow:
+    0 0 0 5px #101425,
+    0 12px 32px #050913bd;
+}
+.lessonInvite::backdrop {
+  background: #0609136b;
+}
+#modal .lessonInvite canvas {
+  position: static;
+  display: block;
+  width: 90px;
+  height: 90px;
+  border: 3px solid #ffcd60;
+  border-radius: 50%;
+  margin: 0 auto 13px;
+  box-shadow: 0 4px #090f1c;
+}
+#modal .lessonInvite canvas[hidden] {
+  display: none;
+}
+.lessonInvite strong {
+  display: inline-block;
+  background: #ffcf60;
+  color: #18142a;
+  padding: 5px 14px;
+  transform: rotate(-3deg);
+  font: 400 17px var(--paint);
+  overflow-wrap: anywhere;
+}
+#modal .lessonInvite h2 {
+  font: 400 clamp(28px, 9vw, 39px)/1.04 Bangers;
+  color: #ffedbc;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 3px #ad482e,
+    0 5px #101429;
+  margin: 18px 0 12px;
+}
+.lessonInvite p {
+  font: 700 15px/1.36 "Space Grotesk";
+  text-wrap: balance;
+  margin: 0 0 19px;
+}
+#modal .lessonInvite button {
+  width: 100%;
+  font: 400 20px var(--paint);
+  min-height: 49px;
+}
+#modal .lessonInvite .primary {
+  background: #ffce59;
+  color: #23192c;
+  border: 2px solid #081323;
+  box-shadow:
+    inset 0 -4px #d68431,
+    0 3px #081323;
+}
+#modal .lessonInvite .ghost {
+  color: #ffefce;
+  background: none;
+  box-shadow: none;
+  border: none;
+  font-size: 16px;
+  margin-top: 5px;
+}
+@media (max-height: 490px) {
+  #modal .lessonInvite canvas {
+    display: none;
+  }
+  #modal .lessonInvite {
+    padding: 12px 18px;
+  }
+  #modal .lessonInvite h2 {
+    margin: 10px 0;
+  }
+  #modal .lessonInvite p {
+    margin-bottom: 8px;
+  }
+}

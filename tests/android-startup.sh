@@ -42,6 +42,10 @@ for i in {1..8}; do
     tap_label Entrar || tap_label Enter
     continue
   fi
+  if grep -iqE 'Agora não|Not now' smoke/ui.xml; then
+    tap_label 'Agora não' || tap_label 'Not now'
+    continue
+  fi
   if grep -iqE '(text|content-desc)="(Pular|Skip) ×"' smoke/ui.xml; then
     tap_label Pular || tap_label Skip
     continue

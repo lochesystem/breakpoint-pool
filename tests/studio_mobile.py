@@ -29,7 +29,7 @@ with sync_playwright() as p:
     finished()
     page.locator('[data-act=begin]').tap()
     page.locator("#creator .join").tap()
-    page.locator('[data-act=learn]').tap()
+    page.locator('[data-act=startLesson]').tap()
     page.locator("#lessonTour .skip").tap()
     page.locator('[data-act=new]').tap()
     page.locator('[data-act=close]').last.tap()

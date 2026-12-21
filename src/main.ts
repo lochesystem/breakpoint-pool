@@ -68,7 +68,7 @@ import "./match.css";
 import "./classic.css";
 import "./lobby.css";
 import { createPlayer, profileButton } from "./creator";
-import { readProfile } from "./portrait";
+import { paintPortrait, readProfile } from "./portrait";
 import { art, printFace, printInfo, pairing } from "./prints";
 import { showStudio, skipStudio } from "./studio";
 import { specials, activate, refill, refillPrice } from "./special";
@@ -725,8 +725,8 @@ function editPlayer() {
     (player) => {
       profile = player;
       put("player", player);
-      if (first) offerLesson = true;
       menu();
+      if (first) inviteToLesson(player);
     },
     stats,
   );
@@ -756,7 +756,32 @@ function menu() {
 }
 let selectedMode = 0;
 let atTitle = true;
-let offerLesson = false;
+function inviteToLesson(player: NonNullable<typeof profile>) {
+  // A saved profile is the first-visit marker, even if the app closes here.
+  put("tutorialSeen", true);
+  const invite = document.createElement("dialog");
+  invite.className = "lessonInvite";
+  invite.setAttribute("aria-labelledby", "lessonQuestion");
+  invite.setAttribute("aria-describedby", "lessonSummary");
+  invite.innerHTML = `
+    <canvas width="160" height="160" aria-hidden="true"></canvas>
+    <strong></strong>
+    <h2 id="lessonQuestion">${t("Quer fazer o tutorial?", "Try the tutorial?")}</h2>
+    <p id="lessonSummary">${t("Pratique a mira, a força da tacada e o especial do taco em duas jogadas.", "Practice aiming, shot power and your cue’s special in two shots.")}</p>
+    ${btn(t("Sim, vamos lá", "Yes, let's play"), "startLesson", "primary")}
+    ${btn(t("Agora não", "Not now"), "close", "ghost")}`;
+  invite.querySelector("strong")!.textContent =
+    t("E aí, ", "Hey, ") + player.name + "!";
+  const face = invite.querySelector("canvas")!;
+  void paintPortrait(face, player, true).catch(() => (face.hidden = true));
+  invite.oncancel = (e) => {
+    e.preventDefault();
+    dispatch("close");
+  };
+  modal.append(invite);
+  invite.showModal();
+}
+
 function modeList() {
   return [
     [
@@ -862,7 +887,7 @@ function selectMode(index: number) {
  <div class="modeSpace"></div><div class="modeCopy" aria-live="polite">
  <span>${tag}</span><h2>${name}</h2><p>${resume ? league(saved.level) + " · " + t("Mesa ", "Table ") + (saved.level + 1) : desc}</p></div>
  <div class="launchLine">${btn((resume ? t("Continuar", "Continue") : t("Jogar", "Play")) + " ▶", resume ? "resume" : id, "launchMode")}</div>
- ${resume ? btn(t("Nova campanha", "New run"), "new", "newLink") : offerLesson ? btn(t("Aprender a jogar", "Learn to play"), "learn", "newLink") : ""}
+ ${id === "new" ? '<div class="runLinks">' + (resume ? btn(t("Nova campanha", "New run"), "new", "newLink") : "") + btn(t("Aprender a jogar", "Learn to play"), "learn", "newLink") + "</div>" : ""}
  ${btn("‹", "prevMode", "stepMode")}${btn("›", "nextMode", "stepMode")}
  <div class="modeDots" aria-hidden="true">${modes.map((_, i) => '<i class="' + (i === selectedMode ? "lit" : "") + '"></i>').join("")}</div>`;
   stage
@@ -3141,20 +3166,11 @@ function dispatch(id: string) {
     !["shoot", "left", "right", "cancelStroke", "skip", "slow"].includes(id)
   )
     return;
-  if (
-    offerLesson &&
-    [
-      "start",
-      "cpuPool",
-      "localPool",
-      "practice",
-      "lab",
-      "orbit",
-      "resume",
-    ].includes(id)
-  ) {
-    offerLesson = false;
-    put("tutorialSeen", true);
+  const invite = modal.querySelector<HTMLDialogElement>(".lessonInvite");
+  if (invite) {
+    if (id !== "startLesson" && id !== "close") return;
+    invite.close();
+    invite.remove();
   }
   if (active && pendingRule(g) && !/^(rule[012]|acceptRule|menu)$/.test(id))
     return;
@@ -3173,8 +3189,8 @@ function dispatch(id: string) {
       if (!profile) editPlayer();
       else menu();
       break;
+    case "startLesson":
     case "learn":
-      offerLesson = false;
       put("tutorialSeen", true);
       startLesson(false);
       break;
@@ -3508,7 +3524,6 @@ function dispatch(id: string) {
       collection();
       break;
     case "tutorial":
-      offerLesson = false;
       put("tutorialSeen", true);
       startLesson(true);
       break;

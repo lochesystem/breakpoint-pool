@@ -49,6 +49,12 @@ with sync_playwright() as p:
     apk.on('pageerror', lambda error: errors.append(str(error)))
     apk.add_init_script("""window.androidBridge={};
       window.Capacitor={PluginHeaders:[{name:"App",methods:[{name:"addListener",rtype:"callback"}]}],nativeCallback(){},nativePromise(){return Promise.resolve()}};
+    """)
+    apk.goto(root)
+    apk.wait_for_function("document.querySelector('video.frameReady')?.currentTime>0.2",timeout=6000)
+    apk.locator(".skipIntro").tap()
+    apk.locator("#studioIntro").wait_for(state="detached")
+    apk.add_init_script("""
       const play=HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play=function(){
         return new Promise(resolve=>{window.startVideo=()=>resolve(play.call(this))})
@@ -62,6 +68,10 @@ with sync_playwright() as p:
     assert video.evaluate("v=>getComputedStyle(v).opacity==='0'")
     apk.evaluate("window.frame()")
     assert video.evaluate("v=>getComputedStyle(v).opacity==='1'")
+    # Skip after a frame, then exercise the timeupdate fallback on reload.
+    apk.evaluate("window.startVideo()")
+    apk.locator(".skipIntro").tap()
+    apk.locator("#studioIntro").wait_for(state="detached")
     apk.reload()
     apk.evaluate("window.startVideo()")
     apk.wait_for_function("getComputedStyle(document.querySelector('video')).opacity==='1'")

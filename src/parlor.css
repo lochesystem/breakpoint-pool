@@ -802,7 +802,7 @@
   overflow: hidden;
   container-type: size;
   pointer-events: none;
-  perspective: 1100px;
+  perspective: max(980px, 130vw);
 }
 #home .depth {
   --dx: 0;
@@ -814,8 +814,8 @@
   top: 50%;
   translate: -50% -50%;
   transform-style: preserve-3d;
-  transform: rotateX(calc(var(--dy) * -1deg)) rotateY(calc(var(--dx) * 1.4deg))
-    scale(1.045);
+  transform: rotateX(calc(var(--dy) * -3deg)) rotateY(calc(var(--dx) * 3.8deg))
+    scale(1.083);
 }
 @media (orientation: portrait) {
   #home .depth {
@@ -828,28 +828,35 @@
   pointer-events: none;
   transform: translate3d(
     calc(var(--dx) * var(--travel)),
-    calc(var(--dy) * var(--travel) * 0.66),
+    calc(var(--dy) * var(--rise) + var(--clearance, 0%)),
     0
   );
 }
 .depth .hall {
-  --travel: -0.65%;
+  --travel: -1.9%;
+  --rise: -2.1%;
 }
 .depth .rival {
-  --travel: 0.45%;
+  --travel: -0.65%;
+  --rise: -0.5%;
 }
 .depth .player {
-  --travel: 1%;
+  --travel: 1.95%;
+  --rise: 1.25%;
 }
 .depth .stripes {
-  --travel: 1.65%;
+  --travel: 3.6%;
+  --rise: 6.8%;
 }
 .depth .eight {
-  --travel: 2.28%;
+  --travel: 5.35%;
+  --rise: 8.6%;
+  /* Keep the eight ball in front of the cue ball on a deep left tilt. */
+  --clearance: max(0%, calc(var(--dx) * -14% - 3%));
 }
 @media (prefers-reduced-motion: no-preference) {
   #home.drifting .menu h1 {
-    animation: signFloat 6s ease-in-out infinite;
+    animation: signFloat 4s ease-in-out infinite;
     filter: none;
     text-shadow:
       0 0.055em #d86d38,
@@ -859,10 +866,12 @@
   @keyframes signFloat {
     0%,
     100% {
-      translate: 0 0;
+      translate: 0 0.055em;
+      rotate: -0.6deg;
     }
     50% {
-      translate: 0 -0.054em;
+      translate: 0 -0.085em;
+      rotate: 0.6deg;
     }
   }
 }

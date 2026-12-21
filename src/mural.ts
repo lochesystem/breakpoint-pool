@@ -77,7 +77,31 @@ function split(image: HTMLImageElement) {
     hall,
     "M218 164L255 139L265 159Z M311 237L370 204L343 235Z M314 179L362 198L311 202Z",
   );
-  bleed(hall);
+  // Continue the pool lamp's falloff under the silhouettes. Texture the
+  // uncovered slivers so they blend with the screen print at deep tilts.
+  hall.save();
+  hall.globalCompositeOperation = "destination-over";
+  const glow = hall.createRadialGradient(330, 30, 46, 330, 30, 191);
+  glow.addColorStop(0, "#547254");
+  glow.addColorStop(0.45, "#263f3c");
+  glow.addColorStop(1, "#10172b");
+  const grain = document.createElement("canvas");
+  grain.width = grain.height = 96;
+  const noise = grain.getContext("2d")!;
+  const dots = noise.createImageData(96, 96);
+  for (let i = 0; i < dots.data.length; i += 4) {
+    const v = ((Math.imul(i + 31, i * 3571 + 113) >>> 0) % 997) / 997;
+    dots.data.fill(v < 0.8 ? 0 : 255, i, i + 3);
+    dots.data[i + 3] = v < 0.8 ? v * 110 : (v - 0.8) * 130;
+  }
+  noise.putImageData(dots, 0, 0);
+  hall.resetTransform();
+  hall.fillStyle = hall.createPattern(grain, "repeat")!;
+  hall.fillRect(0, 0, hall.canvas.width, hall.canvas.height);
+  hall.scale(2, 2);
+  hall.fillStyle = glow;
+  hall.fillRect(0, 0, width, 390);
+  hall.restore();
   const rival = layer("rival", 420, 72, 281, 300, dog);
   // The bottom of the dog is behind the rail on the next plane.
   rival.drawImage(image, 880, 684, 522, 12, 440, 348, 261, 23);
@@ -136,7 +160,7 @@ export function watchMenu(
   const picture = new Image();
   picture.src = "./rivals.webp";
   function draw(time: number) {
-    const k = 1 - Math.exp(-Math.min(60, time - last) / 145);
+    const k = 1 - Math.exp(-Math.min(60, time - last) / 112);
     last = time;
     x += (tx - x) * k;
     y += (ty - y) * k;
@@ -166,7 +190,7 @@ export function watchMenu(
     if (sample.z != null) point.y = Math.atan2(point.y, sample.z);
     base ??= point;
     const soft = (n: number) => Math.sign(n) * Math.max(0, Math.abs(n) - 0.014);
-    move(soft(point.x - base.x) * 3.3, soft(point.y - base.y) * 4);
+    move(soft(point.x - base.x) * 5.6, soft(point.y - base.y) * 6);
   }
   function orientation(e: DeviceOrientationEvent) {
     if (e.gamma == null || e.beta == null) return;

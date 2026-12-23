@@ -1,3 +1,5 @@
+import { addReport } from "./report";
+import { logShot, matchStats } from "./matchStats";
 import { pickBall, ballTap, directAngle } from "./tapAim";
 import {
   review,
@@ -224,6 +226,7 @@ export function openOrbit({
   function start(data: Flight) {
     recording = undefined;
     f = structuredClone(data);
+    f.report ??= { ...matchStats(), partial: true };
     s = stage(f.level);
     sector = s.z;
     color();
@@ -354,6 +357,7 @@ export function openOrbit({
     const scratched = f.balls[0].out,
       old = f.lives;
     if (scratched) s.respawn(f.balls);
+    logShot(f.report.players[0], pots);
     const result = finishShot(f, pots);
     if (f.score > record) {
       record = f.score;
@@ -438,6 +442,7 @@ export function openOrbit({
         back() +
         "</div>",
     );
+    addReport(panel.firstElementChild!, f.report, "orbit", cfg.en);
   }
   function play() {
     screen = "play";
@@ -709,6 +714,13 @@ export function openOrbit({
     const previous = buttons;
     buttons = p.buttons.map((b) => b.pressed);
     const hit = (i: number) => buttons[i] && !previous[i];
+    const sheet = document.querySelector<HTMLDialogElement>(
+      "dialog.scoreSheet[open]",
+    );
+    if (sheet) {
+      if (hit(0) || hit(1)) sheet.close();
+      return;
+    }
     if (reviewing()) return reviewPad(hit);
     if (panel.childElementCount) {
       const options = [
@@ -763,7 +775,8 @@ export function openOrbit({
     if (now - previous < (cfg.eco ? 32 : 15)) return;
     if (view && (box.clientWidth !== view.w || box.clientHeight !== view.h))
       view.resize();
-    const d = Math.min(0.06, (now - previous) / 1000);
+    const elapsed = (now - previous) / 1000;
+    const d = Math.min(0.06, elapsed);
     previous = now;
     if (reviewing()) {
       gamepad(d);
@@ -774,6 +787,7 @@ export function openOrbit({
     if (signal.aborted) return;
     background(now);
     if (screen !== "play" && screen !== "pull") return;
+    if (!document.hidden) f.report.seconds += Math.min(1, elapsed);
     angle += rate * d;
     warp = Math.max(0, warp - d);
     if (held) {

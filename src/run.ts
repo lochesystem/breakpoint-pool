@@ -1,3 +1,4 @@
+import { matchStats } from "./matchStats";
 import { specials } from "./special";
 import { stacks, house, type RuleKey } from "./house";
 import { make, free, rules, Ball, Event, holes } from "./physics";
@@ -170,6 +171,7 @@ export const rarity = (id: number) =>
   id === 32 ? 5 : [5, 7, 8, 13, 39].includes(id) ? 4 : (id * 17 + 1) % 4;
 export function fresh(seed: number, cue = 0, hard = false) {
   return {
+    report: matchStats(),
     seed,
     cue,
     starter: cue,

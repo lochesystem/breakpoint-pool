@@ -1,3 +1,5 @@
+import { addReport } from "./report";
+import { logShot, matchStats } from "./matchStats";
 import { portraitLock } from "./portraitLock";
 import { pickBall, ballTap, directAngle } from "./tapAim";
 import { lessonTour, rackLesson, targetAngle } from "./lesson";
@@ -523,7 +525,14 @@ function nextTurn(m: Match) {
 }
 function finishPool(m: Match) {
   const human = !m.cpu || m.player === 0;
-  resolve(m, before!.B, events);
+  const shooter = m.player;
+  const rack = before!.B;
+  const targets = legal(m, rack);
+  resolve(m, rack, events);
+  const valid = events.filter(
+    (e) => e.kind === "pot" && targets.includes(rack[e.i]),
+  ).length;
+  logShot(g.report.players[shooter], m.reason ? 0 : valid);
   if (human && !m.reason) recordShot(career, events, true);
   if (m.cpu && m.winner === 0) career.cpu = 1;
   updateCareer();
@@ -1110,6 +1119,7 @@ function enter(load = false) {
   director = null;
   settled = false;
   stopDial();
+  if (!g.report) g.report = { ...matchStats(), partial: true };
   if (!load) setup(g);
   if (practice || (classic && !load)) g.B = fullRack();
   intro = null;
@@ -2761,6 +2771,7 @@ function finish() {
   const lastPoints = g.score;
   let result = tally(g, events, power, cfg.en, r.special);
   const { n, points, base, mult, penalty, cash: income, labels } = result;
+  if (!lab) logShot(g.report.players[0], scratched ? 0 : n);
   const highlights = [
     ...labels.filter((l) => r.special >= 0 && l.startsWith(titleOf(r.special))),
     ...labels.filter(
@@ -3007,7 +3018,15 @@ function resultPanel(
           ),
         );
   }
-  if (win || loss) addReview();
+  if (win || loss) {
+    addReview();
+    addReport(
+      modal.firstElementChild!,
+      g.report,
+      classic ? (classic.cpu ? "cpu" : "local") : "run",
+      cfg.en,
+    );
+  }
   if (audio.ctx && (win || loss)) {
     const now = audio.ctx.currentTime;
     (win ? [392, 494, 587, 784] : [330, 294, 220]).forEach((hz, i) =>
@@ -3266,6 +3285,7 @@ function undo() {
   if (!before || (!lab && (!g.mods.includes(8) || g.used))) return;
   recording = undefined;
   g = before;
+  g.report ??= { ...matchStats(), partial: true };
   before = null;
   g.used = true;
   if (!lab) r = config(g);
@@ -4384,7 +4404,12 @@ function pad(d: number) {
   }
   let buttons = p.buttons.map((b) => b.pressed),
     hit = (i: number) => buttons[i] && !lastPad[i];
-  if (playingFinish()) {
+  const sheet = document.querySelector<HTMLDialogElement>(
+    "dialog.scoreSheet[open]",
+  );
+  if (sheet) {
+    if (hit(0) || hit(1)) sheet.close();
+  } else if (playingFinish()) {
     if (hit(0) || hit(1) || hit(9)) skipFinish();
   } else if (reviewing()) reviewPad(hit);
   else if (document.getElementById("studioIntro")) {
@@ -4498,7 +4523,8 @@ let last = 0,
 function loop(now: number) {
   requestAnimationFrame(loop);
   if (inOrbit || document.hidden || (cfg.eco && now - last < 32)) return;
-  let d = Math.min(0.08, (now - last) / 1000);
+  const elapsed = (now - last) / 1000;
+  let d = Math.min(0.08, elapsed);
   last = now;
   if (!active) audio.room = "lobby";
   else if (lab) audio.room = "table";
@@ -4510,6 +4536,16 @@ function loop(now: number) {
     reviewFrame(d);
     return;
   }
+  if (
+    active &&
+    !lab &&
+    !lesson &&
+    !paused &&
+    !modal.firstChild &&
+    g.phase === "play" &&
+    !intro
+  )
+    g.report.seconds += Math.min(1, elapsed);
   if (!cutin) {
     pad(d);
     charge();
@@ -4698,6 +4734,7 @@ function loop(now: number) {
   }
 }
 document.addEventListener("visibilitychange", () => {
+  last = performance.now();
   if (document.hidden) {
     stopDial();
     endStroke();
@@ -4709,6 +4746,10 @@ document.addEventListener("visibilitychange", () => {
 if (nativeAndroid) {
   document.documentElement.classList.add("android");
   void App.addListener("backButton", () => {
+    const report = document.querySelector<HTMLDialogElement>(
+      "dialog.scoreSheet[open]",
+    );
+    if (report) return report.close();
     if (document.querySelector("#portraitGuard[open]")) return;
     if (skipFinish() || skipStudio()) return;
     if (reviewing()) {

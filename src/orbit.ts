@@ -1,3 +1,4 @@
+import { matchStats } from "./matchStats";
 import { type Arena, type Ball, make, R, rules } from "./physics";
 export type Point = [number, number];
 export const zones = [
@@ -314,6 +315,7 @@ export function stage(level: number) {
 }
 export type Stage = ReturnType<typeof stage>;
 export const freshOrbit = (level = 1) => ({
+  report: matchStats(),
   level,
   lives: 3,
   miss: 0,
